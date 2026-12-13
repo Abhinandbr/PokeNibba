@@ -1,3 +1,15 @@
+const APP_VERSION = "v1.1.0";
+
+/**
+ * Optional map of custom English anime dub audio files, keyed by Pokédex ID.
+ * Example: { 25: "./audio/pikachu.mp3", 6: "./audio/charizard.mp3" }
+ * When a custom clip is not listed, the app uses English Voice synthesis.
+ */
+const CUSTOM_DUB_AUDIO = {};
+
+function getCustomDubUrl(id) {
+  return CUSTOM_DUB_AUDIO[id] || null;
+}
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset & Autocomplete Registry
    ==========================================================================

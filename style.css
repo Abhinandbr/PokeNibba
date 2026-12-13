@@ -1509,3 +1509,266 @@ body {
     padding: 13px 14px;
   }
 }
+/* ==========================================================================
+   Header Coffee Button, Settings Modal & Coffee Page Styles
+   ========================================================================== */
+
+.icon-toggle-btn--coffee {
+  text-decoration: none;
+  background: #fff4cc;
+  border-color: #facc15;
+  color: #784c00;
+}
+
+.icon-toggle-btn--coffee:hover {
+  border-color: #eab308;
+  background: #fef08a;
+}
+
+[data-theme="dark"] .icon-toggle-btn--coffee {
+  background: rgba(250, 204, 21, 0.16);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+.btn--coffee {
+  background: #ffdd00;
+  color: #182235;
+  text-decoration: none;
+}
+
+.btn--coffee:hover {
+  background: #f5d000;
+}
+
+.btn--danger-outline {
+  background: transparent;
+  color: var(--hard-main);
+  border: 1.5px solid var(--hard-main);
+}
+
+.btn--danger-outline:hover {
+  background: var(--hard-soft);
+}
+
+/* Settings Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(14, 20, 34, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-lg);
+  animation: fadeSlideUp 0.22s ease;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  margin: 0 0 2px;
+  color: var(--text-primary);
+}
+
+.modal-subtitle {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.version-badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: rgba(59, 76, 202, 0.14);
+  color: var(--poke-blue);
+}
+
+.modal-close-btn {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-color);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-close-btn:hover {
+  border-color: var(--poke-blue);
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1.5px solid var(--border-color);
+}
+
+.setting-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.setting-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.segmented-control {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.segment-btn {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.segment-btn.is-active {
+  background: var(--poke-blue);
+  color: #ffffff;
+}
+
+.settings-status {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--easy-main);
+  text-align: center;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1.5px solid var(--border-color);
+}
+
+/* Buy Me a Coffee Page */
+.coffee-card {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.coffee-badge {
+  display: inline-block;
+  background: #fff4cc;
+  color: #784c00;
+  border: 1.5px solid #facc15;
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.coffee-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 2.35rem);
+  margin: 0 0 10px;
+}
+
+.coffee-subtitle {
+  margin: 0 auto 22px;
+  color: var(--text-secondary);
+  max-width: 440px;
+}
+
+.coffee-placeholder-box {
+  background: var(--bg-page);
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 22px 18px;
+  margin-bottom: 22px;
+}
+
+.coffee-placeholder-title {
+  margin: 0 0 6px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.coffee-placeholder-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.coffee-actions {
+  display: flex;
+  justify-content: center;
+}

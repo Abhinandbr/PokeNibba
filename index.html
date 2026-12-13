@@ -39,16 +39,25 @@
       </button>
 
       <div class="header-controls">
+        <a
+          href="./coffee.html"
+          class="icon-toggle-btn icon-toggle-btn--coffee"
+          title="Buy Me a Coffee"
+        >
+          <span aria-hidden="true">☕</span>
+          <span class="icon-toggle-label">Buy Me a Coffee</span>
+        </a>
+
         <button
           type="button"
           id="sound-toggle-btn"
           class="icon-toggle-btn"
-          aria-label="Toggle Pokémon cries"
+          aria-label="Toggle reveal audio"
           aria-pressed="true"
           title="Sound On"
         >
           <span id="sound-icon" aria-hidden="true">🔊</span>
-          <span id="sound-label" class="icon-toggle-label">Cries On</span>
+          <span id="sound-label" class="icon-toggle-label">Sound On</span>
         </button>
 
         <button
@@ -61,6 +70,19 @@
         >
           <span id="theme-icon" aria-hidden="true">🌙</span>
           <span id="theme-label" class="icon-toggle-label">Dark</span>
+        </button>
+
+        <button
+          type="button"
+          id="settings-btn"
+          class="icon-toggle-btn"
+          aria-label="Open settings"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          title="Settings"
+        >
+          <span aria-hidden="true">⚙️</span>
+          <span class="icon-toggle-label">Settings</span>
         </button>
       </div>
     </header>
@@ -80,7 +102,7 @@
             <p class="hero-subtitle">
               Identify Pokémon from official artwork and jet-black silhouettes.
               Filter by generation, use up to 3 first-letter hints per game, and
-              hear Pokémon cries on every reveal.
+              hear English voice reveals on every round.
             </p>
           </div>
 
@@ -288,12 +310,12 @@
               <span id="reveal-tag" class="reveal-tag"></span>
               <button
                 type="button"
-                id="replay-cry-btn"
+                id="replay-sound-btn"
                 class="cry-replay-btn"
-                title="Play Pokémon cry again"
-                aria-label="Play Pokémon cry again"
+                title="Replay Pokémon sound"
+                aria-label="Replay Pokémon sound"
               >
-                🔊 Cry
+                🔊 Replay
               </button>
             </div>
           </div>
@@ -418,9 +440,117 @@
     <footer class="site-footer">
       <p>
         Built with HTML, CSS &amp; Vanilla JavaScript. Artwork &amp; cries sourced from
-        the public PokeAPI repositories. Pokémon &copy; Nintendo / Game Freak.
+        PokeAPI. Pokémon &copy; Nintendo / Game Freak.
       </p>
     </footer>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div
+    id="settings-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-title"
+    hidden
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="settings-title" class="modal-title">Settings</h2>
+          <p class="modal-subtitle">
+            Pokémon Shadow Challenge
+            <span id="app-version-badge" class="version-badge">v1.1.0</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          id="close-settings-btn"
+          class="modal-close-btn"
+          aria-label="Close settings"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Reveal Audio</span>
+            <span class="setting-desc">Play sound when a Pokémon is revealed</span>
+          </div>
+          <button
+            type="button"
+            id="modal-sound-btn"
+            class="btn btn--secondary btn--sm"
+          >
+            On
+          </button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Audio Style</span>
+            <span class="setting-desc">English anime-style voice or game cry</span>
+          </div>
+          <div class="segmented-control" role="group" aria-label="Audio style">
+            <button
+              type="button"
+              class="segment-btn is-active"
+              data-sound-mode="voice"
+            >
+              English Voice
+            </button>
+            <button
+              type="button"
+              class="segment-btn"
+              data-sound-mode="cry"
+            >
+              Game Cry
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Appearance</span>
+            <span class="setting-desc">Switch between Light and Dark theme</span>
+          </div>
+          <button
+            type="button"
+            id="modal-theme-btn"
+            class="btn btn--secondary btn--sm"
+          >
+            Light Mode
+          </button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Best Scores</span>
+            <span class="setting-desc">Clear saved local high scores</span>
+          </div>
+          <button
+            type="button"
+            id="reset-scores-btn"
+            class="btn btn--danger-outline btn--sm"
+          >
+            Reset Scores
+          </button>
+        </div>
+      </div>
+
+      <p id="settings-status" class="settings-status" hidden></p>
+
+      <div class="modal-footer">
+        <a href="./coffee.html" class="btn btn--coffee btn--sm">
+          ☕ Buy Me a Coffee
+        </a>
+        <button type="button" id="done-settings-btn" class="btn btn--primary btn--sm">
+          Done
+        </button>
+      </div>
+    </div>
   </div>
 
   <script src="./pokemon-data.js"></script>
