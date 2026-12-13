@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v1.3.1
+   Pokémon Shadow Challenge — v1.3.2
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -294,7 +294,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.3.1";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.3.2";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1383,7 +1383,7 @@
         : `🪙 Mode Cleared! Sign in via Profile to claim ${earnedPC} PC rewards.`;
     } else {
       els.resultsPcBanner.className = "results-pc-banner results-pc-banner--missed";
-      els.resultsPcBanner.textContent = `Score at least ${config.minCorrectForPC}/${config.questionsPerRound} in ${config.label} (All Gens) to earn 🪙 ${config.pcReward} PC.`;
+      els.resultsPcBanner.textContent = `Score at least ${config.minCorrectForPC}/${config.questionsPerRound} in ${config.label} to earn 🪙 ${config.pcReward} PC.`;
     }
     els.resultsPcBanner.hidden = false;
 

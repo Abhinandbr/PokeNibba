@@ -1,81 +1,9 @@
-
-
-/* ==========================================================================
-   Pokémon Shadow Challenge — Dataset & Autocomplete Registry
-   ==========================================================================
-   90 curated challenge Pokémon (30 Easy, 30 Medium, 30 Hard) spanning
-   Generations 1–9, plus an extended autocomplete Pokédex dictionary.
-   ========================================================================== */
-
-/*const ARTWORK_BASE_URL =
-  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork";
-
-function getPokemonArtworkUrl(id) {
-  return `${ARTWORK_BASE_URL}/${id}.png`;
-}
-
-const HINTS_PER_GAME = 3;
-
-const TIER_BADGES = [
-  { key: "bronze", name: "Bronze", minPoints: 100, icon: "🥉" },
-  { key: "gold", name: "Gold", minPoints: 200, icon: "🥇" },
-  { key: "platinum", name: "Platinum", minPoints: 500, icon: "💠" },
-  { key: "diamond", name: "Diamond", minPoints: 1000, icon: "💎" },
-  { key: "master", name: "Master", minPoints: 2000, icon: "👑" }
-];
-
-const GENERATIONS = [
-  { key: "all", label: "All Gens" },
-  { key: "1", label: "Gen 1" },
-  { key: "2", label: "Gen 2" },
-  { key: "3", label: "Gen 3" },
-  { key: "4", label: "Gen 4" },
-  { key: "5", label: "Gen 5" },
-  { key: "6", label: "Gen 6" },
-  { key: "7", label: "Gen 7" },
-  { key: "8", label: "Gen 8" },
-  { key: "9", label: "Gen 9" }
-];
-
-const DIFFICULTY_CONFIG = {
-  easy: {
-    key: "easy",
-    label: "Easy",
-    questionsPerRound: 10,
-    pointsPerQuestion: 5,
-    useSilhouette: false,
-    previewId: 25,
-    description:
-      "Full-colour official artwork of iconic Pokémon. Perfect for warming up your Pokédex memory."
-  },
-  medium: {
-    key: "medium",
-    label: "Medium",
-    questionsPerRound: 15,
-    pointsPerQuestion: 10,
-    useSilhouette: true,
-    previewId: 94,
-    description:
-      "Classic black silhouettes of fan-favourite Pokémon with distinctive outlines."
-  },
-  hard: {
-    key: "hard",
-    label: "Hard",
-    questionsPerRound: 20,
-    pointsPerQuestion: 15,
-    useSilhouette: true,
-    previewId: 561,
-    description:
-      "Tricky black silhouettes of rarer, complex Pokémon to test true Pokémon Masters."
-  }
-}; */
-
-const APP_VERSION = "v1.3.1";
+const APP_VERSION = "v1.3.2";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Eggs & Autocomplete Registry
    ==========================================================================
-   90 curated challenge Pokémon (30 Easy, 30 Medium, 30 Hard) spanning
+   405 curated challenge Pokémon (90 Easy, 135 Medium, 180 Hard; 45 per gen) spanning
    Generations 1–9, Elite 4 body-part mode, Poké Coin rewards, and Egg pools.
    ========================================================================== */
 
@@ -272,38 +200,97 @@ const POKEMON_CHALLENGES = {
     { id: 133, name: "Eevee", gen: 1, aliases: ["evee", "eeve"], types: ["Normal"] },
     { id: 143, name: "Snorlax", gen: 1, aliases: ["snorelax"], types: ["Normal"] },
     { id: 6, name: "Charizard", gen: 1, aliases: ["charzard", "charazard"], types: ["Fire", "Flying"] },
-    // Gen 2 (3)
+    // Gen 2 (10)
     { id: 175, name: "Togepi", gen: 2, aliases: ["togepy"], types: ["Fairy"] },
     { id: 152, name: "Chikorita", gen: 2, aliases: ["chikoritta"], types: ["Grass"] },
     { id: 155, name: "Cyndaquil", gen: 2, aliases: ["cyndaquill", "cindaquil"], types: ["Fire"] },
-    // Gen 3 (3)
+    { id: 158, name: "Totodile", gen: 2, aliases: [], types: ["Water"] },
+    { id: 161, name: "Sentret", gen: 2, aliases: [], types: ["Normal"] },
+    { id: 163, name: "Hoothoot", gen: 2, aliases: [], types: ["Normal", "Flying"] },
+    { id: 165, name: "Ledyba", gen: 2, aliases: [], types: ["Bug", "Flying"] },
+    { id: 167, name: "Spinarak", gen: 2, aliases: [], types: ["Bug", "Poison"] },
+    { id: 170, name: "Chinchou", gen: 2, aliases: [], types: ["Water", "Electric"] },
+    { id: 172, name: "Pichu", gen: 2, aliases: [], types: ["Electric"] },
+    // Gen 3 (10)
     { id: 252, name: "Treecko", gen: 3, aliases: ["treeko", "trecko"], types: ["Grass"] },
     { id: 255, name: "Torchic", gen: 3, aliases: ["torchick"], types: ["Fire"] },
     { id: 258, name: "Mudkip", gen: 3, aliases: ["mudkipp"], types: ["Water"] },
-    // Gen 4 (3)
+    { id: 261, name: "Poochyena", gen: 3, aliases: [], types: ["Dark"] },
+    { id: 263, name: "Zigzagoon", gen: 3, aliases: [], types: ["Normal"] },
+    { id: 265, name: "Wurmple", gen: 3, aliases: [], types: ["Bug"] },
+    { id: 270, name: "Lotad", gen: 3, aliases: [], types: ["Water", "Grass"] },
+    { id: 273, name: "Seedot", gen: 3, aliases: [], types: ["Grass"] },
+    { id: 276, name: "Taillow", gen: 3, aliases: [], types: ["Normal", "Flying"] },
+    { id: 278, name: "Wingull", gen: 3, aliases: [], types: ["Water", "Flying"] },
+    // Gen 4 (10)
     { id: 393, name: "Piplup", gen: 4, aliases: ["piplupp"], types: ["Water"] },
     { id: 390, name: "Chimchar", gen: 4, aliases: ["chimcharr"], types: ["Fire"] },
     { id: 387, name: "Turtwig", gen: 4, aliases: ["turtwigg"], types: ["Grass"] },
-    // Gen 5 (3)
+    { id: 396, name: "Starly", gen: 4, aliases: [], types: ["Normal", "Flying"] },
+    { id: 399, name: "Bidoof", gen: 4, aliases: [], types: ["Normal"] },
+    { id: 401, name: "Kricketot", gen: 4, aliases: [], types: ["Bug"] },
+    { id: 403, name: "Shinx", gen: 4, aliases: [], types: ["Electric"] },
+    { id: 406, name: "Budew", gen: 4, aliases: [], types: ["Grass", "Poison"] },
+    { id: 408, name: "Cranidos", gen: 4, aliases: [], types: ["Rock"] },
+    { id: 410, name: "Shieldon", gen: 4, aliases: [], types: ["Rock", "Steel"] },
+    // Gen 5 (10)
     { id: 495, name: "Snivy", gen: 5, aliases: ["snivey"], types: ["Grass"] },
     { id: 498, name: "Tepig", gen: 5, aliases: ["tepigg"], types: ["Fire"] },
     { id: 501, name: "Oshawott", gen: 5, aliases: ["oshawot"], types: ["Water"] },
-    // Gen 6 (2)
+    { id: 504, name: "Patrat", gen: 5, aliases: [], types: ["Normal"] },
+    { id: 506, name: "Lillipup", gen: 5, aliases: [], types: ["Normal"] },
+    { id: 509, name: "Purrloin", gen: 5, aliases: [], types: ["Dark"] },
+    { id: 511, name: "Pansage", gen: 5, aliases: [], types: ["Grass"] },
+    { id: 513, name: "Pansear", gen: 5, aliases: [], types: ["Fire"] },
+    { id: 515, name: "Panpour", gen: 5, aliases: [], types: ["Water"] },
+    { id: 517, name: "Munna", gen: 5, aliases: [], types: ["Psychic"] },
+    // Gen 6 (10)
     { id: 656, name: "Froakie", gen: 6, aliases: ["froaky"], types: ["Water"] },
     { id: 653, name: "Fennekin", gen: 6, aliases: ["fenekin"], types: ["Fire"] },
-    // Gen 7 (2)
+    { id: 650, name: "Chespin", gen: 6, aliases: [], types: ["Grass"] },
+    { id: 659, name: "Bunnelby", gen: 6, aliases: [], types: ["Normal"] },
+    { id: 661, name: "Fletchling", gen: 6, aliases: [], types: ["Normal", "Flying"] },
+    { id: 664, name: "Scatterbug", gen: 6, aliases: [], types: ["Bug"] },
+    { id: 667, name: "Litleo", gen: 6, aliases: [], types: ["Fire", "Normal"] },
+    { id: 669, name: "Flabébé", gen: 6, aliases: [], types: ["Fairy"] },
+    { id: 672, name: "Skiddo", gen: 6, aliases: [], types: ["Grass"] },
+    { id: 674, name: "Pancham", gen: 6, aliases: [], types: ["Fighting"] },
+    // Gen 7 (10)
     { id: 722, name: "Rowlet", gen: 7, aliases: ["rowlett"], types: ["Grass", "Flying"] },
     { id: 778, name: "Mimikyu", gen: 7, aliases: ["mimiku", "mimikyuu"], types: ["Ghost", "Fairy"] },
-    // Gen 8 (2)
+    { id: 725, name: "Litten", gen: 7, aliases: [], types: ["Fire"] },
+    { id: 728, name: "Popplio", gen: 7, aliases: [], types: ["Water"] },
+    { id: 731, name: "Pikipek", gen: 7, aliases: [], types: ["Normal", "Flying"] },
+    { id: 734, name: "Yungoos", gen: 7, aliases: [], types: ["Normal"] },
+    { id: 736, name: "Grubbin", gen: 7, aliases: [], types: ["Bug"] },
+    { id: 739, name: "Crabrawler", gen: 7, aliases: [], types: ["Fighting"] },
+    { id: 741, name: "Oricorio", gen: 7, aliases: [], types: ["Fire", "Flying"] },
+    { id: 742, name: "Cutiefly", gen: 7, aliases: [], types: ["Bug", "Fairy"] },
+    // Gen 8 (10)
     { id: 813, name: "Scorbunny", gen: 8, aliases: ["scorbuny"], types: ["Fire"] },
     { id: 810, name: "Grookey", gen: 8, aliases: ["grooky"], types: ["Grass"] },
-    // Gen 9 (2)
+    { id: 816, name: "Sobble", gen: 8, aliases: [], types: ["Water"] },
+    { id: 819, name: "Skwovet", gen: 8, aliases: [], types: ["Normal"] },
+    { id: 821, name: "Rookidee", gen: 8, aliases: [], types: ["Flying"] },
+    { id: 824, name: "Blipbug", gen: 8, aliases: [], types: ["Bug"] },
+    { id: 827, name: "Nickit", gen: 8, aliases: [], types: ["Dark"] },
+    { id: 829, name: "Gossifleur", gen: 8, aliases: [], types: ["Grass"] },
+    { id: 831, name: "Wooloo", gen: 8, aliases: [], types: ["Normal"] },
+    { id: 833, name: "Chewtle", gen: 8, aliases: [], types: ["Water"] },
+    // Gen 9 (10)
     { id: 906, name: "Sprigatito", gen: 9, aliases: ["sprigattito"], types: ["Grass"] },
-    { id: 909, name: "Fuecoco", gen: 9, aliases: ["fuecocco"], types: ["Fire"] }
+    { id: 909, name: "Fuecoco", gen: 9, aliases: ["fuecocco"], types: ["Fire"] },
+    { id: 912, name: "Quaxly", gen: 9, aliases: [], types: ["Water"] },
+    { id: 915, name: "Lechonk", gen: 9, aliases: [], types: ["Normal"] },
+    { id: 917, name: "Tarountula", gen: 9, aliases: [], types: ["Bug"] },
+    { id: 919, name: "Nymble", gen: 9, aliases: [], types: ["Bug"] },
+    { id: 921, name: "Pawmi", gen: 9, aliases: [], types: ["Electric"] },
+    { id: 924, name: "Tandemaus", gen: 9, aliases: [], types: ["Normal"] },
+    { id: 926, name: "Fidough", gen: 9, aliases: [], types: ["Fairy"] },
+    { id: 928, name: "Smoliv", gen: 9, aliases: [], types: ["Grass", "Normal"] }
   ],
-
   medium: [
-    // Gen 1 (7)
+    // Gen 1 (15)
     { id: 94, name: "Gengar", gen: 1, aliases: ["genger"], types: ["Ghost", "Poison"] },
     { id: 150, name: "Mewtwo", gen: 1, aliases: ["mew two", "mew2", "mew 2"], types: ["Psychic"] },
     { id: 130, name: "Gyarados", gen: 1, aliases: ["gyrados", "garados"], types: ["Water", "Flying"] },
@@ -311,79 +298,333 @@ const POKEMON_CHALLENGES = {
     { id: 149, name: "Dragonite", gen: 1, aliases: ["dragonight"], types: ["Dragon", "Flying"] },
     { id: 9, name: "Blastoise", gen: 1, aliases: ["blastois"], types: ["Water"] },
     { id: 65, name: "Alakazam", gen: 1, aliases: ["alakazamm"], types: ["Psychic"] },
-    // Gen 2 (4)
+    { id: 2, name: "Ivysaur", gen: 1, aliases: [], types: ["Grass", "Poison"] },
+    { id: 3, name: "Venusaur", gen: 1, aliases: [], types: ["Grass", "Poison"] },
+    { id: 5, name: "Charmeleon", gen: 1, aliases: [], types: ["Fire"] },
+    { id: 8, name: "Wartortle", gen: 1, aliases: [], types: ["Water"] },
+    { id: 11, name: "Metapod", gen: 1, aliases: [], types: ["Bug"] },
+    { id: 12, name: "Butterfree", gen: 1, aliases: [], types: ["Bug", "Flying"] },
+    { id: 14, name: "Kakuna", gen: 1, aliases: [], types: ["Bug", "Poison"] },
+    { id: 15, name: "Beedrill", gen: 1, aliases: [], types: ["Bug", "Poison"] },
+    // Gen 2 (15)
     { id: 197, name: "Umbreon", gen: 2, aliases: ["umbrion"], types: ["Dark"] },
     { id: 212, name: "Scizor", gen: 2, aliases: ["scisor", "sizzor"], types: ["Bug", "Steel"] },
     { id: 248, name: "Tyranitar", gen: 2, aliases: ["tyrannitar"], types: ["Rock", "Dark"] },
     { id: 249, name: "Lugia", gen: 2, aliases: ["luigia"], types: ["Psychic", "Flying"] },
-    // Gen 3 (4)
+    { id: 153, name: "Bayleef", gen: 2, aliases: [], types: ["Grass"] },
+    { id: 154, name: "Meganium", gen: 2, aliases: [], types: ["Grass"] },
+    { id: 156, name: "Quilava", gen: 2, aliases: [], types: ["Fire"] },
+    { id: 157, name: "Typhlosion", gen: 2, aliases: [], types: ["Fire"] },
+    { id: 159, name: "Croconaw", gen: 2, aliases: [], types: ["Water"] },
+    { id: 160, name: "Feraligatr", gen: 2, aliases: [], types: ["Water"] },
+    { id: 162, name: "Furret", gen: 2, aliases: [], types: ["Normal"] },
+    { id: 164, name: "Noctowl", gen: 2, aliases: [], types: ["Normal", "Flying"] },
+    { id: 166, name: "Ledian", gen: 2, aliases: [], types: ["Bug", "Flying"] },
+    { id: 168, name: "Ariados", gen: 2, aliases: [], types: ["Bug", "Poison"] },
+    { id: 169, name: "Crobat", gen: 2, aliases: [], types: ["Poison", "Flying"] },
+    // Gen 3 (15)
     { id: 282, name: "Gardevoir", gen: 3, aliases: ["gardevior", "gardivoir"], types: ["Psychic", "Fairy"] },
     { id: 384, name: "Rayquaza", gen: 3, aliases: ["rayquazza", "raquaza"], types: ["Dragon", "Flying"] },
     { id: 257, name: "Blaziken", gen: 3, aliases: ["blazikin"], types: ["Fire", "Fighting"] },
     { id: 376, name: "Metagross", gen: 3, aliases: ["metagros"], types: ["Steel", "Psychic"] },
-    // Gen 4 (4)
+    { id: 253, name: "Grovyle", gen: 3, aliases: [], types: ["Grass"] },
+    { id: 254, name: "Sceptile", gen: 3, aliases: [], types: ["Grass"] },
+    { id: 256, name: "Combusken", gen: 3, aliases: [], types: ["Fire", "Fighting"] },
+    { id: 259, name: "Marshtomp", gen: 3, aliases: [], types: ["Water", "Ground"] },
+    { id: 260, name: "Swampert", gen: 3, aliases: [], types: ["Water", "Ground"] },
+    { id: 262, name: "Mightyena", gen: 3, aliases: [], types: ["Dark"] },
+    { id: 264, name: "Linoone", gen: 3, aliases: [], types: ["Normal"] },
+    { id: 266, name: "Silcoon", gen: 3, aliases: [], types: ["Bug"] },
+    { id: 267, name: "Beautifly", gen: 3, aliases: [], types: ["Bug", "Flying"] },
+    { id: 268, name: "Cascoon", gen: 3, aliases: [], types: ["Bug"] },
+    { id: 269, name: "Dustox", gen: 3, aliases: [], types: ["Bug", "Poison"] },
+    // Gen 4 (15)
     { id: 448, name: "Lucario", gen: 4, aliases: ["lucaro"], types: ["Fighting", "Steel"] },
     { id: 445, name: "Garchomp", gen: 4, aliases: ["garchompp"], types: ["Dragon", "Ground"] },
     { id: 491, name: "Darkrai", gen: 4, aliases: ["darkry"], types: ["Dark"] },
     { id: 405, name: "Luxray", gen: 4, aliases: ["luxrey"], types: ["Electric"] },
-    // Gen 5 (3)
+    { id: 388, name: "Grotle", gen: 4, aliases: [], types: ["Grass"] },
+    { id: 389, name: "Torterra", gen: 4, aliases: [], types: ["Grass", "Ground"] },
+    { id: 391, name: "Monferno", gen: 4, aliases: [], types: ["Fire", "Fighting"] },
+    { id: 392, name: "Infernape", gen: 4, aliases: [], types: ["Fire", "Fighting"] },
+    { id: 394, name: "Prinplup", gen: 4, aliases: [], types: ["Water"] },
+    { id: 395, name: "Empoleon", gen: 4, aliases: [], types: ["Water", "Steel"] },
+    { id: 397, name: "Staravia", gen: 4, aliases: [], types: ["Normal", "Flying"] },
+    { id: 398, name: "Staraptor", gen: 4, aliases: [], types: ["Normal", "Flying"] },
+    { id: 400, name: "Bibarel", gen: 4, aliases: [], types: ["Normal", "Water"] },
+    { id: 402, name: "Kricketune", gen: 4, aliases: [], types: ["Bug"] },
+    { id: 404, name: "Luxio", gen: 4, aliases: [], types: ["Electric"] },
+    // Gen 5 (15)
     { id: 571, name: "Zoroark", gen: 5, aliases: ["zoroarc"], types: ["Dark"] },
     { id: 609, name: "Chandelure", gen: 5, aliases: ["chandelur"], types: ["Ghost", "Fire"] },
     { id: 612, name: "Haxorus", gen: 5, aliases: ["haxorous"], types: ["Dragon"] },
-    // Gen 6 (2)
+    { id: 496, name: "Servine", gen: 5, aliases: [], types: ["Grass"] },
+    { id: 497, name: "Serperior", gen: 5, aliases: [], types: ["Grass"] },
+    { id: 499, name: "Pignite", gen: 5, aliases: [], types: ["Fire", "Fighting"] },
+    { id: 500, name: "Emboar", gen: 5, aliases: [], types: ["Fire", "Fighting"] },
+    { id: 502, name: "Dewott", gen: 5, aliases: [], types: ["Water"] },
+    { id: 503, name: "Samurott", gen: 5, aliases: [], types: ["Water"] },
+    { id: 505, name: "Watchog", gen: 5, aliases: [], types: ["Normal"] },
+    { id: 507, name: "Herdier", gen: 5, aliases: [], types: ["Normal"] },
+    { id: 508, name: "Stoutland", gen: 5, aliases: [], types: ["Normal"] },
+    { id: 510, name: "Liepard", gen: 5, aliases: [], types: ["Dark"] },
+    { id: 512, name: "Simisage", gen: 5, aliases: [], types: ["Grass"] },
+    { id: 514, name: "Simisear", gen: 5, aliases: [], types: ["Fire"] },
+    // Gen 6 (15)
     { id: 658, name: "Greninja", gen: 6, aliases: ["greeninja"], types: ["Water", "Dark"] },
     { id: 700, name: "Sylveon", gen: 6, aliases: ["silveon"], types: ["Fairy"] },
-    // Gen 7 (2)
+    { id: 651, name: "Quilladin", gen: 6, aliases: [], types: ["Grass"] },
+    { id: 652, name: "Chesnaught", gen: 6, aliases: [], types: ["Grass", "Fighting"] },
+    { id: 654, name: "Braixen", gen: 6, aliases: [], types: ["Fire"] },
+    { id: 655, name: "Delphox", gen: 6, aliases: [], types: ["Fire", "Psychic"] },
+    { id: 657, name: "Frogadier", gen: 6, aliases: [], types: ["Water"] },
+    { id: 660, name: "Diggersby", gen: 6, aliases: [], types: ["Normal", "Ground"] },
+    { id: 662, name: "Fletchinder", gen: 6, aliases: [], types: ["Fire", "Flying"] },
+    { id: 663, name: "Talonflame", gen: 6, aliases: [], types: ["Fire", "Flying"] },
+    { id: 665, name: "Spewpa", gen: 6, aliases: [], types: ["Bug"] },
+    { id: 666, name: "Vivillon", gen: 6, aliases: [], types: ["Bug", "Flying"] },
+    { id: 668, name: "Pyroar", gen: 6, aliases: [], types: ["Fire", "Normal"] },
+    { id: 670, name: "Floette", gen: 6, aliases: [], types: ["Fairy"] },
+    { id: 671, name: "Florges", gen: 6, aliases: [], types: ["Fairy"] },
+    // Gen 7 (15)
     { id: 724, name: "Decidueye", gen: 7, aliases: ["deciduey"], types: ["Grass", "Ghost"] },
     { id: 727, name: "Incineroar", gen: 7, aliases: ["incineroarr"], types: ["Fire", "Dark"] },
-    // Gen 8 (2)
+    { id: 723, name: "Dartrix", gen: 7, aliases: [], types: ["Grass", "Flying"] },
+    { id: 726, name: "Torracat", gen: 7, aliases: [], types: ["Fire"] },
+    { id: 729, name: "Brionne", gen: 7, aliases: [], types: ["Water"] },
+    { id: 730, name: "Primarina", gen: 7, aliases: [], types: ["Water", "Fairy"] },
+    { id: 732, name: "Trumbeak", gen: 7, aliases: [], types: ["Normal", "Flying"] },
+    { id: 733, name: "Toucannon", gen: 7, aliases: [], types: ["Normal", "Flying"] },
+    { id: 735, name: "Gumshoos", gen: 7, aliases: [], types: ["Normal"] },
+    { id: 737, name: "Charjabug", gen: 7, aliases: [], types: ["Bug", "Electric"] },
+    { id: 738, name: "Vikavolt", gen: 7, aliases: [], types: ["Bug", "Electric"] },
+    { id: 740, name: "Crabominable", gen: 7, aliases: [], types: ["Fighting", "Ice"] },
+    { id: 743, name: "Ribombee", gen: 7, aliases: [], types: ["Bug", "Fairy"] },
+    { id: 745, name: "Lycanroc", gen: 7, aliases: [], types: ["Rock"] },
+    { id: 750, name: "Mudsdale", gen: 7, aliases: [], types: ["Ground"] },
+    // Gen 8 (15)
     { id: 823, name: "Corviknight", gen: 8, aliases: ["corvinight"], types: ["Flying", "Steel"] },
     { id: 888, name: "Zacian", gen: 8, aliases: ["zacien"], types: ["Fairy"] },
-    // Gen 9 (2)
+    { id: 811, name: "Thwackey", gen: 8, aliases: [], types: ["Grass"] },
+    { id: 812, name: "Rillaboom", gen: 8, aliases: [], types: ["Grass"] },
+    { id: 814, name: "Raboot", gen: 8, aliases: [], types: ["Fire"] },
+    { id: 815, name: "Cinderace", gen: 8, aliases: [], types: ["Fire"] },
+    { id: 817, name: "Drizzile", gen: 8, aliases: [], types: ["Water"] },
+    { id: 818, name: "Inteleon", gen: 8, aliases: [], types: ["Water"] },
+    { id: 820, name: "Greedent", gen: 8, aliases: [], types: ["Normal"] },
+    { id: 822, name: "Corvisquire", gen: 8, aliases: [], types: ["Flying"] },
+    { id: 825, name: "Dottler", gen: 8, aliases: [], types: ["Bug", "Psychic"] },
+    { id: 826, name: "Orbeetle", gen: 8, aliases: [], types: ["Bug", "Psychic"] },
+    { id: 828, name: "Thievul", gen: 8, aliases: [], types: ["Dark"] },
+    { id: 830, name: "Eldegoss", gen: 8, aliases: [], types: ["Grass"] },
+    { id: 832, name: "Dubwool", gen: 8, aliases: [], types: ["Normal"] },
+    // Gen 9 (15)
     { id: 959, name: "Tinkaton", gen: 9, aliases: ["tinkatton"], types: ["Fairy", "Steel"] },
-    { id: 937, name: "Ceruledge", gen: 9, aliases: ["ceruledg"], types: ["Fire", "Ghost"] }
+    { id: 937, name: "Ceruledge", gen: 9, aliases: ["ceruledg"], types: ["Fire", "Ghost"] },
+    { id: 907, name: "Floragato", gen: 9, aliases: [], types: ["Grass"] },
+    { id: 908, name: "Meowscarada", gen: 9, aliases: [], types: ["Grass", "Dark"] },
+    { id: 910, name: "Crocalor", gen: 9, aliases: [], types: ["Fire"] },
+    { id: 911, name: "Skeledirge", gen: 9, aliases: [], types: ["Fire", "Ghost"] },
+    { id: 913, name: "Quaxwell", gen: 9, aliases: [], types: ["Water"] },
+    { id: 914, name: "Quaquaval", gen: 9, aliases: [], types: ["Water", "Fighting"] },
+    { id: 916, name: "Oinkologne", gen: 9, aliases: [], types: ["Normal"] },
+    { id: 918, name: "Spidops", gen: 9, aliases: [], types: ["Bug"] },
+    { id: 920, name: "Lokix", gen: 9, aliases: [], types: ["Bug", "Dark"] },
+    { id: 922, name: "Pawmo", gen: 9, aliases: [], types: ["Electric", "Fighting"] },
+    { id: 923, name: "Pawmot", gen: 9, aliases: [], types: ["Electric", "Fighting"] },
+    { id: 925, name: "Maushold", gen: 9, aliases: [], types: ["Normal"] },
+    { id: 927, name: "Dachsbun", gen: 9, aliases: [], types: ["Fairy"] }
   ],
-
   hard: [
-    // Gen 1 (3)
+    // Gen 1 (20)
     { id: 114, name: "Tangela", gen: 1, aliases: ["tangella"], types: ["Grass"] },
     { id: 139, name: "Omastar", gen: 1, aliases: ["omastarr"], types: ["Rock", "Water"] },
     { id: 122, name: "Mr. Mime", gen: 1, aliases: ["mr mime", "mrmime", "mister mime"], types: ["Psychic", "Fairy"] },
-    // Gen 2 (3)
+    { id: 148, name: "Dragonair", gen: 1, aliases: [], types: ["Dragon"] },
+    { id: 141, name: "Kabutops", gen: 1, aliases: [], types: ["Rock", "Water"] },
+    { id: 136, name: "Flareon", gen: 1, aliases: [], types: ["Fire"] },
+    { id: 135, name: "Jolteon", gen: 1, aliases: [], types: ["Electric"] },
+    { id: 134, name: "Vaporeon", gen: 1, aliases: [], types: ["Water"] },
+    { id: 126, name: "Magmar", gen: 1, aliases: [], types: ["Fire"] },
+    { id: 125, name: "Electabuzz", gen: 1, aliases: [], types: ["Electric"] },
+    { id: 124, name: "Jynx", gen: 1, aliases: [], types: ["Ice", "Psychic"] },
+    { id: 121, name: "Starmie", gen: 1, aliases: [], types: ["Water", "Psychic"] },
+    { id: 119, name: "Seaking", gen: 1, aliases: [], types: ["Water"] },
+    { id: 117, name: "Seadra", gen: 1, aliases: [], types: ["Water"] },
+    { id: 113, name: "Chansey", gen: 1, aliases: [], types: ["Normal"] },
+    { id: 112, name: "Rhydon", gen: 1, aliases: [], types: ["Ground", "Rock"] },
+    { id: 110, name: "Weezing", gen: 1, aliases: [], types: ["Poison"] },
+    { id: 107, name: "Hitmonchan", gen: 1, aliases: [], types: ["Fighting"] },
+    { id: 106, name: "Hitmonlee", gen: 1, aliases: [], types: ["Fighting"] },
+    { id: 105, name: "Marowak", gen: 1, aliases: [], types: ["Ground"] },
+    // Gen 2 (20)
     { id: 205, name: "Forretress", gen: 2, aliases: ["foretress", "forretres"], types: ["Bug", "Steel"] },
     { id: 227, name: "Skarmory", gen: 2, aliases: ["skarmery"], types: ["Steel", "Flying"] },
     { id: 230, name: "Kingdra", gen: 2, aliases: ["kingdraa"], types: ["Water", "Dragon"] },
-    // Gen 3 (3)
+    { id: 247, name: "Pupitar", gen: 2, aliases: [], types: ["Rock", "Ground"] },
+    { id: 242, name: "Blissey", gen: 2, aliases: [], types: ["Normal"] },
+    { id: 237, name: "Hitmontop", gen: 2, aliases: [], types: ["Fighting"] },
+    { id: 233, name: "Porygon2", gen: 2, aliases: [], types: ["Normal"] },
+    { id: 232, name: "Donphan", gen: 2, aliases: [], types: ["Ground"] },
+    { id: 229, name: "Houndoom", gen: 2, aliases: [], types: ["Dark", "Fire"] },
+    { id: 226, name: "Mantine", gen: 2, aliases: [], types: ["Water", "Flying"] },
+    { id: 224, name: "Octillery", gen: 2, aliases: [], types: ["Water"] },
+    { id: 221, name: "Piloswine", gen: 2, aliases: [], types: ["Ice", "Ground"] },
+    { id: 219, name: "Magcargo", gen: 2, aliases: [], types: ["Fire", "Rock"] },
+    { id: 217, name: "Ursaring", gen: 2, aliases: [], types: ["Normal"] },
+    { id: 210, name: "Granbull", gen: 2, aliases: [], types: ["Fairy"] },
+    { id: 208, name: "Steelix", gen: 2, aliases: [], types: ["Steel", "Ground"] },
+    { id: 202, name: "Wobbuffet", gen: 2, aliases: [], types: ["Psychic"] },
+    { id: 199, name: "Slowking", gen: 2, aliases: [], types: ["Water", "Psychic"] },
+    { id: 196, name: "Espeon", gen: 2, aliases: [], types: ["Psychic"] },
+    { id: 195, name: "Quagsire", gen: 2, aliases: [], types: ["Water", "Ground"] },
+    // Gen 3 (20)
     { id: 344, name: "Claydol", gen: 3, aliases: ["claydoll"], types: ["Ground", "Psychic"] },
     { id: 346, name: "Cradily", gen: 3, aliases: ["cradilly"], types: ["Rock", "Grass"] },
     { id: 362, name: "Glalie", gen: 3, aliases: ["glaily"], types: ["Ice"] },
-    // Gen 4 (3)
+    { id: 375, name: "Metang", gen: 3, aliases: [], types: ["Steel", "Psychic"] },
+    { id: 373, name: "Salamence", gen: 3, aliases: [], types: ["Dragon", "Flying"] },
+    { id: 372, name: "Shelgon", gen: 3, aliases: [], types: ["Dragon"] },
+    { id: 368, name: "Gorebyss", gen: 3, aliases: [], types: ["Water"] },
+    { id: 367, name: "Huntail", gen: 3, aliases: [], types: ["Water"] },
+    { id: 365, name: "Walrein", gen: 3, aliases: [], types: ["Ice", "Water"] },
+    { id: 364, name: "Sealeo", gen: 3, aliases: [], types: ["Ice", "Water"] },
+    { id: 358, name: "Chimecho", gen: 3, aliases: [], types: ["Psychic"] },
+    { id: 356, name: "Dusclops", gen: 3, aliases: [], types: ["Ghost"] },
+    { id: 354, name: "Banette", gen: 3, aliases: [], types: ["Ghost"] },
+    { id: 350, name: "Milotic", gen: 3, aliases: [], types: ["Water"] },
+    { id: 348, name: "Armaldo", gen: 3, aliases: [], types: ["Rock", "Bug"] },
+    { id: 342, name: "Crawdaunt", gen: 3, aliases: [], types: ["Water", "Dark"] },
+    { id: 340, name: "Whiscash", gen: 3, aliases: [], types: ["Water", "Ground"] },
+    { id: 334, name: "Altaria", gen: 3, aliases: [], types: ["Dragon", "Flying"] },
+    { id: 332, name: "Cacturne", gen: 3, aliases: [], types: ["Grass", "Dark"] },
+    { id: 330, name: "Flygon", gen: 3, aliases: [], types: ["Ground", "Dragon"] },
+    // Gen 4 (20)
     { id: 437, name: "Bronzong", gen: 4, aliases: ["bronzongg"], types: ["Steel", "Psychic"] },
     { id: 452, name: "Drapion", gen: 4, aliases: ["drapionn"], types: ["Poison", "Dark"] },
     { id: 477, name: "Dusknoir", gen: 4, aliases: ["dusknoire"], types: ["Ghost"] },
-    // Gen 5 (5)
+    { id: 478, name: "Froslass", gen: 4, aliases: [], types: ["Ice", "Ghost"] },
+    { id: 476, name: "Probopass", gen: 4, aliases: [], types: ["Rock", "Steel"] },
+    { id: 475, name: "Gallade", gen: 4, aliases: [], types: ["Psychic", "Fighting"] },
+    { id: 474, name: "Porygon-Z", gen: 4, aliases: [], types: ["Normal"] },
+    { id: 473, name: "Mamoswine", gen: 4, aliases: [], types: ["Ice", "Ground"] },
+    { id: 472, name: "Gliscor", gen: 4, aliases: [], types: ["Ground", "Flying"] },
+    { id: 471, name: "Glaceon", gen: 4, aliases: [], types: ["Ice"] },
+    { id: 470, name: "Leafeon", gen: 4, aliases: [], types: ["Grass"] },
+    { id: 469, name: "Yanmega", gen: 4, aliases: [], types: ["Bug", "Flying"] },
+    { id: 468, name: "Togekiss", gen: 4, aliases: [], types: ["Fairy", "Flying"] },
+    { id: 467, name: "Magmortar", gen: 4, aliases: [], types: ["Fire"] },
+    { id: 466, name: "Electivire", gen: 4, aliases: [], types: ["Electric"] },
+    { id: 465, name: "Tangrowth", gen: 4, aliases: [], types: ["Grass"] },
+    { id: 464, name: "Rhyperior", gen: 4, aliases: [], types: ["Ground", "Rock"] },
+    { id: 463, name: "Lickilicky", gen: 4, aliases: [], types: ["Normal"] },
+    { id: 462, name: "Magnezone", gen: 4, aliases: [], types: ["Electric", "Steel"] },
+    { id: 461, name: "Weavile", gen: 4, aliases: [], types: ["Dark", "Ice"] },
+    // Gen 5 (20)
     { id: 561, name: "Sigilyph", gen: 5, aliases: ["sigiliph", "sigylyph"], types: ["Psychic", "Flying"] },
     { id: 615, name: "Cryogonal", gen: 5, aliases: ["cryagonal", "criogonal"], types: ["Ice"] },
     { id: 604, name: "Eelektross", gen: 5, aliases: ["elektross", "eelektros", "electross"], types: ["Electric"] },
     { id: 556, name: "Maractus", gen: 5, aliases: ["maractas", "maracatus"], types: ["Grass"] },
     { id: 563, name: "Cofagrigus", gen: 5, aliases: ["cofagrigous"], types: ["Ghost"] },
-    // Gen 6 (4)
+    { id: 637, name: "Volcarona", gen: 5, aliases: [], types: ["Bug", "Fire"] },
+    { id: 635, name: "Hydreigon", gen: 5, aliases: [], types: ["Dark", "Dragon"] },
+    { id: 634, name: "Zweilous", gen: 5, aliases: [], types: ["Dark", "Dragon"] },
+    { id: 630, name: "Mandibuzz", gen: 5, aliases: [], types: ["Dark", "Flying"] },
+    { id: 628, name: "Braviary", gen: 5, aliases: [], types: ["Normal", "Flying"] },
+    { id: 625, name: "Bisharp", gen: 5, aliases: [], types: ["Dark", "Steel"] },
+    { id: 623, name: "Golurk", gen: 5, aliases: [], types: ["Ground", "Ghost"] },
+    { id: 620, name: "Mienshao", gen: 5, aliases: [], types: ["Fighting"] },
+    { id: 617, name: "Accelgor", gen: 5, aliases: [], types: ["Bug"] },
+    { id: 614, name: "Beartic", gen: 5, aliases: [], types: ["Ice"] },
+    { id: 611, name: "Fraxure", gen: 5, aliases: [], types: ["Dragon"] },
+    { id: 608, name: "Lampent", gen: 5, aliases: [], types: ["Ghost", "Fire"] },
+    { id: 606, name: "Beheeyem", gen: 5, aliases: [], types: ["Psychic"] },
+    { id: 603, name: "Eelektrik", gen: 5, aliases: [], types: ["Electric"] },
+    { id: 601, name: "Klinklang", gen: 5, aliases: [], types: ["Steel"] },
+    // Gen 6 (20)
     { id: 691, name: "Dragalge", gen: 6, aliases: ["dragalgae", "dragalgee"], types: ["Poison", "Dragon"] },
     { id: 687, name: "Malamar", gen: 6, aliases: ["malimar"], types: ["Dark", "Psychic"] },
     { id: 721, name: "Volcanion", gen: 6, aliases: ["volcanian", "volcaneon"], types: ["Fire", "Water"] },
     { id: 689, name: "Barbaracle", gen: 6, aliases: ["barbarcle"], types: ["Rock", "Water"] },
-    // Gen 7 (3)
+    { id: 715, name: "Noivern", gen: 6, aliases: [], types: ["Flying", "Dragon"] },
+    { id: 713, name: "Avalugg", gen: 6, aliases: [], types: ["Ice"] },
+    { id: 711, name: "Gourgeist", gen: 6, aliases: [], types: ["Ghost", "Grass"] },
+    { id: 709, name: "Trevenant", gen: 6, aliases: [], types: ["Ghost", "Grass"] },
+    { id: 706, name: "Goodra", gen: 6, aliases: [], types: ["Dragon"] },
+    { id: 705, name: "Sliggoo", gen: 6, aliases: [], types: ["Dragon"] },
+    { id: 699, name: "Aurorus", gen: 6, aliases: [], types: ["Rock", "Ice"] },
+    { id: 697, name: "Tyrantrum", gen: 6, aliases: [], types: ["Rock", "Dragon"] },
+    { id: 695, name: "Heliolisk", gen: 6, aliases: [], types: ["Electric", "Normal"] },
+    { id: 693, name: "Clawitzer", gen: 6, aliases: [], types: ["Water"] },
+    { id: 685, name: "Slurpuff", gen: 6, aliases: [], types: ["Fairy"] },
+    { id: 683, name: "Aromatisse", gen: 6, aliases: [], types: ["Fairy"] },
+    { id: 681, name: "Aegislash", gen: 6, aliases: [], types: ["Steel", "Ghost"] },
+    { id: 680, name: "Doublade", gen: 6, aliases: [], types: ["Steel", "Ghost"] },
+    { id: 678, name: "Meowstic", gen: 6, aliases: [], types: ["Psychic"] },
+    { id: 675, name: "Pangoro", gen: 6, aliases: [], types: ["Fighting", "Dark"] },
+    // Gen 7 (20)
     { id: 781, name: "Dhelmise", gen: 7, aliases: ["delmise", "dhelmyse"], types: ["Ghost", "Grass"] },
     { id: 748, name: "Toxapex", gen: 7, aliases: ["toxapeks"], types: ["Poison", "Water"] },
     { id: 768, name: "Golisopod", gen: 7, aliases: ["golisipod"], types: ["Bug", "Water"] },
-    // Gen 8 (3)
+    { id: 804, name: "Naganadel", gen: 7, aliases: [], types: ["Poison", "Dragon"] },
+    { id: 784, name: "Kommo-o", gen: 7, aliases: [], types: ["Dragon", "Fighting"] },
+    { id: 783, name: "Hakamo-o", gen: 7, aliases: [], types: ["Dragon", "Fighting"] },
+    { id: 770, name: "Palossand", gen: 7, aliases: [], types: ["Ghost", "Ground"] },
+    { id: 763, name: "Tsareena", gen: 7, aliases: [], types: ["Grass"] },
+    { id: 762, name: "Steenee", gen: 7, aliases: [], types: ["Grass"] },
+    { id: 760, name: "Bewear", gen: 7, aliases: [], types: ["Normal", "Fighting"] },
+    { id: 758, name: "Salazzle", gen: 7, aliases: [], types: ["Poison", "Fire"] },
+    { id: 756, name: "Shiinotic", gen: 7, aliases: [], types: ["Grass", "Fairy"] },
+    { id: 754, name: "Lurantis", gen: 7, aliases: [], types: ["Grass"] },
+    { id: 752, name: "Araquanid", gen: 7, aliases: [], types: ["Water", "Bug"] },
+    { id: 806, name: "Blacephalon", gen: 7, aliases: [], types: ["Fire", "Ghost"] },
+    { id: 805, name: "Stakataka", gen: 7, aliases: [], types: ["Rock", "Steel"] },
+    { id: 803, name: "Poipole", gen: 7, aliases: [], types: ["Poison"] },
+    { id: 799, name: "Guzzlord", gen: 7, aliases: [], types: ["Dark", "Dragon"] },
+    { id: 798, name: "Kartana", gen: 7, aliases: [], types: ["Grass", "Steel"] },
+    { id: 797, name: "Celesteela", gen: 7, aliases: [], types: ["Steel", "Flying"] },
+    // Gen 8 (20)
     { id: 867, name: "Runerigus", gen: 8, aliases: ["runeregus", "runerigous"], types: ["Ground", "Ghost"] },
     { id: 874, name: "Stonjourner", gen: 8, aliases: ["stonejourner", "stonjorner"], types: ["Rock"] },
     { id: 887, name: "Dragapult", gen: 8, aliases: ["dragapault"], types: ["Dragon", "Ghost"] },
-    // Gen 9 (3)
+    { id: 904, name: "Overqwil", gen: 8, aliases: [], types: ["Dark", "Poison"] },
+    { id: 903, name: "Sneasler", gen: 8, aliases: [], types: ["Fighting", "Poison"] },
+    { id: 902, name: "Basculegion", gen: 8, aliases: [], types: ["Water", "Ghost"] },
+    { id: 901, name: "Ursaluna", gen: 8, aliases: [], types: ["Ground", "Normal"] },
+    { id: 900, name: "Kleavor", gen: 8, aliases: [], types: ["Bug", "Rock"] },
+    { id: 899, name: "Wyrdeer", gen: 8, aliases: [], types: ["Normal", "Psychic"] },
+    { id: 886, name: "Drakloak", gen: 8, aliases: [], types: ["Dragon", "Ghost"] },
+    { id: 879, name: "Copperajah", gen: 8, aliases: [], types: ["Steel"] },
+    { id: 873, name: "Frosmoth", gen: 8, aliases: [], types: ["Ice", "Bug"] },
+    { id: 869, name: "Alcremie", gen: 8, aliases: [], types: ["Fairy"] },
+    { id: 866, name: "Mr. Rime", gen: 8, aliases: [], types: ["Ice", "Psychic"] },
+    { id: 865, name: "Sirfetch’d", gen: 8, aliases: [], types: ["Fighting"] },
+    { id: 864, name: "Cursola", gen: 8, aliases: [], types: ["Ghost"] },
+    { id: 863, name: "Perrserker", gen: 8, aliases: [], types: ["Steel"] },
+    { id: 862, name: "Obstagoon", gen: 8, aliases: [], types: ["Dark", "Normal"] },
+    { id: 861, name: "Grimmsnarl", gen: 8, aliases: [], types: ["Dark", "Fairy"] },
+    { id: 860, name: "Morgrem", gen: 8, aliases: [], types: ["Dark", "Fairy"] },
+    // Gen 9 (20)
     { id: 1000, name: "Gholdengo", gen: 9, aliases: ["goldengo"], types: ["Steel", "Ghost"] },
     { id: 970, name: "Glimmora", gen: 9, aliases: ["glimora"], types: ["Rock", "Poison"] },
-    { id: 949, name: "Toedscruel", gen: 9, aliases: ["toadscruel"], types: ["Ground", "Grass"] }
+    { id: 949, name: "Toedscruel", gen: 9, aliases: ["toadscruel"], types: ["Ground", "Grass"] },
+    { id: 1019, name: "Hydrapple", gen: 9, aliases: [], types: ["Grass", "Dragon"] },
+    { id: 1018, name: "Archaludon", gen: 9, aliases: [], types: ["Steel", "Dragon"] },
+    { id: 1013, name: "Sinistcha", gen: 9, aliases: [], types: ["Grass", "Ghost"] },
+    { id: 1011, name: "Dipplin", gen: 9, aliases: [], types: ["Grass", "Dragon"] },
+    { id: 998, name: "Baxcalibur", gen: 9, aliases: [], types: ["Dragon", "Ice"] },
+    { id: 997, name: "Arctibax", gen: 9, aliases: [], types: ["Dragon", "Ice"] },
+    { id: 983, name: "Kingambit", gen: 9, aliases: [], types: ["Dark", "Steel"] },
+    { id: 982, name: "Dudunsparce", gen: 9, aliases: [], types: ["Normal"] },
+    { id: 981, name: "Farigiraf", gen: 9, aliases: [], types: ["Normal", "Psychic"] },
+    { id: 980, name: "Clodsire", gen: 9, aliases: [], types: ["Poison", "Ground"] },
+    { id: 979, name: "Annihilape", gen: 9, aliases: [], types: ["Fighting", "Ghost"] },
+    { id: 975, name: "Cetitan", gen: 9, aliases: [], types: ["Ice"] },
+    { id: 972, name: "Houndstone", gen: 9, aliases: [], types: ["Ghost"] },
+    { id: 966, name: "Revavroom", gen: 9, aliases: [], types: ["Steel", "Poison"] },
+    { id: 964, name: "Palafin", gen: 9, aliases: [], types: ["Water"] },
+    { id: 961, name: "Wugtrio", gen: 9, aliases: [], types: ["Water"] },
+    { id: 958, name: "Tinkatuff", gen: 9, aliases: [], types: ["Fairy", "Steel"] }
   ]
 };
 
