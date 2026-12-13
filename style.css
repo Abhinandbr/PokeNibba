@@ -2040,3 +2040,567 @@ body {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   v1.3.0 — Elite 4 Mode, Poké Coins (PC), Egg Shop, Egg Crack & Collection
+   ========================================================================== */
+
+/* Header PC Balance & Eggs Button */
+.pc-balance-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--score-bg);
+  color: var(--score-value);
+  border: 2px solid var(--score-border);
+  border-radius: var(--radius-pill);
+  padding: 7px 13px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.pc-unit {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--score-label);
+}
+
+.icon-toggle-btn--eggs {
+  border-color: #a855f7;
+  background: rgba(168, 85, 247, 0.1);
+}
+
+.icon-toggle-btn--eggs:hover {
+  border-color: #9333ea;
+  background: rgba(168, 85, 247, 0.18);
+}
+
+/* 4-Card Difficulty Grid */
+.difficulty-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1020px) {
+  .difficulty-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .difficulty-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Elite 4 Mode Theme */
+.difficulty-card--elite4:hover {
+  border-color: #9333ea;
+}
+
+.card-visual--elite4 {
+  background: radial-gradient(circle at center, #ffffff 0%, #ede9fe 100%);
+}
+
+[data-theme="dark"] .card-visual--elite4 {
+  background: radial-gradient(circle at center, #f5f3ff 0%, #c4b5fd 65%, #2e1d47 100%);
+}
+
+.card-visual__crop-frame {
+  width: 112px;
+  height: 112px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 2px solid rgba(147, 51, 234, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.card-visual__img--crop {
+  transform: scale(2.15);
+  transform-origin: 28% 26%;
+}
+
+.difficulty-card:hover .card-visual__img--crop {
+  transform: scale(2.3);
+}
+
+.mode-badge--elite4 {
+  background: rgba(147, 51, 234, 0.15);
+  color: #9333ea;
+}
+
+[data-theme="dark"] .mode-badge--elite4 {
+  background: rgba(168, 85, 247, 0.24);
+  color: #d8b4fe;
+}
+
+.btn--elite4 {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.3);
+}
+
+.btn--elite4:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.progress-fill--elite4 {
+  background: linear-gradient(90deg, #7c3aed, #c084fc);
+}
+
+.meta-pill--pc {
+  background: var(--score-bg);
+  color: var(--score-label);
+  border: 1px solid var(--score-border);
+}
+
+/* Elite 4 Gameplay 1/4th Body-Part Viewport */
+.pokemon-viewport {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 225px;
+  height: 225px;
+  border-radius: var(--radius-md);
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.pokemon-viewport.is-cropped-frame {
+  width: 210px;
+  height: 210px;
+  overflow: hidden;
+  border: 3px solid rgba(147, 51, 234, 0.5);
+  box-shadow: 0 10px 26px rgba(124, 58, 237, 0.2);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.pokemon-image.is-body-crop {
+  transform: scale(2.15);
+}
+
+/* Results PC Banner */
+.results-pc-banner {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.results-pc-banner--earned {
+  background: var(--score-bg);
+  color: var(--score-value);
+  border: 1.5px solid var(--score-border);
+}
+
+.results-pc-banner--missed {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+/* Profile Stats & Collection Inventory */
+.profile-stats-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-pc-box {
+  padding-left: 14px;
+  border-left: 1.5px solid var(--border-color);
+}
+
+.collection-section {
+  margin-bottom: 16px;
+}
+
+.collection-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.collection-header .badges-heading {
+  margin: 0;
+}
+
+.collection-count-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.collection-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  background: var(--bg-page);
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.collection-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-page);
+  text-align: center;
+}
+
+.collection-tile--common {
+  border-color: #94a3b8;
+}
+
+.collection-tile--rare {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.collection-tile--legendary {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.14), rgba(168, 85, 247, 0.12));
+}
+
+.collection-tile__count {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  padding: 1px 5px;
+}
+
+.collection-tile__img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+.collection-tile__name {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.collection-tile__rarity {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Egg Shop Modal */
+.version-badge--pc {
+  background: var(--score-bg);
+  color: var(--score-value);
+  border: 1px solid var(--score-border);
+}
+
+.shop-notice {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--skip-bg);
+  border: 1.5px solid var(--skip-border);
+  color: var(--skip-text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.egg-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.egg-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px 12px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-color);
+  background: var(--bg-page);
+}
+
+.egg-card--common {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.egg-card--rare {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.egg-card--legendary {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.1), var(--bg-page));
+}
+
+.egg-card__art {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.egg-card__art--common {
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.egg-card__art--rare {
+  background: rgba(56, 189, 248, 0.18);
+}
+
+.egg-card__art--legendary {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(168, 85, 247, 0.24));
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+
+.egg-card__emoji {
+  font-size: 2.1rem;
+}
+
+.rarity-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.rarity-pill--common {
+  background: var(--easy-soft);
+  color: var(--easy-main);
+}
+
+.rarity-pill--rare {
+  background: rgba(56, 189, 248, 0.18);
+  color: #0284c7;
+}
+
+[data-theme="dark"] .rarity-pill--rare {
+  color: #7dd3fc;
+}
+
+.rarity-pill--legendary {
+  background: rgba(245, 158, 11, 0.2);
+  color: #d97706;
+}
+
+[data-theme="dark"] .rarity-pill--legendary {
+  color: #fde047;
+}
+
+.egg-card__title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  margin: 0 0 6px;
+  color: var(--text-primary);
+}
+
+.egg-card__desc {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.egg-card__price {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+.btn--egg-common {
+  background: var(--easy-main);
+  color: #ffffff;
+}
+
+.btn--egg-rare {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.btn--egg-legendary {
+  background: linear-gradient(135deg, #f59e0b, #a855f7);
+  color: #ffffff;
+}
+
+/* Egg Crack Popup */
+.egg-crack-card {
+  max-width: 420px;
+  text-align: center;
+}
+
+.egg-crack-stage {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0 20px;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-stage);
+  border: 2px solid var(--stage-border);
+}
+
+.egg-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 3px solid var(--border-color);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.egg-visual:hover:not(:disabled) {
+  transform: scale(1.06);
+}
+
+.egg-visual--common {
+  border-color: var(--easy-main);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+}
+
+.egg-visual--rare {
+  border-color: #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+}
+
+.egg-visual--legendary {
+  border-color: #f59e0b;
+  box-shadow: 0 0 26px rgba(245, 158, 11, 0.55);
+}
+
+.egg-emoji {
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.egg-tap-hint {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.egg-visual.is-cracking {
+  animation: eggWobble 0.65s ease-in-out;
+}
+
+@keyframes eggWobble {
+  0% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-14deg) scale(1.08); }
+  40% { transform: rotate(14deg) scale(1.1); }
+  60% { transform: rotate(-16deg) scale(1.14); }
+  80% { transform: rotate(12deg) scale(1.18); }
+  100% { transform: rotate(0deg) scale(0.8); opacity: 0.3; }
+}
+
+.egg-hatch-result {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: revealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.egg-hatch-result[hidden] {
+  display: none;
+}
+
+.hatch-new-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--easy-main);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.hatch-pokemon-img {
+  width: 145px;
+  height: 145px;
+  object-fit: contain;
+  margin-bottom: 8px;
+}
+
+.hatch-pokemon-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #182235;
+}
+
+.hatch-pokemon-sub {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #4e5d78;
+}
+
+.egg-crack-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .egg-shop-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

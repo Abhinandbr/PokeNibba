@@ -6,7 +6,7 @@
   <title>Pokémon Shadow Challenge</title>
   <meta
     name="description"
-    content="Test your Pokédex skills in Pokémon Shadow Challenge! Guess Pokémon from official artwork and silhouettes across Easy, Medium, and Hard modes."
+    content="Test your Pokédex skills in Pokémon Shadow Challenge! Guess Pokémon from official artwork, silhouettes, and body-part close-ups across Easy, Medium, Hard, and Elite 4 modes."
   />
   <!-- Inline SVG Pokéball Favicon -->
   <link
@@ -39,12 +39,34 @@
       </button>
 
       <div class="header-controls">
+        <div
+          id="header-pc-pill"
+          class="pc-balance-pill"
+          title="Your Poké Coin (PC) balance"
+          aria-label="Poké Coin balance"
+        >
+          <span aria-hidden="true">🪙</span>
+          <span id="header-pc-value">0</span>
+          <span class="pc-unit">PC</span>
+        </div>
+
+        <button
+          type="button"
+          id="egg-shop-btn"
+          class="icon-toggle-btn icon-toggle-btn--eggs"
+          aria-label="Open Egg Shop"
+          title="Buy Pokémon Eggs"
+        >
+          <span aria-hidden="true">🥚</span>
+          <span class="icon-toggle-label">Eggs</span>
+        </button>
+
         <button
           type="button"
           id="profile-btn"
           class="icon-toggle-btn"
           aria-label="Open Profile"
-          title="Profile & Tier Badges"
+          title="Profile, Tier Badges & Collection"
         >
           <span aria-hidden="true">👤</span>
           <span id="profile-btn-label" class="icon-toggle-label">Profile</span>
@@ -85,12 +107,12 @@
         <!-- Visual Hero Banner -->
         <div class="hero-banner">
           <div class="hero-copy">
-            <div class="hero-pill">90 Pokémon • Generations 1–9</div>
+            <div class="hero-pill">90 Pokémon • 4 Modes • Egg Shop</div>
             <h1 id="menu-title" class="hero-title">Pokémon Shadow Challenge</h1>
             <p class="hero-subtitle">
-              Identify Pokémon from official artwork and jet-black silhouettes.
-              Filter by generation, use up to 3 first-letter hints per game, and
-              earn points to unlock Bronze through Master tier badges.
+              Identify Pokémon from official artwork, black silhouettes, and Elite 4
+              body-part close-ups. Earn points for tier badges and Poké Coins (PC)
+              to hatch Pokémon eggs for your collection.
             </p>
           </div>
 
@@ -122,7 +144,7 @@
           <div class="filter-bar__header">
             <span class="filter-bar__label">Filter by Generation</span>
             <span id="filter-summary" class="filter-bar__summary">
-              Showing all 90 Pokémon (10 / 15 / 20 per round)
+              Showing all 90 Pokémon (10 / 15 / 20 / 30 per round)
             </span>
           </div>
           <div id="gen-filter-chips" class="gen-chips" role="group" aria-label="Generation selection"></div>
@@ -147,12 +169,12 @@
               </div>
               <h2 class="difficulty-card__title">Full Colour Mode</h2>
               <p class="difficulty-card__desc">
-                Identify iconic Pokémon from their full-colour official artwork.
-                Great for warming up your Pokédex memory.
+                Identify iconic Pokémon from full-colour artwork. Score 8/10 to earn 10 PC.
               </p>
               <div class="difficulty-card__meta">
                 <span class="meta-pill" id="count-easy">10 Pokémon</span>
                 <span class="meta-pill" id="max-easy">Max 50 pts</span>
+                <span class="meta-pill meta-pill--pc">🪙 +10 PC (8/10)</span>
                 <span class="meta-pill meta-pill--best" id="best-easy" hidden></span>
               </div>
               <button
@@ -182,12 +204,12 @@
               </div>
               <h2 class="difficulty-card__title">Classic Silhouettes</h2>
               <p class="difficulty-card__desc">
-                Recognize fan-favourite Pokémon from pure black shadows using
-                their unmistakable outlines.
+                Recognize Pokémon from pure black outlines. Score 12/15 to earn 15 PC.
               </p>
               <div class="difficulty-card__meta">
                 <span class="meta-pill" id="count-medium">15 Pokémon</span>
                 <span class="meta-pill" id="max-medium">Max 150 pts</span>
+                <span class="meta-pill meta-pill--pc">🪙 +15 PC (12/15)</span>
                 <span class="meta-pill meta-pill--best" id="best-medium" hidden></span>
               </div>
               <button
@@ -217,12 +239,12 @@
               </div>
               <h2 class="difficulty-card__title">Master Shadows</h2>
               <p class="difficulty-card__desc">
-                Face intricate black silhouettes of rarer, trickier Pokémon.
-                Built to challenge true Pokémon Masters.
+                Face intricate silhouettes of rarer Pokémon. Score 17/20 to earn 20 PC.
               </p>
               <div class="difficulty-card__meta">
                 <span class="meta-pill" id="count-hard">20 Pokémon</span>
                 <span class="meta-pill" id="max-hard">Max 300 pts</span>
+                <span class="meta-pill meta-pill--pc">🪙 +20 PC (17/20)</span>
                 <span class="meta-pill meta-pill--best" id="best-hard" hidden></span>
               </div>
               <button
@@ -231,6 +253,43 @@
                 data-difficulty="hard"
               >
                 Start Hard
+              </button>
+            </div>
+          </article>
+
+          <!-- Elite 4 Card -->
+          <article class="difficulty-card difficulty-card--elite4" role="listitem">
+            <div class="card-visual card-visual--elite4" aria-hidden="true">
+              <div class="card-visual__crop-frame">
+                <img
+                  class="card-visual__img card-visual__img--crop"
+                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png"
+                  alt=""
+                  loading="lazy"
+                />
+              </div>
+            </div>
+            <div class="difficulty-card__body">
+              <div class="difficulty-card__top">
+                <span class="mode-badge mode-badge--elite4">Elite 4</span>
+                <span class="points-tag">+20 pts each</span>
+              </div>
+              <h2 class="difficulty-card__title">Body Part Close-Up</h2>
+              <p class="difficulty-card__desc">
+                Guess 30 Pokémon from just 1/4th of their body. Score 25/30 to earn 30 PC.
+              </p>
+              <div class="difficulty-card__meta">
+                <span class="meta-pill" id="count-elite4">30 Pokémon</span>
+                <span class="meta-pill" id="max-elite4">Max 600 pts</span>
+                <span class="meta-pill meta-pill--pc">🪙 +30 PC (25/30)</span>
+                <span class="meta-pill meta-pill--best" id="best-elite4" hidden></span>
+              </div>
+              <button
+                type="button"
+                class="btn btn--elite4 btn--block start-btn"
+                data-difficulty="elite4"
+              >
+                Start Elite 4
               </button>
             </div>
           </article>
@@ -286,13 +345,15 @@
             <div id="image-loader" class="image-loader" aria-hidden="true">
               <span class="spinner"></span>
             </div>
-            <img
-              id="pokemon-image"
-              class="pokemon-image"
-              src=""
-              alt="Pokémon to identify"
-              draggable="false"
-            />
+            <div id="pokemon-viewport" class="pokemon-viewport">
+              <img
+                id="pokemon-image"
+                class="pokemon-image"
+                src=""
+                alt="Pokémon to identify"
+                draggable="false"
+              />
+            </div>
             <div id="hint-banner" class="hint-banner" hidden></div>
             <div id="reveal-controls" class="reveal-controls" hidden>
               <span id="reveal-tag" class="reveal-tag"></span>
@@ -382,6 +443,7 @@
               <span id="results-score">0</span>
               <span id="results-max-score" class="results-score-max">/ 50</span>
             </div>
+            <p id="results-pc-banner" class="results-pc-banner" hidden></p>
             <p id="results-account-note" class="results-account-note" hidden></p>
           </div>
 
@@ -440,7 +502,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v1.2.0</span>
+            <span id="app-version-badge" class="version-badge">v1.3.0</span>
           </p>
         </div>
         <button
@@ -519,7 +581,7 @@
         <div>
           <h2 id="profile-modal-title" class="modal-title">Trainer Profile</h2>
           <p id="profile-modal-subtitle" class="modal-subtitle">
-            Save points locally &amp; unlock tier badges
+            Save points, Poké Coins &amp; hatched Pokémon locally
           </p>
         </div>
         <button
@@ -588,7 +650,7 @@
         </form>
 
         <p class="auth-footnote">
-          Accounts and tier progress are stored locally in your browser via localStorage.
+          Accounts, Poké Coins, badges, and hatched Pokémon are stored locally in your browser.
         </p>
       </div>
 
@@ -602,9 +664,15 @@
               <div id="profile-tier-label" class="profile-tier-label">Unranked</div>
             </div>
           </div>
-          <div class="profile-points-box">
-            <span class="profile-points-num" id="profile-total-points">0</span>
-            <span class="profile-points-unit">Total Pts</span>
+          <div class="profile-stats-right">
+            <div class="profile-points-box">
+              <span class="profile-points-num" id="profile-total-points">0</span>
+              <span class="profile-points-unit">Pts</span>
+            </div>
+            <div class="profile-points-box profile-pc-box">
+              <span class="profile-points-num" id="profile-pc-balance">0</span>
+              <span class="profile-points-unit">🪙 PC</span>
+            </div>
           </div>
         </div>
 
@@ -623,6 +691,14 @@
           <div id="tier-badges-grid" class="tier-badges-grid"></div>
         </div>
 
+        <div class="collection-section">
+          <div class="collection-header">
+            <h3 class="badges-heading">Pokémon Collection</h3>
+            <span id="collection-count-label" class="collection-count-label">0 Pokémon</span>
+          </div>
+          <div id="collection-grid" class="collection-grid"></div>
+        </div>
+
         <div class="modal-footer">
           <button type="button" id="profile-logout-btn" class="btn btn--sm btn--danger-outline">
             Log Out
@@ -631,6 +707,92 @@
             Done
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EGG SHOP MODAL ==================== -->
+  <div
+    id="egg-shop-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="egg-shop-title"
+    hidden
+  >
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="egg-shop-title" class="modal-title">Pokémon Egg Shop</h2>
+          <p class="modal-subtitle">
+            Your Balance:
+            <span id="shop-pc-balance" class="version-badge version-badge--pc">🪙 0 PC</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          id="egg-shop-close-btn"
+          class="modal-close-btn"
+          aria-label="Close Egg Shop"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id="egg-shop-notice" class="shop-notice" hidden></p>
+
+      <div id="egg-shop-grid" class="egg-shop-grid"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="shop-open-collection-btn" class="btn btn--sm btn--secondary">
+          View Collection
+        </button>
+        <button type="button" id="egg-shop-done-btn" class="btn btn--sm btn--primary">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CRACK EGG POPUP ==================== -->
+  <div
+    id="egg-crack-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="egg-crack-title"
+    hidden
+  >
+    <div class="modal-card egg-crack-card">
+      <span id="egg-crack-rarity-badge" class="rarity-pill rarity-pill--common">Common Egg</span>
+      <h2 id="egg-crack-title" class="modal-title">Tap to Crack Your Egg!</h2>
+
+      <div id="egg-crack-stage" class="egg-crack-stage">
+        <button
+          type="button"
+          id="egg-visual-btn"
+          class="egg-visual egg-visual--common"
+          aria-label="Crack egg"
+        >
+          <span class="egg-emoji" aria-hidden="true">🥚</span>
+          <span class="egg-tap-hint">Tap to Crack!</span>
+        </button>
+
+        <div id="egg-hatch-result" class="egg-hatch-result" hidden>
+          <span id="hatch-new-badge" class="hatch-new-badge" hidden>NEW!</span>
+          <img id="hatch-pokemon-img" class="hatch-pokemon-img" src="" alt="" />
+          <p id="hatch-pokemon-name" class="hatch-pokemon-name"></p>
+          <p id="hatch-pokemon-sub" class="hatch-pokemon-sub"></p>
+        </div>
+      </div>
+
+      <div class="egg-crack-actions">
+        <button type="button" id="crack-egg-btn" class="btn btn--primary btn--block">
+          Crack Egg!
+        </button>
+        <button type="button" id="hatch-collect-btn" class="btn btn--easy btn--block" hidden>
+          Add to Collection &amp; Close
+        </button>
       </div>
     </div>
   </div>

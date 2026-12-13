@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — Game Logic, Settings, Profiles & Tier Badges
+   Pokémon Shadow Challenge — v1.3.0
+   Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
 (function () {
@@ -14,8 +15,18 @@
 
   const MAX_SUGGESTIONS = 8;
 
+  // Four quadrant-biased focal points so a 1/4th zoom always shows a real body part
+  const CROP_ORIGINS = [
+    "24% 24%",
+    "76% 24%",
+    "24% 76%",
+    "76% 76%"
+  ];
+
   const els = {
     brandHomeBtn: document.getElementById("brand-home-btn"),
+    headerPcValue: document.getElementById("header-pc-value"),
+    eggShopBtn: document.getElementById("egg-shop-btn"),
     profileBtn: document.getElementById("profile-btn"),
     profileBtnLabel: document.getElementById("profile-btn-label"),
     settingsBtn: document.getElementById("settings-btn"),
@@ -34,17 +45,20 @@
     countBadges: {
       easy: document.getElementById("count-easy"),
       medium: document.getElementById("count-medium"),
-      hard: document.getElementById("count-hard")
+      hard: document.getElementById("count-hard"),
+      elite4: document.getElementById("count-elite4")
     },
     maxBadges: {
       easy: document.getElementById("max-easy"),
       medium: document.getElementById("max-medium"),
-      hard: document.getElementById("max-hard")
+      hard: document.getElementById("max-hard"),
+      elite4: document.getElementById("max-elite4")
     },
     bestBadges: {
       easy: document.getElementById("best-easy"),
       medium: document.getElementById("best-medium"),
-      hard: document.getElementById("best-hard")
+      hard: document.getElementById("best-hard"),
+      elite4: document.getElementById("best-elite4")
     },
 
     hudDifficulty: document.getElementById("hud-difficulty"),
@@ -55,6 +69,7 @@
     progressTrack: document.querySelector(".progress-track"),
     progressFill: document.getElementById("progress-fill"),
 
+    pokemonViewport: document.getElementById("pokemon-viewport"),
     pokemonImage: document.getElementById("pokemon-image"),
     imageLoader: document.getElementById("image-loader"),
     hintBanner: document.getElementById("hint-banner"),
@@ -82,6 +97,7 @@
     resultsRank: document.getElementById("results-rank"),
     resultsScore: document.getElementById("results-score"),
     resultsMaxScore: document.getElementById("results-max-score"),
+    resultsPcBanner: document.getElementById("results-pc-banner"),
     resultsAccountNote: document.getElementById("results-account-note"),
     resultsCorrect: document.getElementById("results-correct"),
     resultsIncorrect: document.getElementById("results-incorrect"),
@@ -116,11 +132,36 @@
     profileUserIdDisplay: document.getElementById("profile-userid-display"),
     profileTierLabel: document.getElementById("profile-tier-label"),
     profileTotalPoints: document.getElementById("profile-total-points"),
+    profilePcBalance: document.getElementById("profile-pc-balance"),
     tierProgressText: document.getElementById("tier-progress-text"),
     tierProgressPct: document.getElementById("tier-progress-pct"),
     tierProgressFill: document.getElementById("tier-progress-fill"),
     tierBadgesGrid: document.getElementById("tier-badges-grid"),
-    profileLogoutBtn: document.getElementById("profile-logout-btn")
+    collectionCountLabel: document.getElementById("collection-count-label"),
+    collectionGrid: document.getElementById("collection-grid"),
+    profileLogoutBtn: document.getElementById("profile-logout-btn"),
+
+    // Egg Shop Modal
+    eggShopModal: document.getElementById("egg-shop-modal"),
+    shopPcBalance: document.getElementById("shop-pc-balance"),
+    eggShopNotice: document.getElementById("egg-shop-notice"),
+    eggShopGrid: document.getElementById("egg-shop-grid"),
+    eggShopCloseBtn: document.getElementById("egg-shop-close-btn"),
+    eggShopDoneBtn: document.getElementById("egg-shop-done-btn"),
+    shopOpenCollectionBtn: document.getElementById("shop-open-collection-btn"),
+
+    // Egg Crack Modal
+    eggCrackModal: document.getElementById("egg-crack-modal"),
+    eggCrackRarityBadge: document.getElementById("egg-crack-rarity-badge"),
+    eggCrackTitle: document.getElementById("egg-crack-title"),
+    eggVisualBtn: document.getElementById("egg-visual-btn"),
+    eggHatchResult: document.getElementById("egg-hatch-result"),
+    hatchNewBadge: document.getElementById("hatch-new-badge"),
+    hatchPokemonImg: document.getElementById("hatch-pokemon-img"),
+    hatchPokemonName: document.getElementById("hatch-pokemon-name"),
+    hatchPokemonSub: document.getElementById("hatch-pokemon-sub"),
+    crackEggBtn: document.getElementById("crack-egg-btn"),
+    hatchCollectBtn: document.getElementById("hatch-collect-btn")
   };
 
   const state = {
@@ -143,7 +184,10 @@
 
     suggestions: [],
     activeSuggestionIndex: -1,
-    selectedPokemonName: null
+    selectedPokemonName: null,
+
+    pendingEggRarity: null,
+    eggCracking: false
   };
 
   function normalizeName(value) {
@@ -233,7 +277,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.2.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.3.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     els.settingsModal.hidden = false;
@@ -251,7 +295,7 @@
   }
 
   /* ========================================================================
-     Local Accounts & Tier Badge System
+     Local Accounts, Poké Coins, Tier Badges & Collection Inventory
      ======================================================================== */
 
   function hashPassword(password) {
@@ -262,6 +306,16 @@
       hash = Math.imul(hash, 16777619);
     }
     return (hash >>> 0).toString(16);
+  }
+
+  function normalizeAccount(account) {
+    if (!account) return null;
+    account.totalPoints = Number(account.totalPoints) || 0;
+    account.pokeCoins = Number(account.pokeCoins) || 0;
+    if (!account.collection || typeof account.collection !== "object") {
+      account.collection = {};
+    }
+    return account;
   }
 
   function loadAccounts() {
@@ -280,17 +334,19 @@
   function getActiveAccount() {
     if (!state.currentUser) return null;
     const accounts = loadAccounts();
-    return accounts[state.currentUser] || null;
+    return normalizeAccount(accounts[state.currentUser]);
   }
 
-  function updateHeaderProfileButton() {
+  function updateHeaderAccountUI() {
     const account = getActiveAccount();
     if (account) {
       els.profileBtnLabel.textContent = account.userId;
-      els.profileBtn.title = `Signed in as ${account.userId} (${account.totalPoints} pts)`;
+      els.profileBtn.title = `Signed in as ${account.userId} (${account.totalPoints} pts, ${account.pokeCoins} PC)`;
+      els.headerPcValue.textContent = String(account.pokeCoins);
     } else {
       els.profileBtnLabel.textContent = "Profile";
-      els.profileBtn.title = "Profile & Tier Badges";
+      els.profileBtn.title = "Profile, Tier Badges & Collection";
+      els.headerPcValue.textContent = "0";
     }
   }
 
@@ -304,7 +360,7 @@
         safeRemoveStorage(STORAGE_KEYS.activeUser);
       }
     }
-    updateHeaderProfileButton();
+    updateHeaderAccountUI();
   }
 
   function getUnlockedTiers(totalPoints) {
@@ -359,7 +415,7 @@
     els.profileAuthView.hidden = true;
     els.profileAccountView.hidden = false;
 
-    const totalPoints = Number(account.totalPoints) || 0;
+    const totalPoints = account.totalPoints;
     const highestTier = getHighestTier(totalPoints);
     const nextTier = getNextTier(totalPoints);
 
@@ -368,6 +424,7 @@
       ? `${highestTier.icon} ${highestTier.name} Tier`
       : "Unranked Trainer";
     els.profileTotalPoints.textContent = String(totalPoints);
+    els.profilePcBalance.textContent = String(account.pokeCoins);
 
     if (nextTier) {
       const pct = Math.min(100, Math.floor((totalPoints / nextTier.minPoints) * 100));
@@ -380,6 +437,7 @@
       els.tierProgressFill.style.width = "100%";
     }
 
+    // Tier Badges
     els.tierBadgesGrid.innerHTML = "";
     TIER_BADGES.forEach((tier) => {
       const unlocked = totalPoints >= tier.minPoints;
@@ -392,6 +450,38 @@
         <span class="tier-badge__req">${unlocked ? "Unlocked" : `${tier.minPoints} pts`}</span>
       `;
       els.tierBadgesGrid.appendChild(card);
+    });
+
+    // Collection Inventory
+    const entries = Object.values(account.collection);
+    const rarityRank = { legendary: 0, rare: 1, common: 2 };
+    entries.sort((a, b) => {
+      const diff = (rarityRank[a.rarity] ?? 3) - (rarityRank[b.rarity] ?? 3);
+      return diff !== 0 ? diff : a.name.localeCompare(b.name);
+    });
+
+    const totalHatched = entries.reduce((sum, item) => sum + (item.count || 1), 0);
+    els.collectionCountLabel.textContent = `${entries.length} unique (${totalHatched} hatched)`;
+    els.collectionGrid.innerHTML = "";
+
+    if (entries.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "collection-empty";
+      empty.textContent = "No Pokémon hatched yet. Complete modes to earn PC and buy eggs in the Egg Shop!";
+      els.collectionGrid.appendChild(empty);
+      return;
+    }
+
+    entries.forEach((item) => {
+      const tile = document.createElement("div");
+      tile.className = `collection-tile collection-tile--${item.rarity}`;
+      tile.innerHTML = `
+        <span class="collection-tile__count">x${item.count || 1}</span>
+        <img class="collection-tile__img" src="${getPokemonArtworkUrl(item.id)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+        <span class="collection-tile__name">${escapeHtml(item.name)}</span>
+        <span class="collection-tile__rarity">${escapeHtml(item.rarity)}</span>
+      `;
+      els.collectionGrid.appendChild(tile);
     });
   }
 
@@ -444,60 +534,226 @@
         userId: rawId,
         passwordHash: passHash,
         totalPoints: 0,
+        pokeCoins: 0,
+        collection: {},
         createdAt: new Date().toISOString()
       };
       saveAccounts(accounts);
       state.currentUser = userKey;
       safeWriteStorage(STORAGE_KEYS.activeUser, userKey);
     } else {
-      const existing = accounts[userKey];
+      const existing = normalizeAccount(accounts[userKey]);
       if (!existing || existing.passwordHash !== passHash) {
         showAuthMessage("Invalid User ID or password.");
         return;
       }
 
+      accounts[userKey] = existing;
+      saveAccounts(accounts);
       state.currentUser = userKey;
       safeWriteStorage(STORAGE_KEYS.activeUser, userKey);
     }
 
     els.authUserId.value = "";
     els.authPassword.value = "";
-    updateHeaderProfileButton();
+    updateHeaderAccountUI();
     renderProfileAccountView();
   }
 
   function handleLogout() {
     state.currentUser = null;
     safeRemoveStorage(STORAGE_KEYS.activeUser);
-    updateHeaderProfileButton();
+    updateHeaderAccountUI();
     setAuthMode("login");
     renderProfileAccountView();
   }
 
-  function addPointsToActiveAccount(earnedPoints) {
+  function rewardActiveAccount(earnedPoints, earnedPC) {
     if (!state.currentUser) return null;
     const accounts = loadAccounts();
-    const account = accounts[state.currentUser];
+    const account = normalizeAccount(accounts[state.currentUser]);
     if (!account) return null;
 
-    const prevPoints = Number(account.totalPoints) || 0;
+    const prevPoints = account.totalPoints;
     const prevTiers = getUnlockedTiers(prevPoints).map((t) => t.key);
 
-    const newPoints = prevPoints + earnedPoints;
-    account.totalPoints = newPoints;
+    account.totalPoints = prevPoints + earnedPoints;
+    account.pokeCoins += earnedPC;
+    accounts[state.currentUser] = account;
     saveAccounts(accounts);
-    updateHeaderProfileButton();
+    updateHeaderAccountUI();
 
-    const newlyUnlocked = getUnlockedTiers(newPoints).filter(
+    const newlyUnlocked = getUnlockedTiers(account.totalPoints).filter(
       (t) => !prevTiers.includes(t.key)
     );
 
     return {
       userId: account.userId,
       earnedPoints,
-      totalPoints: newPoints,
+      totalPoints: account.totalPoints,
+      earnedPC,
+      pokeCoins: account.pokeCoins,
       newlyUnlocked
     };
+  }
+
+  /* ========================================================================
+     Egg Shop & Egg Cracking Flow
+     ======================================================================== */
+
+  function renderEggShop() {
+    const account = getActiveAccount();
+    const balance = account ? account.pokeCoins : 0;
+    els.shopPcBalance.textContent = `🪙 ${balance} PC`;
+
+    if (!account) {
+      els.eggShopNotice.textContent =
+        "Sign in or create an account in Profile to earn Poké Coins and buy eggs.";
+      els.eggShopNotice.hidden = false;
+    } else {
+      els.eggShopNotice.hidden = true;
+    }
+
+    els.eggShopGrid.innerHTML = "";
+
+    ["common", "rare", "legendary"].forEach((rarityKey) => {
+      const egg = EGG_SHOP_CONFIG[rarityKey];
+      const canAfford = Boolean(account && balance >= egg.cost);
+
+      const card = document.createElement("div");
+      card.className = `egg-card egg-card--${egg.key}`;
+      card.innerHTML = `
+        <div class="egg-card__art egg-card__art--${egg.key}" aria-hidden="true">
+          <span class="egg-card__emoji">${egg.icon}</span>
+        </div>
+        <span class="rarity-pill rarity-pill--${egg.key}">${escapeHtml(egg.rarityLabel)}</span>
+        <h3 class="egg-card__title">${escapeHtml(egg.name)}</h3>
+        <p class="egg-card__desc">${escapeHtml(egg.description)}</p>
+        <div class="egg-card__price">🪙 ${egg.cost} PC</div>
+        <button
+          type="button"
+          class="btn btn--sm btn--block btn--egg-${egg.key}"
+          data-buy-egg="${egg.key}"
+          ${canAfford ? "" : "disabled"}
+        >
+          ${!account ? "Sign In to Buy" : canAfford ? `Buy (${egg.cost} PC)` : `Need ${egg.cost} PC`}
+        </button>
+      `;
+
+      const buyBtn = card.querySelector(`[data-buy-egg="${egg.key}"]`);
+      buyBtn.addEventListener("click", () => handleBuyEgg(egg.key));
+      els.eggShopGrid.appendChild(card);
+    });
+  }
+
+  function openEggShopModal() {
+    renderEggShop();
+    els.eggShopModal.hidden = false;
+  }
+
+  function closeEggShopModal() {
+    els.eggShopModal.hidden = true;
+  }
+
+  function handleBuyEgg(rarityKey) {
+    const egg = EGG_SHOP_CONFIG[rarityKey];
+    if (!egg || !state.currentUser) return;
+
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account || account.pokeCoins < egg.cost) return;
+
+    account.pokeCoins -= egg.cost;
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+
+    closeEggShopModal();
+    openEggCrackModal(rarityKey);
+  }
+
+  function openEggCrackModal(rarityKey) {
+    const egg = EGG_SHOP_CONFIG[rarityKey];
+    state.pendingEggRarity = rarityKey;
+    state.eggCracking = false;
+
+    els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${egg.key}`;
+    els.eggCrackRarityBadge.textContent = egg.name;
+    els.eggCrackTitle.textContent = "Tap to Crack Your Egg!";
+
+    els.eggVisualBtn.className = `egg-visual egg-visual--${egg.key}`;
+    els.eggVisualBtn.hidden = false;
+    els.eggVisualBtn.disabled = false;
+
+    els.eggHatchResult.hidden = true;
+    els.crackEggBtn.hidden = false;
+    els.crackEggBtn.disabled = false;
+    els.hatchCollectBtn.hidden = true;
+
+    els.eggCrackModal.hidden = false;
+  }
+
+  function handleCrackEgg() {
+    if (!state.pendingEggRarity || state.eggCracking) return;
+    state.eggCracking = true;
+
+    const egg = EGG_SHOP_CONFIG[state.pendingEggRarity];
+    els.eggVisualBtn.classList.add("is-cracking");
+    els.eggVisualBtn.disabled = true;
+    els.crackEggBtn.disabled = true;
+    els.eggCrackTitle.textContent = "Cracking...";
+
+    setTimeout(() => {
+      const pool = egg.pool;
+      const hatched = pool[Math.floor(Math.random() * pool.length)];
+
+      // Save to player's collection inventory
+      let isNew = true;
+      let totalOwned = 1;
+      if (state.currentUser) {
+        const accounts = loadAccounts();
+        const account = normalizeAccount(accounts[state.currentUser]);
+        if (account) {
+          const existing = account.collection[hatched.id];
+          if (existing) {
+            isNew = false;
+            existing.count = (existing.count || 1) + 1;
+            totalOwned = existing.count;
+          } else {
+            account.collection[hatched.id] = {
+              id: hatched.id,
+              name: hatched.name,
+              rarity: egg.key,
+              count: 1,
+              firstHatchedAt: new Date().toISOString()
+            };
+          }
+          accounts[state.currentUser] = account;
+          saveAccounts(accounts);
+        }
+      }
+
+      els.eggVisualBtn.hidden = true;
+      els.eggCrackTitle.textContent = `You hatched ${hatched.name}!`;
+      els.hatchPokemonImg.src = getPokemonArtworkUrl(hatched.id);
+      els.hatchPokemonImg.alt = hatched.name;
+      els.hatchPokemonName.textContent = hatched.name;
+      els.hatchPokemonSub.textContent = isNew
+        ? `Added to your collection (${egg.rarityLabel})`
+        : `Duplicate added! You now own x${totalOwned} (${egg.rarityLabel})`;
+      els.hatchNewBadge.hidden = !isNew;
+
+      els.eggHatchResult.hidden = false;
+      els.crackEggBtn.hidden = true;
+      els.hatchCollectBtn.hidden = false;
+      state.pendingEggRarity = null;
+      state.eggCracking = false;
+    }, 650);
+  }
+
+  function closeEggCrackModal() {
+    if (state.pendingEggRarity) return;
+    els.eggCrackModal.hidden = true;
   }
 
   /* ========================================================================
@@ -505,7 +761,20 @@
      ======================================================================== */
 
   function getFilteredPool(difficultyKey, genKey = state.selectedGen) {
-    const fullPool = POKEMON_CHALLENGES[difficultyKey] || [];
+    let fullPool = [];
+    if (difficultyKey === "elite4") {
+      // Combine all 90 Pokémon across Easy, Medium & Hard (deduplicated by ID)
+      const byId = new Map();
+      ["easy", "medium", "hard"].forEach((key) => {
+        (POKEMON_CHALLENGES[key] || []).forEach((p) => {
+          if (!byId.has(p.id)) byId.set(p.id, p);
+        });
+      });
+      fullPool = Array.from(byId.values());
+    } else {
+      fullPool = POKEMON_CHALLENGES[difficultyKey] || [];
+    }
+
     if (genKey === "all") return fullPool;
     const genNum = Number(genKey);
     return fullPool.filter((pokemon) => pokemon.gen === genNum);
@@ -539,12 +808,11 @@
 
   function updateDifficultyCards() {
     const scores = loadBestScores();
-    let totalMatching = 0;
+    const totalUnique = getFilteredPool("elite4", state.selectedGen).length;
 
-    ["easy", "medium", "hard"].forEach((mode) => {
+    ["easy", "medium", "hard", "elite4"].forEach((mode) => {
       const config = DIFFICULTY_CONFIG[mode];
       const pool = getFilteredPool(mode, state.selectedGen);
-      totalMatching += pool.length;
 
       const roundSize = Math.min(config.questionsPerRound, pool.length);
       const maxScore = roundSize * config.pointsPerQuestion;
@@ -568,9 +836,9 @@
     });
 
     if (state.selectedGen === "all") {
-      els.filterSummary.textContent = `Showing all ${totalMatching} Pokémon (10 / 15 / 20 per round)`;
+      els.filterSummary.textContent = `Showing all ${totalUnique} Pokémon (10 / 15 / 20 / 30 per round)`;
     } else {
-      els.filterSummary.textContent = `${getGenLabel(state.selectedGen)}: ${totalMatching} Pokémon available across all modes`;
+      els.filterSummary.textContent = `${getGenLabel(state.selectedGen)}: ${totalUnique} Pokémon available across all modes`;
     }
   }
 
@@ -860,8 +1128,18 @@
     els.revealControls.hidden = true;
 
     const img = els.pokemonImage;
+    const viewport = els.pokemonViewport;
     img.className = "pokemon-image is-loading";
-    if (config.useSilhouette) {
+    img.style.transformOrigin = "center center";
+    viewport.classList.remove("is-cropped-frame");
+
+    if (config.useBodyCrop) {
+      const origin = CROP_ORIGINS[Math.floor(Math.random() * CROP_ORIGINS.length)];
+      img.style.transformOrigin = origin;
+      img.classList.add("is-body-crop");
+      viewport.classList.add("is-cropped-frame");
+      img.alt = "Zoomed Pokémon body part close-up";
+    } else if (config.useSilhouette) {
       img.classList.add("is-silhouette");
       img.alt = "Hidden Pokémon silhouette";
     } else {
@@ -897,8 +1175,9 @@
 
   function revealPokemonArtwork(pokemon) {
     const img = els.pokemonImage;
-    img.classList.remove("is-silhouette");
+    img.classList.remove("is-silhouette", "is-body-crop");
     img.classList.add("is-revealed");
+    els.pokemonViewport.classList.remove("is-cropped-frame");
     img.alt = pokemon.name;
 
     const typesText = Array.isArray(pokemon.types) ? pokemon.types.join(" / ") : "";
@@ -1024,7 +1303,7 @@
     if (accuracy >= 80) return "Outstanding Pokédex knowledge!";
     if (accuracy >= 60) return "Solid run! You know your Pokémon well.";
     if (accuracy >= 40) return "Good effort — a little more training and you'll ace it.";
-    return "Tough round! Try again to sharpen your shadow spotting.";
+    return "Tough round! Try again to sharpen your spotting skills.";
   }
 
   function showResults() {
@@ -1034,7 +1313,23 @@
 
     saveBestScore(state.difficulty, state.selectedGen, state.score, state.maxPossibleScore);
 
-    const accountUpdate = addPointsToActiveAccount(state.score);
+    const passedForPC =
+      total >= config.questionsPerRound && state.correctCount >= config.minCorrectForPC;
+    const earnedPC = passedForPC ? config.pcReward : 0;
+
+    const accountUpdate = rewardActiveAccount(state.score, earnedPC);
+
+    if (passedForPC) {
+      els.resultsPcBanner.className = "results-pc-banner results-pc-banner--earned";
+      els.resultsPcBanner.textContent = accountUpdate
+        ? `🪙 Mode Cleared! +${earnedPC} PC added (Balance: ${accountUpdate.pokeCoins} PC)`
+        : `🪙 Mode Cleared! Sign in via Profile to claim ${earnedPC} PC rewards.`;
+    } else {
+      els.resultsPcBanner.className = "results-pc-banner results-pc-banner--missed";
+      els.resultsPcBanner.textContent = `Score at least ${config.minCorrectForPC}/${config.questionsPerRound} in ${config.label} (All Gens) to earn 🪙 ${config.pcReward} PC.`;
+    }
+    els.resultsPcBanner.hidden = false;
+
     if (accountUpdate) {
       let note = `+${accountUpdate.earnedPoints} pts added to ${accountUpdate.userId} (Total: ${accountUpdate.totalPoints} pts)`;
       if (accountUpdate.newlyUnlocked.length > 0) {
@@ -1047,7 +1342,7 @@
       els.resultsAccountNote.hidden = false;
     } else {
       els.resultsAccountNote.textContent =
-        "Sign in via Profile to accumulate points and unlock tier badges.";
+        "Sign in via Profile to accumulate points, earn PC, and unlock tier badges.";
       els.resultsAccountNote.hidden = false;
     }
 
@@ -1094,6 +1389,7 @@
     applyTheme(state.theme === "dark" ? "light" : "dark");
   });
 
+  // Settings Modal
   els.settingsBtn.addEventListener("click", openSettingsModal);
   els.settingsCloseBtn.addEventListener("click", closeSettingsModal);
   els.settingsDoneBtn.addEventListener("click", closeSettingsModal);
@@ -1104,6 +1400,7 @@
     if (event.target === els.settingsModal) closeSettingsModal();
   });
 
+  // Profile Modal
   els.profileBtn.addEventListener("click", openProfileModal);
   els.profileCloseBtn.addEventListener("click", closeProfileModal);
   els.profileDoneBtn.addEventListener("click", closeProfileModal);
@@ -1115,10 +1412,28 @@
     if (event.target === els.profileModal) closeProfileModal();
   });
 
+  // Egg Shop & Egg Crack Modals
+  els.eggShopBtn.addEventListener("click", openEggShopModal);
+  els.eggShopCloseBtn.addEventListener("click", closeEggShopModal);
+  els.eggShopDoneBtn.addEventListener("click", closeEggShopModal);
+  els.shopOpenCollectionBtn.addEventListener("click", () => {
+    closeEggShopModal();
+    openProfileModal();
+  });
+  els.eggShopModal.addEventListener("click", (event) => {
+    if (event.target === els.eggShopModal) closeEggShopModal();
+  });
+
+  els.eggVisualBtn.addEventListener("click", handleCrackEgg);
+  els.crackEggBtn.addEventListener("click", handleCrackEgg);
+  els.hatchCollectBtn.addEventListener("click", closeEggCrackModal);
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (!els.settingsModal.hidden) closeSettingsModal();
       if (!els.profileModal.hidden) closeProfileModal();
+      if (!els.eggShopModal.hidden) closeEggShopModal();
+      if (!els.eggCrackModal.hidden && !state.pendingEggRarity) closeEggCrackModal();
     }
   });
 

@@ -1,4 +1,4 @@
-const APP_VERSION = "v1.2.0";
+
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset & Autocomplete Registry
@@ -7,7 +7,7 @@ const APP_VERSION = "v1.2.0";
    Generations 1–9, plus an extended autocomplete Pokédex dictionary.
    ========================================================================== */
 
-const ARTWORK_BASE_URL =
+/*const ARTWORK_BASE_URL =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork";
 
 function getPokemonArtworkUrl(id) {
@@ -67,6 +67,195 @@ const DIFFICULTY_CONFIG = {
     previewId: 561,
     description:
       "Tricky black silhouettes of rarer, complex Pokémon to test true Pokémon Masters."
+  }
+}; */
+
+const APP_VERSION = "v1.3.0";
+
+/* ==========================================================================
+   Pokémon Shadow Challenge — Dataset, Tiers, Eggs & Autocomplete Registry
+   ==========================================================================
+   90 curated challenge Pokémon (30 Easy, 30 Medium, 30 Hard) spanning
+   Generations 1–9, Elite 4 body-part mode, Poké Coin rewards, and Egg pools.
+   ========================================================================== */
+
+const ARTWORK_BASE_URL =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork";
+
+function getPokemonArtworkUrl(id) {
+  return `${ARTWORK_BASE_URL}/${id}.png`;
+}
+
+const HINTS_PER_GAME = 3;
+
+const TIER_BADGES = [
+  { key: "bronze", name: "Bronze", minPoints: 100, icon: "🥉" },
+  { key: "gold", name: "Gold", minPoints: 200, icon: "🥇" },
+  { key: "platinum", name: "Platinum", minPoints: 500, icon: "💠" },
+  { key: "diamond", name: "Diamond", minPoints: 1000, icon: "💎" },
+  { key: "master", name: "Master", minPoints: 2000, icon: "👑" }
+];
+
+const EGG_SHOP_CONFIG = {
+  common: {
+    key: "common",
+    name: "Common Egg",
+    rarityLabel: "Common",
+    cost: 30,
+    icon: "🥚",
+    description: "Hatches an iconic starter or fan-favourite partner Pokémon.",
+    pool: [
+      { id: 25, name: "Pikachu" },
+      { id: 1, name: "Bulbasaur" },
+      { id: 4, name: "Charmander" },
+      { id: 7, name: "Squirtle" },
+      { id: 133, name: "Eevee" },
+      { id: 39, name: "Jigglypuff" },
+      { id: 52, name: "Meowth" },
+      { id: 54, name: "Psyduck" },
+      { id: 175, name: "Togepi" },
+      { id: 152, name: "Chikorita" },
+      { id: 155, name: "Cyndaquil" },
+      { id: 252, name: "Treecko" },
+      { id: 255, name: "Torchic" },
+      { id: 258, name: "Mudkip" },
+      { id: 393, name: "Piplup" },
+      { id: 390, name: "Chimchar" },
+      { id: 387, name: "Turtwig" },
+      { id: 722, name: "Rowlet" },
+      { id: 906, name: "Sprigatito" },
+      { id: 909, name: "Fuecoco" }
+    ]
+  },
+  rare: {
+    key: "rare",
+    name: "Rare Egg",
+    rarityLabel: "Rare",
+    cost: 100,
+    icon: "🥚",
+    description: "Hatches a powerful evolved or pseudo-legendary Pokémon.",
+    pool: [
+      { id: 6, name: "Charizard" },
+      { id: 9, name: "Blastoise" },
+      { id: 94, name: "Gengar" },
+      { id: 143, name: "Snorlax" },
+      { id: 130, name: "Gyarados" },
+      { id: 131, name: "Lapras" },
+      { id: 149, name: "Dragonite" },
+      { id: 65, name: "Alakazam" },
+      { id: 197, name: "Umbreon" },
+      { id: 212, name: "Scizor" },
+      { id: 248, name: "Tyranitar" },
+      { id: 282, name: "Gardevoir" },
+      { id: 257, name: "Blaziken" },
+      { id: 376, name: "Metagross" },
+      { id: 448, name: "Lucario" },
+      { id: 445, name: "Garchomp" },
+      { id: 658, name: "Greninja" },
+      { id: 700, name: "Sylveon" },
+      { id: 887, name: "Dragapult" },
+      { id: 1000, name: "Gholdengo" }
+    ]
+  },
+  legendary: {
+    key: "legendary",
+    name: "Legendary Egg",
+    rarityLabel: "Legendary",
+    cost: 200,
+    icon: "🥚",
+    description: "Hatches a mythic or legendary Pokémon for your collection.",
+    pool: [
+      { id: 144, name: "Articuno" },
+      { id: 145, name: "Zapdos" },
+      { id: 146, name: "Moltres" },
+      { id: 150, name: "Mewtwo" },
+      { id: 151, name: "Mew" },
+      { id: 249, name: "Lugia" },
+      { id: 250, name: "Ho-Oh" },
+      { id: 251, name: "Celebi" },
+      { id: 382, name: "Kyogre" },
+      { id: 383, name: "Groudon" },
+      { id: 384, name: "Rayquaza" },
+      { id: 385, name: "Jirachi" },
+      { id: 483, name: "Dialga" },
+      { id: 484, name: "Palkia" },
+      { id: 487, name: "Giratina" },
+      { id: 491, name: "Darkrai" },
+      { id: 493, name: "Arceus" },
+      { id: 716, name: "Xerneas" },
+      { id: 717, name: "Yveltal" },
+      { id: 888, name: "Zacian" },
+      { id: 1007, name: "Koraidon" },
+      { id: 1008, name: "Miraidon" }
+    ]
+  }
+};
+
+const GENERATIONS = [
+  { key: "all", label: "All Gens" },
+  { key: "1", label: "Gen 1" },
+  { key: "2", label: "Gen 2" },
+  { key: "3", label: "Gen 3" },
+  { key: "4", label: "Gen 4" },
+  { key: "5", label: "Gen 5" },
+  { key: "6", label: "Gen 6" },
+  { key: "7", label: "Gen 7" },
+  { key: "8", label: "Gen 8" },
+  { key: "9", label: "Gen 9" }
+];
+
+const DIFFICULTY_CONFIG = {
+  easy: {
+    key: "easy",
+    label: "Easy",
+    questionsPerRound: 10,
+    pointsPerQuestion: 5,
+    minCorrectForPC: 8,
+    pcReward: 10,
+    useSilhouette: false,
+    useBodyCrop: false,
+    previewId: 25,
+    description:
+      "Full-colour official artwork of iconic Pokémon. Perfect for warming up your Pokédex memory."
+  },
+  medium: {
+    key: "medium",
+    label: "Medium",
+    questionsPerRound: 15,
+    pointsPerQuestion: 10,
+    minCorrectForPC: 12,
+    pcReward: 15,
+    useSilhouette: true,
+    useBodyCrop: false,
+    previewId: 94,
+    description:
+      "Classic black silhouettes of fan-favourite Pokémon with distinctive outlines."
+  },
+  hard: {
+    key: "hard",
+    label: "Hard",
+    questionsPerRound: 20,
+    pointsPerQuestion: 15,
+    minCorrectForPC: 17,
+    pcReward: 20,
+    useSilhouette: true,
+    useBodyCrop: false,
+    previewId: 561,
+    description:
+      "Tricky black silhouettes of rarer, complex Pokémon to test true Pokémon Masters."
+  },
+  elite4: {
+    key: "elite4",
+    label: "Elite 4",
+    questionsPerRound: 30,
+    pointsPerQuestion: 20,
+    minCorrectForPC: 25,
+    pcReward: 30,
+    useSilhouette: false,
+    useBodyCrop: true,
+    previewId: 384,
+    description:
+      "Identify 30 Pokémon from just a zoomed 1/4th close-up of their body. True Champion territory."
   }
 };
 
