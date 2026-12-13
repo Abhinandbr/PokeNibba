@@ -1772,3 +1772,271 @@ body {
   display: flex;
   justify-content: center;
 }
+
+/* ==========================================================================
+   Profile Modal, Tier Badges & Master Glow Animation (v1.2.0)
+   ========================================================================== */
+
+.modal-card--wide {
+  max-width: 540px;
+}
+
+.results-account-note {
+  margin: 10px 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+}
+
+.auth-tab {
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.auth-tab.is-active {
+  background: var(--poke-blue);
+  color: #ffffff;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.auth-input {
+  padding: 11px 14px;
+  font-size: 0.94rem;
+}
+
+.auth-message {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.auth-message--error {
+  color: var(--error-text);
+}
+
+.auth-message--success {
+  color: var(--easy-main);
+}
+
+.auth-footnote {
+  margin: 14px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.profile-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--results-hero-bg);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+}
+
+.profile-userid {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.profile-tier-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--poke-blue);
+}
+
+.profile-points-box {
+  text-align: right;
+}
+
+.profile-points-num {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.profile-points-unit {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tier-progress-box {
+  margin-bottom: 16px;
+}
+
+.tier-progress-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.tier-progress-track {
+  margin-bottom: 0;
+}
+
+.badges-section {
+  margin-bottom: 16px;
+}
+
+.badges-heading {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.tier-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tier-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-page);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tier-badge.is-locked {
+  opacity: 0.45;
+  filter: grayscale(0.85);
+}
+
+.tier-badge.is-unlocked {
+  transform: translateY(-1px);
+}
+
+.tier-badge__icon {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.tier-badge__name {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.tier-badge__req {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tier-badge--bronze.is-unlocked {
+  border-color: #cd7f32;
+  background: rgba(205, 127, 50, 0.14);
+}
+
+.tier-badge--gold.is-unlocked {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.tier-badge--platinum.is-unlocked {
+  border-color: #94a3b8;
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.tier-badge--diamond.is-unlocked {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+}
+
+.tier-badge--master.is-unlocked {
+  border-color: #c084fc;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.2));
+  animation: masterGlow 2s ease-in-out infinite;
+}
+
+@keyframes masterGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(168, 85, 247, 0.45), 0 0 18px rgba(236, 72, 153, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.85), 0 0 28px rgba(236, 72, 153, 0.55);
+  }
+}
+
+@media (max-width: 560px) {
+  .tier-badges-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

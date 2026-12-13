@@ -1,15 +1,5 @@
-const APP_VERSION = "v1.1.0";
+const APP_VERSION = "v1.2.0";
 
-/**
- * Optional map of custom English anime dub audio files, keyed by Pokédex ID.
- * Example: { 25: "./audio/pikachu.mp3", 6: "./audio/charizard.mp3" }
- * When a custom clip is not listed, the app uses English Voice synthesis.
- */
-const CUSTOM_DUB_AUDIO = {};
-
-function getCustomDubUrl(id) {
-  return CUSTOM_DUB_AUDIO[id] || null;
-}
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset & Autocomplete Registry
    ==========================================================================
@@ -20,19 +10,19 @@ function getCustomDubUrl(id) {
 const ARTWORK_BASE_URL =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork";
 
-const CRY_BASE_URL =
-  "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest";
-
 function getPokemonArtworkUrl(id) {
   return `${ARTWORK_BASE_URL}/${id}.png`;
 }
 
-function getPokemonCryUrl(id) {
-  return `${CRY_BASE_URL}/${id}.ogg`;
-}
-
-const QUESTIONS_PER_ROUND = 10;
 const HINTS_PER_GAME = 3;
+
+const TIER_BADGES = [
+  { key: "bronze", name: "Bronze", minPoints: 100, icon: "🥉" },
+  { key: "gold", name: "Gold", minPoints: 200, icon: "🥇" },
+  { key: "platinum", name: "Platinum", minPoints: 500, icon: "💠" },
+  { key: "diamond", name: "Diamond", minPoints: 1000, icon: "💎" },
+  { key: "master", name: "Master", minPoints: 2000, icon: "👑" }
+];
 
 const GENERATIONS = [
   { key: "all", label: "All Gens" },
@@ -51,7 +41,8 @@ const DIFFICULTY_CONFIG = {
   easy: {
     key: "easy",
     label: "Easy",
-    pointsPerQuestion: 10,
+    questionsPerRound: 10,
+    pointsPerQuestion: 5,
     useSilhouette: false,
     previewId: 25,
     description:
@@ -60,7 +51,8 @@ const DIFFICULTY_CONFIG = {
   medium: {
     key: "medium",
     label: "Medium",
-    pointsPerQuestion: 20,
+    questionsPerRound: 15,
+    pointsPerQuestion: 10,
     useSilhouette: true,
     previewId: 94,
     description:
@@ -69,7 +61,8 @@ const DIFFICULTY_CONFIG = {
   hard: {
     key: "hard",
     label: "Hard",
-    pointsPerQuestion: 30,
+    questionsPerRound: 20,
+    pointsPerQuestion: 15,
     useSilhouette: true,
     previewId: 561,
     description:

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — Game Logic, Audio Cries, Hints & Filters
+   Pokémon Shadow Challenge — Game Logic, Settings, Profiles & Tier Badges
    ========================================================================== */
 
 (function () {
@@ -8,16 +8,17 @@
   const STORAGE_KEYS = {
     bestScores: "pokemon_shadow_challenge_best_scores_v2",
     theme: "pokemon_shadow_challenge_theme_v1",
-    sound: "pokemon_shadow_challenge_sound_v1"
+    accounts: "pokemon_shadow_challenge_accounts_v1",
+    activeUser: "pokemon_shadow_challenge_active_user_v1"
   };
 
   const MAX_SUGGESTIONS = 8;
 
   const els = {
     brandHomeBtn: document.getElementById("brand-home-btn"),
-    soundToggleBtn: document.getElementById("sound-toggle-btn"),
-    soundIcon: document.getElementById("sound-icon"),
-    soundLabel: document.getElementById("sound-label"),
+    profileBtn: document.getElementById("profile-btn"),
+    profileBtnLabel: document.getElementById("profile-btn-label"),
+    settingsBtn: document.getElementById("settings-btn"),
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     themeIcon: document.getElementById("theme-icon"),
     themeLabel: document.getElementById("theme-label"),
@@ -59,7 +60,6 @@
     hintBanner: document.getElementById("hint-banner"),
     revealControls: document.getElementById("reveal-controls"),
     revealTag: document.getElementById("reveal-tag"),
-    replayCryBtn: document.getElementById("replay-cry-btn"),
 
     answerForm: document.getElementById("answer-form"),
     autocompleteContainer: document.getElementById("autocomplete-container"),
@@ -82,24 +82,58 @@
     resultsRank: document.getElementById("results-rank"),
     resultsScore: document.getElementById("results-score"),
     resultsMaxScore: document.getElementById("results-max-score"),
+    resultsAccountNote: document.getElementById("results-account-note"),
     resultsCorrect: document.getElementById("results-correct"),
     resultsIncorrect: document.getElementById("results-incorrect"),
     resultsAccuracy: document.getElementById("results-accuracy"),
     resultsRecapList: document.getElementById("results-recap-list"),
     playAgainBtn: document.getElementById("play-again-btn"),
-    backMenuBtn: document.getElementById("back-menu-btn")
+    backMenuBtn: document.getElementById("back-menu-btn"),
+
+    // Settings Modal
+    settingsModal: document.getElementById("settings-modal"),
+    appVersionBadge: document.getElementById("app-version-badge"),
+    settingsCloseBtn: document.getElementById("settings-close-btn"),
+    settingsDoneBtn: document.getElementById("settings-done-btn"),
+    settingsThemeLight: document.getElementById("settings-theme-light"),
+    settingsThemeDark: document.getElementById("settings-theme-dark"),
+    resetScoresBtn: document.getElementById("reset-scores-btn"),
+    settingsStatus: document.getElementById("settings-status"),
+
+    // Profile Modal
+    profileModal: document.getElementById("profile-modal"),
+    profileCloseBtn: document.getElementById("profile-close-btn"),
+    profileDoneBtn: document.getElementById("profile-done-btn"),
+    profileAuthView: document.getElementById("profile-auth-view"),
+    profileAccountView: document.getElementById("profile-account-view"),
+    authTabLogin: document.getElementById("auth-tab-login"),
+    authTabRegister: document.getElementById("auth-tab-register"),
+    profileAuthForm: document.getElementById("profile-auth-form"),
+    authUserId: document.getElementById("auth-userid"),
+    authPassword: document.getElementById("auth-password"),
+    authMessage: document.getElementById("auth-message"),
+    authSubmitBtn: document.getElementById("auth-submit-btn"),
+    profileUserIdDisplay: document.getElementById("profile-userid-display"),
+    profileTierLabel: document.getElementById("profile-tier-label"),
+    profileTotalPoints: document.getElementById("profile-total-points"),
+    tierProgressText: document.getElementById("tier-progress-text"),
+    tierProgressPct: document.getElementById("tier-progress-pct"),
+    tierProgressFill: document.getElementById("tier-progress-fill"),
+    tierBadgesGrid: document.getElementById("tier-badges-grid"),
+    profileLogoutBtn: document.getElementById("profile-logout-btn")
   };
 
   const state = {
     selectedGen: "all",
-    soundEnabled: true,
     theme: "light",
+    authMode: "login",
+    currentUser: null,
 
     difficulty: null,
     questions: [],
     currentIndex: 0,
     score: 0,
-    maxPossibleScore: 100,
+    maxPossibleScore: 50,
     correctCount: 0,
     incorrectCount: 0,
     hintsRemaining: HINTS_PER_GAME,
@@ -109,9 +143,7 @@
 
     suggestions: [],
     activeSuggestionIndex: -1,
-    selectedPokemonName: null,
-
-    activeAudio: null
+    selectedPokemonName: null
   };
 
   function normalizeName(value) {
@@ -148,6 +180,14 @@
     }
   }
 
+  function safeRemoveStorage(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function loadBestScores() {
     try {
       const raw = safeReadStorage(STORAGE_KEYS.bestScores, "");
@@ -167,6 +207,10 @@
     }
   }
 
+  /* ========================================================================
+     Theme & Settings
+     ======================================================================== */
+
   function applyTheme(theme) {
     state.theme = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", state.theme);
@@ -177,81 +221,288 @@
     els.themeToggleBtn.title = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
     els.themeIcon.textContent = isDark ? "☀️" : "🌙";
     els.themeLabel.textContent = isDark ? "Light" : "Dark";
+
+    if (els.settingsThemeLight && els.settingsThemeDark) {
+      els.settingsThemeLight.classList.toggle("is-active", !isDark);
+      els.settingsThemeDark.classList.toggle("is-active", isDark);
+    }
   }
 
   function initTheme() {
     applyTheme(safeReadStorage(STORAGE_KEYS.theme, "light"));
   }
 
-  function applySoundSetting(enabled) {
-    state.soundEnabled = Boolean(enabled);
-    safeWriteStorage(STORAGE_KEYS.sound, state.soundEnabled ? "on" : "off");
+  function openSettingsModal() {
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.2.0";
+    els.settingsStatus.hidden = true;
+    els.settingsStatus.textContent = "";
+    els.settingsModal.hidden = false;
+  }
 
-    els.soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
-    els.soundToggleBtn.title = state.soundEnabled ? "Mute Pokémon cries" : "Unmute Pokémon cries";
-    els.soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
-    els.soundLabel.textContent = state.soundEnabled ? "Cries On" : "Muted";
+  function closeSettingsModal() {
+    els.settingsModal.hidden = true;
+  }
 
-    if (!state.soundEnabled && state.activeAudio) {
-      state.activeAudio.pause();
-      state.activeAudio = null;
+  function handleResetBestScores() {
+    safeRemoveStorage(STORAGE_KEYS.bestScores);
+    updateDifficultyCards();
+    els.settingsStatus.textContent = "Saved best scores cleared.";
+    els.settingsStatus.hidden = false;
+  }
+
+  /* ========================================================================
+     Local Accounts & Tier Badge System
+     ======================================================================== */
+
+  function hashPassword(password) {
+    let hash = 2166136261;
+    const input = `pokeShadow:${password}`;
+    for (let i = 0; i < input.length; i += 1) {
+      hash ^= input.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
     }
+    return (hash >>> 0).toString(16);
   }
 
-  function initSound() {
-    applySoundSetting(safeReadStorage(STORAGE_KEYS.sound, "on") !== "off");
-  }
-
-  function playFallbackChime(isSuccess) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-
+  function loadAccounts() {
     try {
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-      const notes = isSuccess ? [523.25, 659.25, 783.99] : [349.23, 293.66];
-
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
-        gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.08 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.08);
-        osc.stop(now + idx * 0.08 + 0.24);
-      });
+      const raw = safeReadStorage(STORAGE_KEYS.accounts, "");
+      return raw ? JSON.parse(raw) : {};
     } catch {
-      // Ignore
+      return {};
     }
   }
 
-  function playPokemonCry(pokemonId, isSuccess = true) {
-    if (!state.soundEnabled) return;
+  function saveAccounts(accounts) {
+    safeWriteStorage(STORAGE_KEYS.accounts, JSON.stringify(accounts));
+  }
 
-    if (state.activeAudio) {
-      state.activeAudio.pause();
-      state.activeAudio = null;
+  function getActiveAccount() {
+    if (!state.currentUser) return null;
+    const accounts = loadAccounts();
+    return accounts[state.currentUser] || null;
+  }
+
+  function updateHeaderProfileButton() {
+    const account = getActiveAccount();
+    if (account) {
+      els.profileBtnLabel.textContent = account.userId;
+      els.profileBtn.title = `Signed in as ${account.userId} (${account.totalPoints} pts)`;
+    } else {
+      els.profileBtnLabel.textContent = "Profile";
+      els.profileBtn.title = "Profile & Tier Badges";
     }
+  }
 
-    try {
-      const audio = new Audio(getPokemonCryUrl(pokemonId));
-      audio.volume = 0.65;
-      state.activeAudio = audio;
-
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          playFallbackChime(isSuccess);
-        });
+  function initProfile() {
+    const savedUserKey = safeReadStorage(STORAGE_KEYS.activeUser, "");
+    if (savedUserKey) {
+      const accounts = loadAccounts();
+      if (accounts[savedUserKey]) {
+        state.currentUser = savedUserKey;
+      } else {
+        safeRemoveStorage(STORAGE_KEYS.activeUser);
       }
-    } catch {
-      playFallbackChime(isSuccess);
     }
+    updateHeaderProfileButton();
   }
+
+  function getUnlockedTiers(totalPoints) {
+    return TIER_BADGES.filter((tier) => totalPoints >= tier.minPoints);
+  }
+
+  function getHighestTier(totalPoints) {
+    const unlocked = getUnlockedTiers(totalPoints);
+    return unlocked.length > 0 ? unlocked[unlocked.length - 1] : null;
+  }
+
+  function getNextTier(totalPoints) {
+    return TIER_BADGES.find((tier) => totalPoints < tier.minPoints) || null;
+  }
+
+  function setAuthMode(mode) {
+    state.authMode = mode === "register" ? "register" : "login";
+    const isRegister = state.authMode === "register";
+
+    els.authTabLogin.classList.toggle("is-active", !isRegister);
+    els.authTabLogin.setAttribute("aria-selected", String(!isRegister));
+    els.authTabRegister.classList.toggle("is-active", isRegister);
+    els.authTabRegister.setAttribute("aria-selected", String(isRegister));
+
+    els.authSubmitBtn.textContent = isRegister ? "Create Account" : "Sign In";
+    els.authPassword.setAttribute(
+      "autocomplete",
+      isRegister ? "new-password" : "current-password"
+    );
+    clearAuthMessage();
+  }
+
+  function showAuthMessage(msg, isError = true) {
+    els.authMessage.textContent = msg;
+    els.authMessage.className = `auth-message ${isError ? "auth-message--error" : "auth-message--success"}`;
+    els.authMessage.hidden = false;
+  }
+
+  function clearAuthMessage() {
+    els.authMessage.textContent = "";
+    els.authMessage.hidden = true;
+  }
+
+  function renderProfileAccountView() {
+    const account = getActiveAccount();
+    if (!account) {
+      els.profileAuthView.hidden = false;
+      els.profileAccountView.hidden = true;
+      return;
+    }
+
+    els.profileAuthView.hidden = true;
+    els.profileAccountView.hidden = false;
+
+    const totalPoints = Number(account.totalPoints) || 0;
+    const highestTier = getHighestTier(totalPoints);
+    const nextTier = getNextTier(totalPoints);
+
+    els.profileUserIdDisplay.textContent = account.userId;
+    els.profileTierLabel.textContent = highestTier
+      ? `${highestTier.icon} ${highestTier.name} Tier`
+      : "Unranked Trainer";
+    els.profileTotalPoints.textContent = String(totalPoints);
+
+    if (nextTier) {
+      const pct = Math.min(100, Math.floor((totalPoints / nextTier.minPoints) * 100));
+      els.tierProgressText.textContent = `Next tier: ${nextTier.name} (${totalPoints} / ${nextTier.minPoints} pts)`;
+      els.tierProgressPct.textContent = `${pct}%`;
+      els.tierProgressFill.style.width = `${pct}%`;
+    } else {
+      els.tierProgressText.textContent = "Master Tier Achieved! Maximum rank unlocked.";
+      els.tierProgressPct.textContent = "100%";
+      els.tierProgressFill.style.width = "100%";
+    }
+
+    els.tierBadgesGrid.innerHTML = "";
+    TIER_BADGES.forEach((tier) => {
+      const unlocked = totalPoints >= tier.minPoints;
+      const card = document.createElement("div");
+      card.className = `tier-badge tier-badge--${tier.key} ${unlocked ? "is-unlocked" : "is-locked"}`;
+
+      card.innerHTML = `
+        <span class="tier-badge__icon" aria-hidden="true">${tier.icon}</span>
+        <span class="tier-badge__name">${escapeHtml(tier.name)}</span>
+        <span class="tier-badge__req">${unlocked ? "Unlocked" : `${tier.minPoints} pts`}</span>
+      `;
+      els.tierBadgesGrid.appendChild(card);
+    });
+  }
+
+  function openProfileModal() {
+    clearAuthMessage();
+    if (getActiveAccount()) {
+      renderProfileAccountView();
+    } else {
+      setAuthMode(state.authMode);
+      els.profileAuthView.hidden = false;
+      els.profileAccountView.hidden = true;
+    }
+    els.profileModal.hidden = false;
+  }
+
+  function closeProfileModal() {
+    els.profileModal.hidden = true;
+  }
+
+  function handleAuthSubmit(event) {
+    event.preventDefault();
+    clearAuthMessage();
+
+    const rawId = els.authUserId.value.trim();
+    const password = els.authPassword.value;
+
+    if (rawId.length < 3) {
+      showAuthMessage("User ID must be at least 3 characters.");
+      els.authUserId.focus();
+      return;
+    }
+
+    if (password.length < 4) {
+      showAuthMessage("Password must be at least 4 characters.");
+      els.authPassword.focus();
+      return;
+    }
+
+    const userKey = rawId.toLowerCase();
+    const accounts = loadAccounts();
+    const passHash = hashPassword(password);
+
+    if (state.authMode === "register") {
+      if (accounts[userKey]) {
+        showAuthMessage("That User ID is already taken on this browser. Try signing in.");
+        return;
+      }
+
+      accounts[userKey] = {
+        userId: rawId,
+        passwordHash: passHash,
+        totalPoints: 0,
+        createdAt: new Date().toISOString()
+      };
+      saveAccounts(accounts);
+      state.currentUser = userKey;
+      safeWriteStorage(STORAGE_KEYS.activeUser, userKey);
+    } else {
+      const existing = accounts[userKey];
+      if (!existing || existing.passwordHash !== passHash) {
+        showAuthMessage("Invalid User ID or password.");
+        return;
+      }
+
+      state.currentUser = userKey;
+      safeWriteStorage(STORAGE_KEYS.activeUser, userKey);
+    }
+
+    els.authUserId.value = "";
+    els.authPassword.value = "";
+    updateHeaderProfileButton();
+    renderProfileAccountView();
+  }
+
+  function handleLogout() {
+    state.currentUser = null;
+    safeRemoveStorage(STORAGE_KEYS.activeUser);
+    updateHeaderProfileButton();
+    setAuthMode("login");
+    renderProfileAccountView();
+  }
+
+  function addPointsToActiveAccount(earnedPoints) {
+    if (!state.currentUser) return null;
+    const accounts = loadAccounts();
+    const account = accounts[state.currentUser];
+    if (!account) return null;
+
+    const prevPoints = Number(account.totalPoints) || 0;
+    const prevTiers = getUnlockedTiers(prevPoints).map((t) => t.key);
+
+    const newPoints = prevPoints + earnedPoints;
+    account.totalPoints = newPoints;
+    saveAccounts(accounts);
+    updateHeaderProfileButton();
+
+    const newlyUnlocked = getUnlockedTiers(newPoints).filter(
+      (t) => !prevTiers.includes(t.key)
+    );
+
+    return {
+      userId: account.userId,
+      earnedPoints,
+      totalPoints: newPoints,
+      newlyUnlocked
+    };
+  }
+
+  /* ========================================================================
+     Generation Filter & Difficulty Cards
+     ======================================================================== */
 
   function getFilteredPool(difficultyKey, genKey = state.selectedGen) {
     const fullPool = POKEMON_CHALLENGES[difficultyKey] || [];
@@ -295,7 +546,7 @@
       const pool = getFilteredPool(mode, state.selectedGen);
       totalMatching += pool.length;
 
-      const roundSize = Math.min(QUESTIONS_PER_ROUND, pool.length);
+      const roundSize = Math.min(config.questionsPerRound, pool.length);
       const maxScore = roundSize * config.pointsPerQuestion;
 
       els.countBadges[mode].textContent = `${roundSize} Pokémon`;
@@ -317,11 +568,15 @@
     });
 
     if (state.selectedGen === "all") {
-      els.filterSummary.textContent = `Showing all ${totalMatching} Pokémon (10 random per round)`;
+      els.filterSummary.textContent = `Showing all ${totalMatching} Pokémon (10 / 15 / 20 per round)`;
     } else {
       els.filterSummary.textContent = `${getGenLabel(state.selectedGen)}: ${totalMatching} Pokémon available across all modes`;
     }
   }
+
+  /* ========================================================================
+     Autocomplete & Name Resolution
+     ======================================================================== */
 
   function resolveValidPokemonName(rawInput) {
     const trimmed = String(rawInput || "").trim();
@@ -390,7 +645,7 @@
   }
 
   function escapeHtml(str) {
-    return str
+    return String(str)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -503,6 +758,10 @@
     els.inputHint.hidden = true;
   }
 
+  /* ========================================================================
+     Gameplay Loop
+     ======================================================================== */
+
   function showScreen(screenName) {
     els.menuScreen.hidden = screenName !== "menu";
     els.gameScreen.hidden = screenName !== "game";
@@ -548,7 +807,7 @@
     const filteredPool = getFilteredPool(difficultyKey, state.selectedGen);
     if (!config || filteredPool.length === 0) return;
 
-    const selectedQuestions = shuffleArray(filteredPool).slice(0, QUESTIONS_PER_ROUND);
+    const selectedQuestions = shuffleArray(filteredPool).slice(0, config.questionsPerRound);
 
     state.difficulty = difficultyKey;
     state.questions = selectedQuestions;
@@ -636,7 +895,7 @@
     }, 60);
   }
 
-  function revealPokemonArtwork(pokemon, isSuccess) {
+  function revealPokemonArtwork(pokemon) {
     const img = els.pokemonImage;
     img.classList.remove("is-silhouette");
     img.classList.add("is-revealed");
@@ -645,8 +904,6 @@
     const typesText = Array.isArray(pokemon.types) ? pokemon.types.join(" / ") : "";
     els.revealTag.textContent = `${pokemon.name} • Gen ${pokemon.gen}${typesText ? ` • ${typesText}` : ""}`;
     els.revealControls.hidden = false;
-
-    playPokemonCry(pokemon.id, isSuccess);
   }
 
   function lockQuestionAndShowFeedback(status, title, detail) {
@@ -698,7 +955,7 @@
     const isCorrect =
       normalizeName(resolvedGuess) === normalizeName(currentPokemon.name);
 
-    revealPokemonArtwork(currentPokemon, isCorrect);
+    revealPokemonArtwork(currentPokemon);
 
     if (isCorrect) {
       state.score += config.pointsPerQuestion;
@@ -743,7 +1000,7 @@
       points: 0
     });
 
-    revealPokemonArtwork(currentPokemon, false);
+    revealPokemonArtwork(currentPokemon);
     lockQuestionAndShowFeedback(
       "skipped",
       "Question skipped",
@@ -776,6 +1033,23 @@
     const accuracy = Math.round((state.correctCount / total) * 100);
 
     saveBestScore(state.difficulty, state.selectedGen, state.score, state.maxPossibleScore);
+
+    const accountUpdate = addPointsToActiveAccount(state.score);
+    if (accountUpdate) {
+      let note = `+${accountUpdate.earnedPoints} pts added to ${accountUpdate.userId} (Total: ${accountUpdate.totalPoints} pts)`;
+      if (accountUpdate.newlyUnlocked.length > 0) {
+        const badgesText = accountUpdate.newlyUnlocked
+          .map((t) => `${t.icon} ${t.name}`)
+          .join(", ");
+        note += ` — Unlocked: ${badgesText}!`;
+      }
+      els.resultsAccountNote.textContent = note;
+      els.resultsAccountNote.hidden = false;
+    } else {
+      els.resultsAccountNote.textContent =
+        "Sign in via Profile to accumulate points and unlock tier badges.";
+      els.resultsAccountNote.hidden = false;
+    }
 
     els.resultsModeBadge.textContent = config.label;
     els.resultsModeBadge.className = `mode-badge mode-badge--${state.difficulty}`;
@@ -812,21 +1086,39 @@
     showScreen("results");
   }
 
+  /* ========================================================================
+     Event Listeners
+     ======================================================================== */
+
   els.themeToggleBtn.addEventListener("click", () => {
     applyTheme(state.theme === "dark" ? "light" : "dark");
   });
 
-  els.soundToggleBtn.addEventListener("click", () => {
-    applySoundSetting(!state.soundEnabled);
+  els.settingsBtn.addEventListener("click", openSettingsModal);
+  els.settingsCloseBtn.addEventListener("click", closeSettingsModal);
+  els.settingsDoneBtn.addEventListener("click", closeSettingsModal);
+  els.settingsThemeLight.addEventListener("click", () => applyTheme("light"));
+  els.settingsThemeDark.addEventListener("click", () => applyTheme("dark"));
+  els.resetScoresBtn.addEventListener("click", handleResetBestScores);
+  els.settingsModal.addEventListener("click", (event) => {
+    if (event.target === els.settingsModal) closeSettingsModal();
   });
 
-  els.replayCryBtn.addEventListener("click", () => {
-    const currentPokemon = state.questions[state.currentIndex];
-    if (currentPokemon) {
-      const prevSound = state.soundEnabled;
-      state.soundEnabled = true;
-      playPokemonCry(currentPokemon.id, true);
-      state.soundEnabled = prevSound;
+  els.profileBtn.addEventListener("click", openProfileModal);
+  els.profileCloseBtn.addEventListener("click", closeProfileModal);
+  els.profileDoneBtn.addEventListener("click", closeProfileModal);
+  els.authTabLogin.addEventListener("click", () => setAuthMode("login"));
+  els.authTabRegister.addEventListener("click", () => setAuthMode("register"));
+  els.profileAuthForm.addEventListener("submit", handleAuthSubmit);
+  els.profileLogoutBtn.addEventListener("click", handleLogout);
+  els.profileModal.addEventListener("click", (event) => {
+    if (event.target === els.profileModal) closeProfileModal();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (!els.settingsModal.hidden) closeSettingsModal();
+      if (!els.profileModal.hidden) closeProfileModal();
     }
   });
 
@@ -919,7 +1211,7 @@
   });
 
   initTheme();
-  initSound();
+  initProfile();
   renderGenerationChips();
   updateDifficultyCards();
   showScreen("menu");

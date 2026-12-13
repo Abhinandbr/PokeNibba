@@ -41,14 +41,24 @@
       <div class="header-controls">
         <button
           type="button"
-          id="sound-toggle-btn"
+          id="profile-btn"
           class="icon-toggle-btn"
-          aria-label="Toggle Pokémon cries"
-          aria-pressed="true"
-          title="Sound On"
+          aria-label="Open Profile"
+          title="Profile & Tier Badges"
         >
-          <span id="sound-icon" aria-hidden="true">🔊</span>
-          <span id="sound-label" class="icon-toggle-label">Cries On</span>
+          <span aria-hidden="true">👤</span>
+          <span id="profile-btn-label" class="icon-toggle-label">Profile</span>
+        </button>
+
+        <button
+          type="button"
+          id="settings-btn"
+          class="icon-toggle-btn"
+          aria-label="Open Settings"
+          title="Settings"
+        >
+          <span aria-hidden="true">⚙️</span>
+          <span class="icon-toggle-label">Settings</span>
         </button>
 
         <button
@@ -80,7 +90,7 @@
             <p class="hero-subtitle">
               Identify Pokémon from official artwork and jet-black silhouettes.
               Filter by generation, use up to 3 first-letter hints per game, and
-              hear Pokémon cries on every reveal.
+              earn points to unlock Bronze through Master tier badges.
             </p>
           </div>
 
@@ -112,7 +122,7 @@
           <div class="filter-bar__header">
             <span class="filter-bar__label">Filter by Generation</span>
             <span id="filter-summary" class="filter-bar__summary">
-              Showing all 90 Pokémon (10 random per round)
+              Showing all 90 Pokémon (10 / 15 / 20 per round)
             </span>
           </div>
           <div id="gen-filter-chips" class="gen-chips" role="group" aria-label="Generation selection"></div>
@@ -133,7 +143,7 @@
             <div class="difficulty-card__body">
               <div class="difficulty-card__top">
                 <span class="mode-badge mode-badge--easy">Easy</span>
-                <span class="points-tag">+10 pts each</span>
+                <span class="points-tag">+5 pts each</span>
               </div>
               <h2 class="difficulty-card__title">Full Colour Mode</h2>
               <p class="difficulty-card__desc">
@@ -142,7 +152,7 @@
               </p>
               <div class="difficulty-card__meta">
                 <span class="meta-pill" id="count-easy">10 Pokémon</span>
-                <span class="meta-pill" id="max-easy">Max 100 pts</span>
+                <span class="meta-pill" id="max-easy">Max 50 pts</span>
                 <span class="meta-pill meta-pill--best" id="best-easy" hidden></span>
               </div>
               <button
@@ -168,7 +178,7 @@
             <div class="difficulty-card__body">
               <div class="difficulty-card__top">
                 <span class="mode-badge mode-badge--medium">Medium</span>
-                <span class="points-tag">+20 pts each</span>
+                <span class="points-tag">+10 pts each</span>
               </div>
               <h2 class="difficulty-card__title">Classic Silhouettes</h2>
               <p class="difficulty-card__desc">
@@ -176,8 +186,8 @@
                 their unmistakable outlines.
               </p>
               <div class="difficulty-card__meta">
-                <span class="meta-pill" id="count-medium">10 Pokémon</span>
-                <span class="meta-pill" id="max-medium">Max 200 pts</span>
+                <span class="meta-pill" id="count-medium">15 Pokémon</span>
+                <span class="meta-pill" id="max-medium">Max 150 pts</span>
                 <span class="meta-pill meta-pill--best" id="best-medium" hidden></span>
               </div>
               <button
@@ -203,7 +213,7 @@
             <div class="difficulty-card__body">
               <div class="difficulty-card__top">
                 <span class="mode-badge mode-badge--hard">Hard</span>
-                <span class="points-tag">+30 pts each</span>
+                <span class="points-tag">+15 pts each</span>
               </div>
               <h2 class="difficulty-card__title">Master Shadows</h2>
               <p class="difficulty-card__desc">
@@ -211,7 +221,7 @@
                 Built to challenge true Pokémon Masters.
               </p>
               <div class="difficulty-card__meta">
-                <span class="meta-pill" id="count-hard">10 Pokémon</span>
+                <span class="meta-pill" id="count-hard">20 Pokémon</span>
                 <span class="meta-pill" id="max-hard">Max 300 pts</span>
                 <span class="meta-pill meta-pill--best" id="best-hard" hidden></span>
               </div>
@@ -286,15 +296,6 @@
             <div id="hint-banner" class="hint-banner" hidden></div>
             <div id="reveal-controls" class="reveal-controls" hidden>
               <span id="reveal-tag" class="reveal-tag"></span>
-              <button
-                type="button"
-                id="replay-cry-btn"
-                class="cry-replay-btn"
-                title="Play Pokémon cry again"
-                aria-label="Play Pokémon cry again"
-              >
-                🔊 Cry
-              </button>
             </div>
           </div>
 
@@ -379,8 +380,9 @@
             <span class="results-score-label">Final Score</span>
             <div class="results-score-value">
               <span id="results-score">0</span>
-              <span id="results-max-score" class="results-score-max">/ 100</span>
+              <span id="results-max-score" class="results-score-max">/ 50</span>
             </div>
+            <p id="results-account-note" class="results-account-note" hidden></p>
           </div>
 
           <div class="stats-grid">
@@ -417,10 +419,220 @@
 
     <footer class="site-footer">
       <p>
-        Built with HTML, CSS &amp; Vanilla JavaScript. Artwork &amp; cries sourced from
-        the public PokeAPI repositories. Pokémon &copy; Nintendo / Game Freak.
+        Built with HTML, CSS &amp; Vanilla JavaScript. Artwork sourced from
+        the public PokeAPI repository. Pokémon &copy; Nintendo / Game Freak.
       </p>
     </footer>
+  </div>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div
+    id="settings-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-modal-title"
+    hidden
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="settings-modal-title" class="modal-title">Settings</h2>
+          <p class="modal-subtitle">
+            App Version
+            <span id="app-version-badge" class="version-badge">v1.2.0</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          id="settings-close-btn"
+          class="modal-close-btn"
+          aria-label="Close Settings"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Appearance</span>
+            <span class="setting-desc">Switch between Light and Dark theme</span>
+          </div>
+          <div class="segmented-control" role="group" aria-label="Theme selection">
+            <button
+              type="button"
+              id="settings-theme-light"
+              class="segment-btn"
+              data-theme-choice="light"
+            >
+              ☀️ Light
+            </button>
+            <button
+              type="button"
+              id="settings-theme-dark"
+              class="segment-btn"
+              data-theme-choice="dark"
+            >
+              🌙 Dark
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Best Scores</span>
+            <span class="setting-desc">Clear saved high scores on this device</span>
+          </div>
+          <button
+            type="button"
+            id="reset-scores-btn"
+            class="btn btn--sm btn--danger-outline"
+          >
+            Reset Scores
+          </button>
+        </div>
+      </div>
+
+      <p id="settings-status" class="settings-status" role="status" hidden></p>
+
+      <div class="modal-footer">
+        <span class="setting-desc">All preferences are saved locally in your browser.</span>
+        <button type="button" id="settings-done-btn" class="btn btn--sm btn--primary">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROFILE MODAL ==================== -->
+  <div
+    id="profile-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="profile-modal-title"
+    hidden
+  >
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="profile-modal-title" class="modal-title">Trainer Profile</h2>
+          <p id="profile-modal-subtitle" class="modal-subtitle">
+            Save points locally &amp; unlock tier badges
+          </p>
+        </div>
+        <button
+          type="button"
+          id="profile-close-btn"
+          class="modal-close-btn"
+          aria-label="Close Profile"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Auth View (when signed out) -->
+      <div id="profile-auth-view">
+        <div class="auth-tabs" role="tablist" aria-label="Account action">
+          <button
+            type="button"
+            id="auth-tab-login"
+            class="auth-tab is-active"
+            role="tab"
+            aria-selected="true"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            id="auth-tab-register"
+            class="auth-tab"
+            role="tab"
+            aria-selected="false"
+          >
+            Create Account
+          </button>
+        </div>
+
+        <form id="profile-auth-form" class="auth-form" novalidate>
+          <div class="form-field">
+            <label for="auth-userid" class="form-label">User ID</label>
+            <input
+              type="text"
+              id="auth-userid"
+              class="answer-input auth-input"
+              placeholder="e.g. ash_ketchum"
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label for="auth-password" class="form-label">Password</label>
+            <input
+              type="password"
+              id="auth-password"
+              class="answer-input auth-input"
+              placeholder="Enter password (min 4 characters)"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
+          <p id="auth-message" class="auth-message" role="alert" hidden></p>
+
+          <button type="submit" id="auth-submit-btn" class="btn btn--primary btn--block">
+            Sign In
+          </button>
+        </form>
+
+        <p class="auth-footnote">
+          Accounts and tier progress are stored locally in your browser via localStorage.
+        </p>
+      </div>
+
+      <!-- Account View (when signed in) -->
+      <div id="profile-account-view" hidden>
+        <div class="profile-summary-card">
+          <div class="profile-identity">
+            <div class="profile-avatar" aria-hidden="true">🧢</div>
+            <div>
+              <div id="profile-userid-display" class="profile-userid">Trainer</div>
+              <div id="profile-tier-label" class="profile-tier-label">Unranked</div>
+            </div>
+          </div>
+          <div class="profile-points-box">
+            <span class="profile-points-num" id="profile-total-points">0</span>
+            <span class="profile-points-unit">Total Pts</span>
+          </div>
+        </div>
+
+        <div class="tier-progress-box">
+          <div class="tier-progress-header">
+            <span id="tier-progress-text">Next tier: Bronze (100 pts)</span>
+            <span id="tier-progress-pct">0%</span>
+          </div>
+          <div class="progress-track tier-progress-track">
+            <div id="tier-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="badges-section">
+          <h3 class="badges-heading">Tier Badges</h3>
+          <div id="tier-badges-grid" class="tier-badges-grid"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="profile-logout-btn" class="btn btn--sm btn--danger-outline">
+            Log Out
+          </button>
+          <button type="button" id="profile-done-btn" class="btn btn--sm btn--primary">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="./pokemon-data.js"></script>
