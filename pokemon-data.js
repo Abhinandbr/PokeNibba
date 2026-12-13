@@ -1,31 +1,47 @@
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset & Autocomplete Registry
    ==========================================================================
-   To add or change Pokémon:
-   - Edit the `easy`, `medium`, or `hard` arrays in `POKEMON_CHALLENGES`.
-   - Each difficulty must contain 10 Pokémon objects with:
-       id: National Pokédex number (used to load official artwork)
-       name: Canonical display name
-       aliases: Optional array of accepted alternative spellings
-       types: Array of Pokémon types (shown on reveal)
-   - Official artwork is loaded from the public PokeAPI sprites repository:
-     https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/{id}.png
+   90 curated challenge Pokémon (30 Easy, 30 Medium, 30 Hard) spanning
+   Generations 1–9, plus an extended autocomplete Pokédex dictionary.
    ========================================================================== */
 
 const ARTWORK_BASE_URL =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork";
 
+const CRY_BASE_URL =
+  "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest";
+
 function getPokemonArtworkUrl(id) {
   return `${ARTWORK_BASE_URL}/${id}.png`;
 }
+
+function getPokemonCryUrl(id) {
+  return `${CRY_BASE_URL}/${id}.ogg`;
+}
+
+const QUESTIONS_PER_ROUND = 10;
+const HINTS_PER_GAME = 3;
+
+const GENERATIONS = [
+  { key: "all", label: "All Gens" },
+  { key: "1", label: "Gen 1" },
+  { key: "2", label: "Gen 2" },
+  { key: "3", label: "Gen 3" },
+  { key: "4", label: "Gen 4" },
+  { key: "5", label: "Gen 5" },
+  { key: "6", label: "Gen 6" },
+  { key: "7", label: "Gen 7" },
+  { key: "8", label: "Gen 8" },
+  { key: "9", label: "Gen 9" }
+];
 
 const DIFFICULTY_CONFIG = {
   easy: {
     key: "easy",
     label: "Easy",
     pointsPerQuestion: 10,
-    maxScore: 100,
     useSilhouette: false,
+    previewId: 25,
     description:
       "Full-colour official artwork of iconic Pokémon. Perfect for warming up your Pokédex memory."
   },
@@ -33,8 +49,8 @@ const DIFFICULTY_CONFIG = {
     key: "medium",
     label: "Medium",
     pointsPerQuestion: 20,
-    maxScore: 200,
     useSilhouette: true,
+    previewId: 94,
     description:
       "Classic black silhouettes of fan-favourite Pokémon with distinctive outlines."
   },
@@ -42,8 +58,8 @@ const DIFFICULTY_CONFIG = {
     key: "hard",
     label: "Hard",
     pointsPerQuestion: 30,
-    maxScore: 300,
     useSilhouette: true,
+    previewId: 561,
     description:
       "Tricky black silhouettes of rarer, complex Pokémon to test true Pokémon Masters."
   }
@@ -51,206 +67,140 @@ const DIFFICULTY_CONFIG = {
 
 const POKEMON_CHALLENGES = {
   easy: [
-    {
-      id: 25,
-      name: "Pikachu",
-      aliases: ["pika", "pikachuu"],
-      types: ["Electric"]
-    },
-    {
-      id: 1,
-      name: "Bulbasaur",
-      aliases: ["bulba", "bulbasor"],
-      types: ["Grass", "Poison"]
-    },
-    {
-      id: 4,
-      name: "Charmander",
-      aliases: ["charmandar"],
-      types: ["Fire"]
-    },
-    {
-      id: 7,
-      name: "Squirtle",
-      aliases: ["squirtel", "squrtle"],
-      types: ["Water"]
-    },
-    {
-      id: 39,
-      name: "Jigglypuff",
-      aliases: ["jiggly puff", "jiglypuff"],
-      types: ["Normal", "Fairy"]
-    },
-    {
-      id: 52,
-      name: "Meowth",
-      aliases: ["meouth"],
-      types: ["Normal"]
-    },
-    {
-      id: 54,
-      name: "Psyduck",
-      aliases: ["psy duck", "syduck"],
-      types: ["Water"]
-    },
-    {
-      id: 133,
-      name: "Eevee",
-      aliases: ["evee", "eeve"],
-      types: ["Normal"]
-    },
-    {
-      id: 143,
-      name: "Snorlax",
-      aliases: ["snorelax"],
-      types: ["Normal"]
-    },
-    {
-      id: 6,
-      name: "Charizard",
-      aliases: ["charzard", "charazard"],
-      types: ["Fire", "Flying"]
-    }
+    // Gen 1 (10)
+    { id: 25, name: "Pikachu", gen: 1, aliases: ["pika", "pikachuu"], types: ["Electric"] },
+    { id: 1, name: "Bulbasaur", gen: 1, aliases: ["bulba", "bulbasor"], types: ["Grass", "Poison"] },
+    { id: 4, name: "Charmander", gen: 1, aliases: ["charmandar"], types: ["Fire"] },
+    { id: 7, name: "Squirtle", gen: 1, aliases: ["squirtel", "squrtle"], types: ["Water"] },
+    { id: 39, name: "Jigglypuff", gen: 1, aliases: ["jiggly puff", "jiglypuff"], types: ["Normal", "Fairy"] },
+    { id: 52, name: "Meowth", gen: 1, aliases: ["meouth"], types: ["Normal"] },
+    { id: 54, name: "Psyduck", gen: 1, aliases: ["psy duck", "syduck"], types: ["Water"] },
+    { id: 133, name: "Eevee", gen: 1, aliases: ["evee", "eeve"], types: ["Normal"] },
+    { id: 143, name: "Snorlax", gen: 1, aliases: ["snorelax"], types: ["Normal"] },
+    { id: 6, name: "Charizard", gen: 1, aliases: ["charzard", "charazard"], types: ["Fire", "Flying"] },
+    // Gen 2 (3)
+    { id: 175, name: "Togepi", gen: 2, aliases: ["togepy"], types: ["Fairy"] },
+    { id: 152, name: "Chikorita", gen: 2, aliases: ["chikoritta"], types: ["Grass"] },
+    { id: 155, name: "Cyndaquil", gen: 2, aliases: ["cyndaquill", "cindaquil"], types: ["Fire"] },
+    // Gen 3 (3)
+    { id: 252, name: "Treecko", gen: 3, aliases: ["treeko", "trecko"], types: ["Grass"] },
+    { id: 255, name: "Torchic", gen: 3, aliases: ["torchick"], types: ["Fire"] },
+    { id: 258, name: "Mudkip", gen: 3, aliases: ["mudkipp"], types: ["Water"] },
+    // Gen 4 (3)
+    { id: 393, name: "Piplup", gen: 4, aliases: ["piplupp"], types: ["Water"] },
+    { id: 390, name: "Chimchar", gen: 4, aliases: ["chimcharr"], types: ["Fire"] },
+    { id: 387, name: "Turtwig", gen: 4, aliases: ["turtwigg"], types: ["Grass"] },
+    // Gen 5 (3)
+    { id: 495, name: "Snivy", gen: 5, aliases: ["snivey"], types: ["Grass"] },
+    { id: 498, name: "Tepig", gen: 5, aliases: ["tepigg"], types: ["Fire"] },
+    { id: 501, name: "Oshawott", gen: 5, aliases: ["oshawot"], types: ["Water"] },
+    // Gen 6 (2)
+    { id: 656, name: "Froakie", gen: 6, aliases: ["froaky"], types: ["Water"] },
+    { id: 653, name: "Fennekin", gen: 6, aliases: ["fenekin"], types: ["Fire"] },
+    // Gen 7 (2)
+    { id: 722, name: "Rowlet", gen: 7, aliases: ["rowlett"], types: ["Grass", "Flying"] },
+    { id: 778, name: "Mimikyu", gen: 7, aliases: ["mimiku", "mimikyuu"], types: ["Ghost", "Fairy"] },
+    // Gen 8 (2)
+    { id: 813, name: "Scorbunny", gen: 8, aliases: ["scorbuny"], types: ["Fire"] },
+    { id: 810, name: "Grookey", gen: 8, aliases: ["grooky"], types: ["Grass"] },
+    // Gen 9 (2)
+    { id: 906, name: "Sprigatito", gen: 9, aliases: ["sprigattito"], types: ["Grass"] },
+    { id: 909, name: "Fuecoco", gen: 9, aliases: ["fuecocco"], types: ["Fire"] }
   ],
 
   medium: [
-    {
-      id: 94,
-      name: "Gengar",
-      aliases: ["genger"],
-      types: ["Ghost", "Poison"]
-    },
-    {
-      id: 448,
-      name: "Lucario",
-      aliases: ["lucaro"],
-      types: ["Fighting", "Steel"]
-    },
-    {
-      id: 150,
-      name: "Mewtwo",
-      aliases: ["mew two", "mew2", "mew 2"],
-      types: ["Psychic"]
-    },
-    {
-      id: 130,
-      name: "Gyarados",
-      aliases: ["gyrados", "garados", "gyaradoss"],
-      types: ["Water", "Flying"]
-    },
-    {
-      id: 131,
-      name: "Lapras",
-      aliases: ["laprass"],
-      types: ["Water", "Ice"]
-    },
-    {
-      id: 149,
-      name: "Dragonite",
-      aliases: ["dragonight"],
-      types: ["Dragon", "Flying"]
-    },
-    {
-      id: 197,
-      name: "Umbreon",
-      aliases: ["umbrion"],
-      types: ["Dark"]
-    },
-    {
-      id: 212,
-      name: "Scizor",
-      aliases: ["scisor", "sizzor"],
-      types: ["Bug", "Steel"]
-    },
-    {
-      id: 282,
-      name: "Gardevoir",
-      aliases: ["gardevior", "gardivoir"],
-      types: ["Psychic", "Fairy"]
-    },
-    {
-      id: 384,
-      name: "Rayquaza",
-      aliases: ["rayquazza", "raquaza"],
-      types: ["Dragon", "Flying"]
-    }
+    // Gen 1 (7)
+    { id: 94, name: "Gengar", gen: 1, aliases: ["genger"], types: ["Ghost", "Poison"] },
+    { id: 150, name: "Mewtwo", gen: 1, aliases: ["mew two", "mew2", "mew 2"], types: ["Psychic"] },
+    { id: 130, name: "Gyarados", gen: 1, aliases: ["gyrados", "garados"], types: ["Water", "Flying"] },
+    { id: 131, name: "Lapras", gen: 1, aliases: ["laprass"], types: ["Water", "Ice"] },
+    { id: 149, name: "Dragonite", gen: 1, aliases: ["dragonight"], types: ["Dragon", "Flying"] },
+    { id: 9, name: "Blastoise", gen: 1, aliases: ["blastois"], types: ["Water"] },
+    { id: 65, name: "Alakazam", gen: 1, aliases: ["alakazamm"], types: ["Psychic"] },
+    // Gen 2 (4)
+    { id: 197, name: "Umbreon", gen: 2, aliases: ["umbrion"], types: ["Dark"] },
+    { id: 212, name: "Scizor", gen: 2, aliases: ["scisor", "sizzor"], types: ["Bug", "Steel"] },
+    { id: 248, name: "Tyranitar", gen: 2, aliases: ["tyrannitar"], types: ["Rock", "Dark"] },
+    { id: 249, name: "Lugia", gen: 2, aliases: ["luigia"], types: ["Psychic", "Flying"] },
+    // Gen 3 (4)
+    { id: 282, name: "Gardevoir", gen: 3, aliases: ["gardevior", "gardivoir"], types: ["Psychic", "Fairy"] },
+    { id: 384, name: "Rayquaza", gen: 3, aliases: ["rayquazza", "raquaza"], types: ["Dragon", "Flying"] },
+    { id: 257, name: "Blaziken", gen: 3, aliases: ["blazikin"], types: ["Fire", "Fighting"] },
+    { id: 376, name: "Metagross", gen: 3, aliases: ["metagros"], types: ["Steel", "Psychic"] },
+    // Gen 4 (4)
+    { id: 448, name: "Lucario", gen: 4, aliases: ["lucaro"], types: ["Fighting", "Steel"] },
+    { id: 445, name: "Garchomp", gen: 4, aliases: ["garchompp"], types: ["Dragon", "Ground"] },
+    { id: 491, name: "Darkrai", gen: 4, aliases: ["darkry"], types: ["Dark"] },
+    { id: 405, name: "Luxray", gen: 4, aliases: ["luxrey"], types: ["Electric"] },
+    // Gen 5 (3)
+    { id: 571, name: "Zoroark", gen: 5, aliases: ["zoroarc"], types: ["Dark"] },
+    { id: 609, name: "Chandelure", gen: 5, aliases: ["chandelur"], types: ["Ghost", "Fire"] },
+    { id: 612, name: "Haxorus", gen: 5, aliases: ["haxorous"], types: ["Dragon"] },
+    // Gen 6 (2)
+    { id: 658, name: "Greninja", gen: 6, aliases: ["greeninja"], types: ["Water", "Dark"] },
+    { id: 700, name: "Sylveon", gen: 6, aliases: ["silveon"], types: ["Fairy"] },
+    // Gen 7 (2)
+    { id: 724, name: "Decidueye", gen: 7, aliases: ["deciduey"], types: ["Grass", "Ghost"] },
+    { id: 727, name: "Incineroar", gen: 7, aliases: ["incineroarr"], types: ["Fire", "Dark"] },
+    // Gen 8 (2)
+    { id: 823, name: "Corviknight", gen: 8, aliases: ["corvinight"], types: ["Flying", "Steel"] },
+    { id: 888, name: "Zacian", gen: 8, aliases: ["zacien"], types: ["Fairy"] },
+    // Gen 9 (2)
+    { id: 959, name: "Tinkaton", gen: 9, aliases: ["tinkatton"], types: ["Fairy", "Steel"] },
+    { id: 937, name: "Ceruledge", gen: 9, aliases: ["ceruledg"], types: ["Fire", "Ghost"] }
   ],
 
   hard: [
-    {
-      id: 561,
-      name: "Sigilyph",
-      aliases: ["sigiliph", "sigylyph"],
-      types: ["Psychic", "Flying"]
-    },
-    {
-      id: 615,
-      name: "Cryogonal",
-      aliases: ["cryagonal", "criogonal"],
-      types: ["Ice"]
-    },
-    {
-      id: 604,
-      name: "Eelektross",
-      aliases: ["elektross", "eelektros", "electross"],
-      types: ["Electric"]
-    },
-    {
-      id: 691,
-      name: "Dragalge",
-      aliases: ["dragalgae", "dragalgee"],
-      types: ["Poison", "Dragon"]
-    },
-    {
-      id: 781,
-      name: "Dhelmise",
-      aliases: ["delmise", "dhelmyse"],
-      types: ["Ghost", "Grass"]
-    },
-    {
-      id: 867,
-      name: "Runerigus",
-      aliases: ["runeregus", "runerigous"],
-      types: ["Ground", "Ghost"]
-    },
-    {
-      id: 687,
-      name: "Malamar",
-      aliases: ["malimar"],
-      types: ["Dark", "Psychic"]
-    },
-    {
-      id: 556,
-      name: "Maractus",
-      aliases: ["maractas", "maracatus"],
-      types: ["Grass"]
-    },
-    {
-      id: 874,
-      name: "Stonjourner",
-      aliases: ["stonejourner", "stonjorner"],
-      types: ["Rock"]
-    },
-    {
-      id: 721,
-      name: "Volcanion",
-      aliases: ["volcanian", "volcaneon"],
-      types: ["Fire", "Water"]
-    }
+    // Gen 1 (3)
+    { id: 114, name: "Tangela", gen: 1, aliases: ["tangella"], types: ["Grass"] },
+    { id: 139, name: "Omastar", gen: 1, aliases: ["omastarr"], types: ["Rock", "Water"] },
+    { id: 122, name: "Mr. Mime", gen: 1, aliases: ["mr mime", "mrmime", "mister mime"], types: ["Psychic", "Fairy"] },
+    // Gen 2 (3)
+    { id: 205, name: "Forretress", gen: 2, aliases: ["foretress", "forretres"], types: ["Bug", "Steel"] },
+    { id: 227, name: "Skarmory", gen: 2, aliases: ["skarmery"], types: ["Steel", "Flying"] },
+    { id: 230, name: "Kingdra", gen: 2, aliases: ["kingdraa"], types: ["Water", "Dragon"] },
+    // Gen 3 (3)
+    { id: 344, name: "Claydol", gen: 3, aliases: ["claydoll"], types: ["Ground", "Psychic"] },
+    { id: 346, name: "Cradily", gen: 3, aliases: ["cradilly"], types: ["Rock", "Grass"] },
+    { id: 362, name: "Glalie", gen: 3, aliases: ["glaily"], types: ["Ice"] },
+    // Gen 4 (3)
+    { id: 437, name: "Bronzong", gen: 4, aliases: ["bronzongg"], types: ["Steel", "Psychic"] },
+    { id: 452, name: "Drapion", gen: 4, aliases: ["drapionn"], types: ["Poison", "Dark"] },
+    { id: 477, name: "Dusknoir", gen: 4, aliases: ["dusknoire"], types: ["Ghost"] },
+    // Gen 5 (5)
+    { id: 561, name: "Sigilyph", gen: 5, aliases: ["sigiliph", "sigylyph"], types: ["Psychic", "Flying"] },
+    { id: 615, name: "Cryogonal", gen: 5, aliases: ["cryagonal", "criogonal"], types: ["Ice"] },
+    { id: 604, name: "Eelektross", gen: 5, aliases: ["elektross", "eelektros", "electross"], types: ["Electric"] },
+    { id: 556, name: "Maractus", gen: 5, aliases: ["maractas", "maracatus"], types: ["Grass"] },
+    { id: 563, name: "Cofagrigus", gen: 5, aliases: ["cofagrigous"], types: ["Ghost"] },
+    // Gen 6 (4)
+    { id: 691, name: "Dragalge", gen: 6, aliases: ["dragalgae", "dragalgee"], types: ["Poison", "Dragon"] },
+    { id: 687, name: "Malamar", gen: 6, aliases: ["malimar"], types: ["Dark", "Psychic"] },
+    { id: 721, name: "Volcanion", gen: 6, aliases: ["volcanian", "volcaneon"], types: ["Fire", "Water"] },
+    { id: 689, name: "Barbaracle", gen: 6, aliases: ["barbarcle"], types: ["Rock", "Water"] },
+    // Gen 7 (3)
+    { id: 781, name: "Dhelmise", gen: 7, aliases: ["delmise", "dhelmyse"], types: ["Ghost", "Grass"] },
+    { id: 748, name: "Toxapex", gen: 7, aliases: ["toxapeks"], types: ["Poison", "Water"] },
+    { id: 768, name: "Golisopod", gen: 7, aliases: ["golisipod"], types: ["Bug", "Water"] },
+    // Gen 8 (3)
+    { id: 867, name: "Runerigus", gen: 8, aliases: ["runeregus", "runerigous"], types: ["Ground", "Ghost"] },
+    { id: 874, name: "Stonjourner", gen: 8, aliases: ["stonejourner", "stonjorner"], types: ["Rock"] },
+    { id: 887, name: "Dragapult", gen: 8, aliases: ["dragapault"], types: ["Dragon", "Ghost"] },
+    // Gen 9 (3)
+    { id: 1000, name: "Gholdengo", gen: 9, aliases: ["goldengo"], types: ["Steel", "Ghost"] },
+    { id: 970, name: "Glimmora", gen: 9, aliases: ["glimora"], types: ["Rock", "Poison"] },
+    { id: 949, name: "Toedscruel", gen: 9, aliases: ["toadscruel"], types: ["Ground", "Grass"] }
   ]
 };
 
 /**
  * Extended Pokémon dictionary for realistic autocomplete suggestions.
- * Includes evolutionary relatives, popular Pokémon across generations,
- * and Pokémon with punctuation/alternative spellings.
  */
 const EXTRA_AUTOCOMPLETE_POKEMON = [
   { name: "Ivysaur" },
   { name: "Venusaur" },
   { name: "Charmeleon", aliases: ["charmelion"] },
   { name: "Wartortle" },
-  { name: "Blastoise" },
   { name: "Caterpie" },
   { name: "Metapod" },
   { name: "Butterfree" },
@@ -296,7 +246,6 @@ const EXTRA_AUTOCOMPLETE_POKEMON = [
   { name: "Poliwrath" },
   { name: "Abra" },
   { name: "Kadabra" },
-  { name: "Alakazam" },
   { name: "Machop" },
   { name: "Machoke" },
   { name: "Machamp" },
@@ -342,10 +291,8 @@ const EXTRA_AUTOCOMPLETE_POKEMON = [
   { name: "Kangaskhan" },
   { name: "Horsea" },
   { name: "Seadra" },
-  { name: "Kingdra" },
   { name: "Staryu" },
   { name: "Starmie" },
-  { name: "Mr. Mime", aliases: ["mr mime", "mrmime", "mister mime"] },
   { name: "Mime Jr.", aliases: ["mime jr", "mime junior"] },
   { name: "Scyther" },
   { name: "Electabuzz" },
@@ -360,10 +307,11 @@ const EXTRA_AUTOCOMPLETE_POKEMON = [
   { name: "Espeon" },
   { name: "Leafeon" },
   { name: "Glaceon" },
-  { name: "Sylveon" },
   { name: "Porygon" },
   { name: "Porygon2", aliases: ["porygon 2"] },
   { name: "Porygon-Z", aliases: ["porygon z", "porygonz"] },
+  { name: "Omanyte" },
+  { name: "Kabutops" },
   { name: "Aerodactyl" },
   { name: "Munchlax" },
   { name: "Articuno" },
@@ -372,29 +320,21 @@ const EXTRA_AUTOCOMPLETE_POKEMON = [
   { name: "Dratini" },
   { name: "Dragonair" },
   { name: "Mew" },
-  { name: "Chikorita" },
-  { name: "Cyndaquil" },
   { name: "Typhlosion" },
   { name: "Totodile" },
   { name: "Feraligatr" },
-  { name: "Togepi" },
   { name: "Togekiss" },
   { name: "Ampharos" },
   { name: "Marill" },
   { name: "Azumarill" },
   { name: "Sudowoodo" },
   { name: "Wobbuffet" },
+  { name: "Pineco" },
   { name: "Heracross" },
   { name: "Houndoom" },
-  { name: "Tyranitar" },
-  { name: "Lugia" },
   { name: "Ho-Oh", aliases: ["ho oh", "hooh"] },
   { name: "Celebi" },
-  { name: "Treecko" },
   { name: "Sceptile" },
-  { name: "Torchic" },
-  { name: "Blaziken" },
-  { name: "Mudkip" },
   { name: "Swampert" },
   { name: "Ralts" },
   { name: "Kirlia" },
@@ -404,87 +344,73 @@ const EXTRA_AUTOCOMPLETE_POKEMON = [
   { name: "Aggron" },
   { name: "Flygon" },
   { name: "Altaria" },
+  { name: "Baltoy" },
+  { name: "Lileep" },
   { name: "Milotic" },
   { name: "Absol" },
+  { name: "Snorunt" },
+  { name: "Froslass" },
   { name: "Salamence" },
-  { name: "Metagross" },
   { name: "Latias" },
   { name: "Latios" },
   { name: "Kyogre" },
   { name: "Groudon" },
   { name: "Jirachi" },
   { name: "Deoxys" },
-  { name: "Turtwig" },
   { name: "Torterra" },
-  { name: "Chimchar" },
   { name: "Infernape" },
-  { name: "Piplup" },
   { name: "Empoleon" },
-  { name: "Luxray" },
   { name: "Roserade" },
-  { name: "Garchomp" },
+  { name: "Bronzor" },
   { name: "Riolu" },
+  { name: "Skorupi" },
   { name: "Weavile" },
-  { name: "Darkrai" },
+  { name: "Tangrowth" },
+  { name: "Dusclops" },
   { name: "Dialga" },
   { name: "Palkia" },
   { name: "Giratina" },
   { name: "Arceus" },
-  { name: "Snivy" },
-  { name: "Tepig" },
-  { name: "Oshawott" },
-  { name: "Zoroark" },
-  { name: "Chandelure" },
-  { name: "Haxorus" },
-  { name: "Hydreigon" },
-  { name: "Volcarona" },
+  { name: "Yamask" },
   { name: "Tynamo" },
   { name: "Eelektrik" },
-  { name: "Cofagrigus" },
-  { name: "Yamask" },
-  { name: "Froakie" },
-  { name: "Greninja" },
-  { name: "Inkay" },
-  { name: "Skrelp" },
+  { name: "Hydreigon" },
+  { name: "Volcarona" },
+  { name: "Chespin" },
+  { name: "Delphox" },
   { name: "Aegislash" },
+  { name: "Inkay" },
+  { name: "Binacle" },
+  { name: "Skrelp" },
   { name: "Goodra" },
   { name: "Noivern" },
   { name: "Xerneas" },
   { name: "Yveltal" },
   { name: "Zygarde" },
-  { name: "Rowlet" },
-  { name: "Decidueye" },
   { name: "Litten" },
-  { name: "Incineroar" },
   { name: "Popplio" },
-  { name: "Mimikyu" },
+  { name: "Primarina" },
   { name: "Lycanroc" },
-  { name: "Toxapex" },
-  { name: "Golisopod" },
+  { name: "Mareanie" },
+  { name: "Wimpod" },
   { name: "Solgaleo" },
   { name: "Lunala" },
-  { name: "Grookey" },
-  { name: "Scorbunny" },
   { name: "Sobble" },
-  { name: "Corviknight" },
+  { name: "Cinderace" },
   { name: "Toxtricity" },
-  { name: "Dragapult" },
-  { name: "Zacian" },
+  { name: "Dreepy" },
   { name: "Zamazenta" },
-  { name: "Sprigatito" },
-  { name: "Fuecoco" },
   { name: "Quaxly" },
-  { name: "Tinkaton" },
-  { name: "Ceruledge" },
-  { name: "Gholdengo" },
+  { name: "Meowscarada" },
+  { name: "Skeledirge" },
+  { name: "Armarouge" },
+  { name: "Toedscool" },
+  { name: "Glimmet" },
+  { name: "Gimmighoul" },
   { name: "Koraidon" },
   { name: "Miraidon" }
 ];
 
-/**
- * Build a unified, deduplicated, alphabetically sorted autocomplete registry
- * combining all 30 challenge Pokémon and the extended Pokédex list.
- */
 function buildAutocompleteRegistry() {
   const map = new Map();
 

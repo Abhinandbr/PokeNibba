@@ -1,12 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pokémon Shadow Challenge</title>
   <meta
     name="description"
-    content="Test your Pokédex skills in Pokémon Shadow Challenge! Guess 30 Pokémon across Easy, Medium, and Hard modes."
+    content="Test your Pokédex skills in Pokémon Shadow Challenge! Guess Pokémon from official artwork and silhouettes across Easy, Medium, and Hard modes."
+  />
+  <!-- Inline SVG Pokéball Favicon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffffff' stroke='%23182235' stroke-width='4'/%3E%3Cpath d='M2 32a30 30 0 0 1 60 0z' fill='%23ef5350' stroke='%23182235' stroke-width='4'/%3E%3Cline x1='2' y1='32' x2='62' y2='32' stroke='%23182235' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%23ffffff' stroke='%23182235' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='4' fill='%23ffcb05'/%3E%3C/svg%3E"
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,6 +37,32 @@
         <span class="pokeball-icon" aria-hidden="true"></span>
         <span class="brand-text">Pokémon Shadow Challenge</span>
       </button>
+
+      <div class="header-controls">
+        <button
+          type="button"
+          id="sound-toggle-btn"
+          class="icon-toggle-btn"
+          aria-label="Toggle Pokémon cries"
+          aria-pressed="true"
+          title="Sound On"
+        >
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+          <span id="sound-label" class="icon-toggle-label">Cries On</span>
+        </button>
+
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="icon-toggle-btn"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+          title="Switch to Dark Mode"
+        >
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+          <span id="theme-label" class="icon-toggle-label">Dark</span>
+        </button>
+      </div>
     </header>
 
     <main class="main-content">
@@ -40,90 +72,157 @@
         class="screen screen--active"
         aria-labelledby="menu-title"
       >
-        <div class="hero">
-          <div class="hero-pill">30 Official Pokémon Challenges</div>
-          <h1 id="menu-title" class="hero-title">Pokémon Shadow Challenge</h1>
-          <p class="hero-subtitle">
-            Can you identify Pokémon from their artwork and black silhouettes?
-            Pick a difficulty mode, type to search with smart autocomplete, and
-            aim for a perfect score.
-          </p>
+        <!-- Visual Hero Banner -->
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <div class="hero-pill">90 Pokémon • Generations 1–9</div>
+            <h1 id="menu-title" class="hero-title">Pokémon Shadow Challenge</h1>
+            <p class="hero-subtitle">
+              Identify Pokémon from official artwork and jet-black silhouettes.
+              Filter by generation, use up to 3 first-letter hints per game, and
+              hear Pokémon cries on every reveal.
+            </p>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-spotlight"></div>
+            <img
+              class="hero-poke hero-poke--left"
+              src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+              alt=""
+              loading="eager"
+            />
+            <img
+              class="hero-poke hero-poke--center"
+              src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png"
+              alt=""
+              loading="eager"
+            />
+            <img
+              class="hero-poke hero-poke--right"
+              src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png"
+              alt=""
+              loading="eager"
+            />
+          </div>
         </div>
 
+        <!-- Generation Filter Bar -->
+        <div class="filter-bar" aria-label="Filter by Pokémon generation">
+          <div class="filter-bar__header">
+            <span class="filter-bar__label">Filter by Generation</span>
+            <span id="filter-summary" class="filter-bar__summary">
+              Showing all 90 Pokémon (10 random per round)
+            </span>
+          </div>
+          <div id="gen-filter-chips" class="gen-chips" role="group" aria-label="Generation selection"></div>
+        </div>
+
+        <!-- Difficulty Cards with Artwork Previews -->
         <div class="difficulty-grid" role="list">
           <!-- Easy Card -->
           <article class="difficulty-card difficulty-card--easy" role="listitem">
-            <div class="difficulty-card__top">
-              <span class="mode-badge mode-badge--easy">Easy</span>
-              <span class="points-tag">+10 pts each</span>
+            <div class="card-visual card-visual--easy" aria-hidden="true">
+              <img
+                class="card-visual__img"
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+                alt=""
+                loading="lazy"
+              />
             </div>
-            <h2 class="difficulty-card__title">Full Colour Mode</h2>
-            <p class="difficulty-card__desc">
-              Identify iconic Pokémon from their full-colour official artwork.
-              Great for warming up your Pokédex memory.
-            </p>
-            <div class="difficulty-card__meta">
-              <span class="meta-pill">10 Pokémon</span>
-              <span class="meta-pill">Max 100 pts</span>
-              <span class="meta-pill meta-pill--best" id="best-easy" hidden></span>
+            <div class="difficulty-card__body">
+              <div class="difficulty-card__top">
+                <span class="mode-badge mode-badge--easy">Easy</span>
+                <span class="points-tag">+10 pts each</span>
+              </div>
+              <h2 class="difficulty-card__title">Full Colour Mode</h2>
+              <p class="difficulty-card__desc">
+                Identify iconic Pokémon from their full-colour official artwork.
+                Great for warming up your Pokédex memory.
+              </p>
+              <div class="difficulty-card__meta">
+                <span class="meta-pill" id="count-easy">10 Pokémon</span>
+                <span class="meta-pill" id="max-easy">Max 100 pts</span>
+                <span class="meta-pill meta-pill--best" id="best-easy" hidden></span>
+              </div>
+              <button
+                type="button"
+                class="btn btn--easy btn--block start-btn"
+                data-difficulty="easy"
+              >
+                Start Easy
+              </button>
             </div>
-            <button
-              type="button"
-              class="btn btn--easy btn--block start-btn"
-              data-difficulty="easy"
-            >
-              Start Easy
-            </button>
           </article>
 
           <!-- Medium Card -->
           <article class="difficulty-card difficulty-card--medium" role="listitem">
-            <div class="difficulty-card__top">
-              <span class="mode-badge mode-badge--medium">Medium</span>
-              <span class="points-tag">+20 pts each</span>
+            <div class="card-visual card-visual--medium" aria-hidden="true">
+              <img
+                class="card-visual__img card-visual__img--silhouette"
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
+                alt=""
+                loading="lazy"
+              />
             </div>
-            <h2 class="difficulty-card__title">Classic Silhouettes</h2>
-            <p class="difficulty-card__desc">
-              Recognize fan-favourite Pokémon from pure black shadows using
-              their unmistakable outlines.
-            </p>
-            <div class="difficulty-card__meta">
-              <span class="meta-pill">10 Pokémon</span>
-              <span class="meta-pill">Max 200 pts</span>
-              <span class="meta-pill meta-pill--best" id="best-medium" hidden></span>
+            <div class="difficulty-card__body">
+              <div class="difficulty-card__top">
+                <span class="mode-badge mode-badge--medium">Medium</span>
+                <span class="points-tag">+20 pts each</span>
+              </div>
+              <h2 class="difficulty-card__title">Classic Silhouettes</h2>
+              <p class="difficulty-card__desc">
+                Recognize fan-favourite Pokémon from pure black shadows using
+                their unmistakable outlines.
+              </p>
+              <div class="difficulty-card__meta">
+                <span class="meta-pill" id="count-medium">10 Pokémon</span>
+                <span class="meta-pill" id="max-medium">Max 200 pts</span>
+                <span class="meta-pill meta-pill--best" id="best-medium" hidden></span>
+              </div>
+              <button
+                type="button"
+                class="btn btn--medium btn--block start-btn"
+                data-difficulty="medium"
+              >
+                Start Medium
+              </button>
             </div>
-            <button
-              type="button"
-              class="btn btn--medium btn--block start-btn"
-              data-difficulty="medium"
-            >
-              Start Medium
-            </button>
           </article>
 
           <!-- Hard Card -->
           <article class="difficulty-card difficulty-card--hard" role="listitem">
-            <div class="difficulty-card__top">
-              <span class="mode-badge mode-badge--hard">Hard</span>
-              <span class="points-tag">+30 pts each</span>
+            <div class="card-visual card-visual--hard" aria-hidden="true">
+              <img
+                class="card-visual__img card-visual__img--silhouette"
+                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/561.png"
+                alt=""
+                loading="lazy"
+              />
             </div>
-            <h2 class="difficulty-card__title">Master Shadows</h2>
-            <p class="difficulty-card__desc">
-              Face intricate black silhouettes of rarer, trickier Pokémon.
-              Built to challenge true Pokémon Masters.
-            </p>
-            <div class="difficulty-card__meta">
-              <span class="meta-pill">10 Pokémon</span>
-              <span class="meta-pill">Max 300 pts</span>
-              <span class="meta-pill meta-pill--best" id="best-hard" hidden></span>
+            <div class="difficulty-card__body">
+              <div class="difficulty-card__top">
+                <span class="mode-badge mode-badge--hard">Hard</span>
+                <span class="points-tag">+30 pts each</span>
+              </div>
+              <h2 class="difficulty-card__title">Master Shadows</h2>
+              <p class="difficulty-card__desc">
+                Face intricate black silhouettes of rarer, trickier Pokémon.
+                Built to challenge true Pokémon Masters.
+              </p>
+              <div class="difficulty-card__meta">
+                <span class="meta-pill" id="count-hard">10 Pokémon</span>
+                <span class="meta-pill" id="max-hard">Max 300 pts</span>
+                <span class="meta-pill meta-pill--best" id="best-hard" hidden></span>
+              </div>
+              <button
+                type="button"
+                class="btn btn--hard btn--block start-btn"
+                data-difficulty="hard"
+              >
+                Start Hard
+              </button>
             </div>
-            <button
-              type="button"
-              class="btn btn--hard btn--block start-btn"
-              data-difficulty="hard"
-            >
-              Start Hard
-            </button>
           </article>
         </div>
       </section>
@@ -140,6 +239,7 @@
           <div class="hud">
             <div class="hud-left">
               <span id="hud-difficulty" class="mode-badge mode-badge--easy">Easy</span>
+              <span id="hud-gen-badge" class="gen-pill">All Gens</span>
               <span id="hud-question" class="hud-stat">1 / 10</span>
             </div>
             <div class="hud-right">
@@ -183,7 +283,19 @@
               alt="Pokémon to identify"
               draggable="false"
             />
-            <div id="reveal-tag" class="reveal-tag" hidden></div>
+            <div id="hint-banner" class="hint-banner" hidden></div>
+            <div id="reveal-controls" class="reveal-controls" hidden>
+              <span id="reveal-tag" class="reveal-tag"></span>
+              <button
+                type="button"
+                id="replay-cry-btn"
+                class="cry-replay-btn"
+                title="Play Pokémon cry again"
+                aria-label="Play Pokémon cry again"
+              >
+                🔊 Cry
+              </button>
+            </div>
           </div>
 
           <!-- Answer Form & Autocomplete -->
@@ -221,6 +333,9 @@
               <button type="submit" id="submit-btn" class="btn btn--primary">
                 Submit Answer
               </button>
+              <button type="button" id="hint-btn" class="btn btn--hint">
+                💡 Hint (<span id="hints-left">3</span>)
+              </button>
               <button type="button" id="skip-btn" class="btn btn--secondary">
                 Skip
               </button>
@@ -252,7 +367,10 @@
       >
         <div class="results-card">
           <div class="results-header">
-            <span id="results-mode-badge" class="mode-badge mode-badge--easy">Easy</span>
+            <div class="results-badges">
+              <span id="results-mode-badge" class="mode-badge mode-badge--easy">Easy</span>
+              <span id="results-gen-badge" class="gen-pill">All Gens</span>
+            </div>
             <h2 id="results-title" class="results-title">Challenge Complete!</h2>
             <p id="results-rank" class="results-rank"></p>
           </div>
@@ -299,8 +417,8 @@
 
     <footer class="site-footer">
       <p>
-        Built with HTML, CSS &amp; Vanilla JavaScript. Artwork sourced from the
-        public PokeAPI sprites repository. Pokémon &copy; Nintendo / Game Freak.
+        Built with HTML, CSS &amp; Vanilla JavaScript. Artwork &amp; cries sourced from
+        the public PokeAPI repositories. Pokémon &copy; Nintendo / Game Freak.
       </p>
     </footer>
   </div>

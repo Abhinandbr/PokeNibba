@@ -1,11 +1,16 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — Game Logic & Autocomplete Engine
+   Pokémon Shadow Challenge — Game Logic, Audio Cries, Hints & Filters
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "pokemon_shadow_challenge_best_scores_v1";
+  const STORAGE_KEYS = {
+    bestScores: "pokemon_shadow_challenge_best_scores_v2",
+    theme: "pokemon_shadow_challenge_theme_v1",
+    sound: "pokemon_shadow_challenge_sound_v1"
+  };
+
   const MAX_SUGGESTIONS = 8;
 
   /* ------------------------------------------------------------------------
@@ -13,11 +18,31 @@
      ------------------------------------------------------------------------ */
   const els = {
     brandHomeBtn: document.getElementById("brand-home-btn"),
+    soundToggleBtn: document.getElementById("sound-toggle-btn"),
+    soundIcon: document.getElementById("sound-icon"),
+    soundLabel: document.getElementById("sound-label"),
+    themeToggleBtn: document.getElementById("theme-toggle-btn"),
+    themeIcon: document.getElementById("theme-icon"),
+    themeLabel: document.getElementById("theme-label"),
+
     menuScreen: document.getElementById("menu-screen"),
     gameScreen: document.getElementById("game-screen"),
     resultsScreen: document.getElementById("results-screen"),
 
+    genFilterChips: document.getElementById("gen-filter-chips"),
+    filterSummary: document.getElementById("filter-summary"),
+
     startButtons: document.querySelectorAll(".start-btn"),
+    countBadges: {
+      easy: document.getElementById("count-easy"),
+      medium: document.getElementById("count-medium"),
+      hard: document.getElementById("count-hard")
+    },
+    maxBadges: {
+      easy: document.getElementById("max-easy"),
+      medium: document.getElementById("max-medium"),
+      hard: document.getElementById("max-hard")
+    },
     bestBadges: {
       easy: document.getElementById("best-easy"),
       medium: document.getElementById("best-medium"),
@@ -25,6 +50,7 @@
     },
 
     hudDifficulty: document.getElementById("hud-difficulty"),
+    hudGenBadge: document.getElementById("hud-gen-badge"),
     hudQuestion: document.getElementById("hud-question"),
     hudScore: document.getElementById("hud-score"),
     quitToMenuBtn: document.getElementById("quit-to-menu-btn"),
@@ -33,7 +59,10 @@
 
     pokemonImage: document.getElementById("pokemon-image"),
     imageLoader: document.getElementById("image-loader"),
+    hintBanner: document.getElementById("hint-banner"),
+    revealControls: document.getElementById("reveal-controls"),
     revealTag: document.getElementById("reveal-tag"),
+    replayCryBtn: document.getElementById("replay-cry-btn"),
 
     answerForm: document.getElementById("answer-form"),
     autocompleteContainer: document.getElementById("autocomplete-container"),
@@ -41,6 +70,8 @@
     suggestionsList: document.getElementById("suggestions-list"),
     inputHint: document.getElementById("input-hint"),
     submitBtn: document.getElementById("submit-btn"),
+    hintBtn: document.getElementById("hint-btn"),
+    hintsLeft: document.getElementById("hints-left"),
     skipBtn: document.getElementById("skip-btn"),
 
     feedbackBox: document.getElementById("feedback-box"),
@@ -50,6 +81,7 @@
     nextBtn: document.getElementById("next-btn"),
 
     resultsModeBadge: document.getElementById("results-mode-badge"),
+    resultsGenBadge: document.getElementById("results-gen-badge"),
     resultsRank: document.getElementById("results-rank"),
     resultsScore: document.getElementById("results-score"),
     resultsMaxScore: document.getElementById("results-max-score"),
@@ -62,32 +94,38 @@
   };
 
   /* ------------------------------------------------------------------------
-     Game State
+     Game & App State
      ------------------------------------------------------------------------ */
   const state = {
+    selectedGen: "all",
+    soundEnabled: true,
+    theme: "light",
+
     difficulty: null,
     questions: [],
     currentIndex: 0,
     score: 0,
+    maxPossibleScore: 100,
     correctCount: 0,
     incorrectCount: 0,
+    hintsRemaining: HINTS_PER_GAME,
+    hintUsedOnCurrent: false,
     answered: false,
     history: [],
 
     // Autocomplete state
     suggestions: [],
     activeSuggestionIndex: -1,
-    selectedPokemonName: null
+    selectedPokemonName: null,
+
+    // Audio playback tracking
+    activeAudio: null
   };
 
   /* ------------------------------------------------------------------------
      Helpers: Normalization, Shuffling & Storage
      ------------------------------------------------------------------------ */
 
-  /**
-   * Normalizes a Pokémon name for forgiving comparison:
-   * lowercases, strips accents/diacritics, and removes punctuation/spaces.
-   */
   function normalizeName(value) {
     return String(value || "")
       .toLowerCase()
@@ -105,49 +143,220 @@
     return copy;
   }
 
+  function safeReadStorage(key, fallback) {
+    try {
+      const val = window.localStorage.getItem(key);
+      return val !== null ? val : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function safeWriteStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage errors (e.g., private browsing)
+    }
+  }
+
   function loadBestScores() {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = safeReadStorage(STORAGE_KEYS.bestScores, "");
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
     }
   }
 
-  function saveBestScore(difficulty, score) {
-    try {
-      const scores = loadBestScores();
-      if (typeof scores[difficulty] !== "number" || score > scores[difficulty]) {
-        scores[difficulty] = score;
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
-      }
-    } catch {
-      // Ignore storage errors (e.g. private browsing)
+  function saveBestScore(difficulty, genKey, score, maxScore) {
+    const scores = loadBestScores();
+    const bucketKey = `${difficulty}_${genKey}`;
+    const existing = scores[bucketKey];
+    if (!existing || score > existing.score) {
+      scores[bucketKey] = { score, maxScore };
+      safeWriteStorage(STORAGE_KEYS.bestScores, JSON.stringify(scores));
     }
   }
 
-  function renderBestScores() {
+  /* ------------------------------------------------------------------------
+     Theme (Light / Dark Mode)
+     ------------------------------------------------------------------------ */
+
+  function applyTheme(theme) {
+    state.theme = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", state.theme);
+    safeWriteStorage(STORAGE_KEYS.theme, state.theme);
+
+    const isDark = state.theme === "dark";
+    els.themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+    els.themeToggleBtn.title = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
+    els.themeIcon.textContent = isDark ? "☀️" : "🌙";
+    els.themeLabel.textContent = isDark ? "Light" : "Dark";
+  }
+
+  function initTheme() {
+    const saved = safeReadStorage(STORAGE_KEYS.theme, "light");
+    applyTheme(saved);
+  }
+
+  /* ------------------------------------------------------------------------
+     Pokémon Cries & Fallback Web Audio Chime
+     ------------------------------------------------------------------------ */
+
+  function applySoundSetting(enabled) {
+    state.soundEnabled = Boolean(enabled);
+    safeWriteStorage(STORAGE_KEYS.sound, state.soundEnabled ? "on" : "off");
+
+    els.soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+    els.soundToggleBtn.title = state.soundEnabled ? "Mute Pokémon cries" : "Unmute Pokémon cries";
+    els.soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
+    els.soundLabel.textContent = state.soundEnabled ? "Cries On" : "Muted";
+
+    if (!state.soundEnabled && state.activeAudio) {
+      state.activeAudio.pause();
+      state.activeAudio = null;
+    }
+  }
+
+  function initSound() {
+    const saved = safeReadStorage(STORAGE_KEYS.sound, "on");
+    applySoundSetting(saved !== "off");
+  }
+
+  /**
+   * Subtle synthesized chime fallback (e.g. for browsers like iOS Safari
+   * that do not natively decode .ogg Pokémon cries).
+   */
+  function playFallbackChime(isSuccess) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const notes = isSuccess ? [523.25, 659.25, 783.99] : [349.23, 293.66];
+
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.08 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.24);
+      });
+    } catch {
+      // Audio playback blocked or unavailable
+    }
+  }
+
+  function playPokemonCry(pokemonId, isSuccess = true) {
+    if (!state.soundEnabled) return;
+
+    if (state.activeAudio) {
+      state.activeAudio.pause();
+      state.activeAudio = null;
+    }
+
+    try {
+      const audio = new Audio(getPokemonCryUrl(pokemonId));
+      audio.volume = 0.65;
+      state.activeAudio = audio;
+
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          playFallbackChime(isSuccess);
+        });
+      }
+    } catch {
+      playFallbackChime(isSuccess);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Generation Filter & Home Cards
+     ------------------------------------------------------------------------ */
+
+  function getFilteredPool(difficultyKey, genKey = state.selectedGen) {
+    const fullPool = POKEMON_CHALLENGES[difficultyKey] || [];
+    if (genKey === "all") return fullPool;
+    const genNum = Number(genKey);
+    return fullPool.filter((pokemon) => pokemon.gen === genNum);
+  }
+
+  function getGenLabel(genKey) {
+    const match = GENERATIONS.find((g) => g.key === genKey);
+    return match ? match.label : "All Gens";
+  }
+
+  function renderGenerationChips() {
+    els.genFilterChips.innerHTML = "";
+
+    GENERATIONS.forEach((gen) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gen-chip";
+      if (gen.key === state.selectedGen) {
+        btn.classList.add("is-selected");
+      }
+      btn.textContent = gen.label;
+      btn.setAttribute("aria-pressed", String(gen.key === state.selectedGen));
+      btn.addEventListener("click", () => {
+        state.selectedGen = gen.key;
+        renderGenerationChips();
+        updateDifficultyCards();
+      });
+      els.genFilterChips.appendChild(btn);
+    });
+  }
+
+  function updateDifficultyCards() {
     const scores = loadBestScores();
-    Object.keys(els.bestBadges).forEach((mode) => {
-      const badge = els.bestBadges[mode];
-      if (typeof scores[mode] === "number") {
-        const max = DIFFICULTY_CONFIG[mode].maxScore;
-        badge.textContent = `Best: ${scores[mode]}/${max}`;
-        badge.hidden = false;
+    let totalMatching = 0;
+
+    ["easy", "medium", "hard"].forEach((mode) => {
+      const config = DIFFICULTY_CONFIG[mode];
+      const pool = getFilteredPool(mode, state.selectedGen);
+      totalMatching += pool.length;
+
+      const roundSize = Math.min(QUESTIONS_PER_ROUND, pool.length);
+      const maxScore = roundSize * config.pointsPerQuestion;
+
+      els.countBadges[mode].textContent = `${roundSize} Pokémon`;
+      els.maxBadges[mode].textContent = `Max ${maxScore} pts`;
+
+      const bestRecord = scores[`${mode}_${state.selectedGen}`];
+      const bestEl = els.bestBadges[mode];
+      if (bestRecord && typeof bestRecord.score === "number") {
+        bestEl.textContent = `Best: ${bestRecord.score}/${bestRecord.maxScore}`;
+        bestEl.hidden = false;
       } else {
-        badge.hidden = true;
+        bestEl.hidden = true;
+      }
+
+      const startBtn = document.querySelector(`.start-btn[data-difficulty="${mode}"]`);
+      if (startBtn) {
+        startBtn.disabled = roundSize === 0;
       }
     });
+
+    if (state.selectedGen === "all") {
+      els.filterSummary.textContent = `Showing all ${totalMatching} Pokémon (10 random per round)`;
+    } else {
+      els.filterSummary.textContent = `${getGenLabel(state.selectedGen)}: ${totalMatching} Pokémon available across all modes`;
+    }
   }
 
   /* ------------------------------------------------------------------------
      Autocomplete Matching & Validation
      ------------------------------------------------------------------------ */
 
-  /**
-   * Resolves a user's input string to a canonical Pokémon name from the
-   * valid registry (exact name or accepted alias), or returns null if invalid.
-   */
   function resolveValidPokemonName(rawInput) {
     const trimmed = String(rawInput || "").trim();
     if (!trimmed) return null;
@@ -177,10 +386,6 @@
     return null;
   }
 
-  /**
-   * Searches the autocomplete registry for matching Pokémon names.
-   * Prioritizes prefix matches, then substring matches, then alias matches.
-   */
   function findSuggestions(query) {
     const trimmed = String(query || "").trim();
     if (!trimmed) return [];
@@ -274,7 +479,6 @@
 
       li.innerHTML = `<span>${highlightMatch(entry.name, query)}</span>`;
 
-      // Use pointerdown so tap/click selects before input blur fires on mobile & desktop
       li.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         selectSuggestion(entry.name);
@@ -343,34 +547,68 @@
     els.resultsScreen.hidden = screenName !== "results";
 
     if (screenName === "menu") {
-      renderBestScores();
+      updateDifficultyCards();
     }
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   /* ------------------------------------------------------------------------
-     Gameplay Flow
+     Gameplay Flow & Hints
      ------------------------------------------------------------------------ */
+
+  function updateHintButton() {
+    els.hintsLeft.textContent = String(state.hintsRemaining);
+    els.hintBtn.disabled =
+      state.answered || state.hintsRemaining <= 0 || state.hintUsedOnCurrent;
+  }
+
+  function handleUseHint() {
+    if (state.answered || state.hintsRemaining <= 0 || state.hintUsedOnCurrent) {
+      return;
+    }
+
+    const currentPokemon = state.questions[state.currentIndex];
+    const firstLetter = currentPokemon.name.charAt(0).toUpperCase();
+
+    state.hintsRemaining -= 1;
+    state.hintUsedOnCurrent = true;
+
+    els.hintBanner.textContent = `💡 Hint: Starts with "${firstLetter}"`;
+    els.hintBanner.hidden = false;
+    updateHintButton();
+
+    // Pre-fill input with the first letter if empty to jumpstart autocomplete
+    if (!els.pokemonInput.value.trim()) {
+      els.pokemonInput.value = firstLetter;
+      renderSuggestions(firstLetter);
+    }
+    els.pokemonInput.focus();
+  }
 
   function startGame(difficultyKey) {
     const config = DIFFICULTY_CONFIG[difficultyKey];
-    const pool = POKEMON_CHALLENGES[difficultyKey];
-    if (!config || !Array.isArray(pool) || pool.length === 0) return;
+    const filteredPool = getFilteredPool(difficultyKey, state.selectedGen);
+    if (!config || filteredPool.length === 0) return;
+
+    const selectedQuestions = shuffleArray(filteredPool).slice(0, QUESTIONS_PER_ROUND);
 
     state.difficulty = difficultyKey;
-    state.questions = shuffleArray(pool);
+    state.questions = selectedQuestions;
     state.currentIndex = 0;
     state.score = 0;
+    state.maxPossibleScore = selectedQuestions.length * config.pointsPerQuestion;
     state.correctCount = 0;
     state.incorrectCount = 0;
+    state.hintsRemaining = HINTS_PER_GAME;
+    state.hintUsedOnCurrent = false;
     state.answered = false;
     state.history = [];
     state.selectedPokemonName = null;
 
-    // Configure difficulty styling on HUD
     els.hudDifficulty.textContent = config.label;
     els.hudDifficulty.className = `mode-badge mode-badge--${difficultyKey}`;
+    els.hudGenBadge.textContent = getGenLabel(state.selectedGen);
     els.progressFill.className = `progress-fill progress-fill--${difficultyKey}`;
 
     showScreen("game");
@@ -384,28 +622,27 @@
     const totalQuestions = state.questions.length;
 
     state.answered = false;
+    state.hintUsedOnCurrent = false;
     state.selectedPokemonName = null;
 
-    // Update HUD & progress bar
     els.hudQuestion.textContent = `${questionNumber} / ${totalQuestions}`;
     els.hudScore.textContent = String(state.score);
     els.progressTrack.setAttribute("aria-valuenow", String(questionNumber));
     els.progressTrack.setAttribute("aria-valuemax", String(totalQuestions));
     els.progressFill.style.width = `${(questionNumber / totalQuestions) * 100}%`;
 
-    // Reset input & controls
     els.pokemonInput.value = "";
     els.pokemonInput.disabled = false;
     els.submitBtn.disabled = false;
     els.skipBtn.disabled = false;
+    updateHintButton();
     clearInputHint();
     closeSuggestions();
 
-    // Hide feedback & reveal tag
     els.feedbackBox.hidden = true;
-    els.revealTag.hidden = true;
+    els.hintBanner.hidden = true;
+    els.revealControls.hidden = true;
 
-    // Prepare artwork image
     const img = els.pokemonImage;
     img.className = "pokemon-image is-loading";
     if (config.useSilhouette) {
@@ -429,14 +666,13 @@
     };
     img.src = artworkUrl;
 
-    // Preload next Pokémon artwork for snappy transitions
+    // Preload next Pokémon artwork
     const nextPokemon = state.questions[state.currentIndex + 1];
     if (nextPokemon) {
       const preloader = new Image();
       preloader.src = getPokemonArtworkUrl(nextPokemon.id);
     }
 
-    // Focus input for fast desktop play
     setTimeout(() => {
       if (!state.answered) {
         els.pokemonInput.focus();
@@ -444,16 +680,17 @@
     }, 60);
   }
 
-  function revealPokemonArtwork(pokemon) {
+  function revealPokemonArtwork(pokemon, isSuccess) {
     const img = els.pokemonImage;
     img.classList.remove("is-silhouette");
     img.classList.add("is-revealed");
     img.alt = pokemon.name;
 
-    if (Array.isArray(pokemon.types) && pokemon.types.length > 0) {
-      els.revealTag.textContent = `${pokemon.name} • ${pokemon.types.join(" / ")}`;
-      els.revealTag.hidden = false;
-    }
+    const typesText = Array.isArray(pokemon.types) ? pokemon.types.join(" / ") : "";
+    els.revealTag.textContent = `${pokemon.name} • Gen ${pokemon.gen}${typesText ? ` • ${typesText}` : ""}`;
+    els.revealControls.hidden = false;
+
+    playPokemonCry(pokemon.id, isSuccess);
   }
 
   function lockQuestionAndShowFeedback(status, title, detail) {
@@ -461,6 +698,7 @@
     els.pokemonInput.disabled = true;
     els.submitBtn.disabled = true;
     els.skipBtn.disabled = true;
+    updateHintButton();
     closeSuggestions();
     clearInputHint();
 
@@ -489,7 +727,6 @@
       return;
     }
 
-    // Must match a valid Pokémon from the autocomplete registry
     const resolvedGuess = resolveValidPokemonName(rawValue);
     if (!resolvedGuess) {
       showInputHint(
@@ -505,12 +742,13 @@
     const isCorrect =
       normalizeName(resolvedGuess) === normalizeName(currentPokemon.name);
 
-    revealPokemonArtwork(currentPokemon);
+    revealPokemonArtwork(currentPokemon, isCorrect);
 
     if (isCorrect) {
       state.score += config.pointsPerQuestion;
       state.correctCount += 1;
       state.history.push({
+        id: currentPokemon.id,
         name: currentPokemon.name,
         status: "correct",
         points: config.pointsPerQuestion
@@ -523,6 +761,7 @@
     } else {
       state.incorrectCount += 1;
       state.history.push({
+        id: currentPokemon.id,
         name: currentPokemon.name,
         status: "incorrect",
         guess: resolvedGuess,
@@ -542,12 +781,13 @@
     const currentPokemon = state.questions[state.currentIndex];
     state.incorrectCount += 1;
     state.history.push({
+      id: currentPokemon.id,
       name: currentPokemon.name,
       status: "skipped",
       points: 0
     });
 
-    revealPokemonArtwork(currentPokemon);
+    revealPokemonArtwork(currentPokemon, false);
     lockQuestionAndShowFeedback(
       "skipped",
       "Question skipped",
@@ -579,18 +819,18 @@
     const total = state.questions.length;
     const accuracy = Math.round((state.correctCount / total) * 100);
 
-    saveBestScore(state.difficulty, state.score);
+    saveBestScore(state.difficulty, state.selectedGen, state.score, state.maxPossibleScore);
 
     els.resultsModeBadge.textContent = config.label;
     els.resultsModeBadge.className = `mode-badge mode-badge--${state.difficulty}`;
+    els.resultsGenBadge.textContent = getGenLabel(state.selectedGen);
     els.resultsRank.textContent = getPerformanceMessage(accuracy);
     els.resultsScore.textContent = String(state.score);
-    els.resultsMaxScore.textContent = `/ ${config.maxScore}`;
+    els.resultsMaxScore.textContent = `/ ${state.maxPossibleScore}`;
     els.resultsCorrect.textContent = String(state.correctCount);
     els.resultsIncorrect.textContent = String(state.incorrectCount);
     els.resultsAccuracy.textContent = `${accuracy}%`;
 
-    // Render round recap list
     els.resultsRecapList.innerHTML = "";
     state.history.forEach((item, index) => {
       const li = document.createElement("li");
@@ -604,7 +844,10 @@
           : "Missed";
 
       li.innerHTML = `
-        <span>${index + 1}. ${escapeHtml(item.name)}</span>
+        <span class="recap-item__left">
+          <img class="recap-thumb" src="${getPokemonArtworkUrl(item.id)}" alt="" loading="lazy" />
+          <span>${index + 1}. ${escapeHtml(item.name)}</span>
+        </span>
         <span class="recap-status">${statusLabel}</span>
       `;
       els.resultsRecapList.appendChild(li);
@@ -616,6 +859,24 @@
   /* ------------------------------------------------------------------------
      Event Listeners
      ------------------------------------------------------------------------ */
+
+  els.themeToggleBtn.addEventListener("click", () => {
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+  });
+
+  els.soundToggleBtn.addEventListener("click", () => {
+    applySoundSetting(!state.soundEnabled);
+  });
+
+  els.replayCryBtn.addEventListener("click", () => {
+    const currentPokemon = state.questions[state.currentIndex];
+    if (currentPokemon) {
+      const prevSound = state.soundEnabled;
+      state.soundEnabled = true;
+      playPokemonCry(currentPokemon.id, true);
+      state.soundEnabled = prevSound;
+    }
+  });
 
   els.startButtons.forEach((button) => {
     button.addEventListener("click", () => {
@@ -645,17 +906,16 @@
   });
 
   els.answerForm.addEventListener("submit", handleSubmit);
+  els.hintBtn.addEventListener("click", handleUseHint);
   els.skipBtn.addEventListener("click", handleSkip);
   els.nextBtn.addEventListener("click", handleNext);
 
-  // Autocomplete typing
   els.pokemonInput.addEventListener("input", (event) => {
     state.selectedPokemonName = null;
     clearInputHint();
     renderSuggestions(event.target.value);
   });
 
-  // Autocomplete keyboard navigation
   els.pokemonInput.addEventListener("keydown", (event) => {
     const isDropdownOpen = !els.suggestionsList.hidden && state.suggestions.length > 0;
 
@@ -689,7 +949,6 @@
       const activeEntry = state.suggestions[state.activeSuggestionIndex];
       const exactMatch = resolveValidPokemonName(els.pokemonInput.value);
 
-      // If input isn't already the exact active suggestion, select it first
       if (
         activeEntry &&
         (!exactMatch ||
@@ -701,14 +960,18 @@
     }
   });
 
-  // Close dropdown when clicking outside the autocomplete container
   document.addEventListener("pointerdown", (event) => {
     if (!els.autocompleteContainer.contains(event.target)) {
       closeSuggestions();
     }
   });
 
-  // Initialize main menu on page load
-  renderBestScores();
+  /* ------------------------------------------------------------------------
+     Initialize App
+     ------------------------------------------------------------------------ */
+  initTheme();
+  initSound();
+  renderGenerationChips();
+  updateDifficultyCards();
   showScreen("menu");
 })();

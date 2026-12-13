@@ -1,12 +1,17 @@
 /* ==========================================================================
    Pokémon Shadow Challenge — Stylesheet
-   Modern, light-theme Pokémon-inspired responsive UI
+   Light & Dark theme, Visual Home UI, Generation Filter, Hints & Silhouettes
    ========================================================================== */
 
-:root {
+:root,
+[data-theme="light"] {
   --bg-page: #f4f7fc;
   --bg-surface: #ffffff;
   --bg-subtle: #edf2fb;
+  --bg-hero: linear-gradient(135deg, #ffffff 0%, #eef3ff 55%, #fff8d9 100%);
+  --bg-stage: radial-gradient(circle at center, #ffffff 0%, #eaf0fb 100%);
+  --stage-border: #e4ecf8;
+
   --text-primary: #182235;
   --text-secondary: #4e5d78;
   --text-muted: #76849e;
@@ -22,14 +27,17 @@
   --easy-main: #10b981;
   --easy-dark: #059669;
   --easy-soft: #e6f9f1;
+  --easy-stage: radial-gradient(circle at center, #ffffff 0%, #d9f7ea 100%);
 
   --medium-main: #f59e0b;
   --medium-dark: #d97706;
   --medium-soft: #fef5e3;
+  --medium-stage: radial-gradient(circle at center, #ffffff 0%, #fdecc8 100%);
 
   --hard-main: #e11d48;
   --hard-dark: #be123c;
   --hard-soft: #fde8ee;
+  --hard-stage: radial-gradient(circle at center, #ffffff 0%, #fbd6e0 100%);
 
   /* Feedback states */
   --success-bg: #e7f8ef;
@@ -44,6 +52,24 @@
   --skip-border: #fbbf24;
   --skip-text: #92400e;
 
+  --hint-bg: #fff4cc;
+  --hint-border: #facc15;
+  --hint-text: #784c00;
+
+  --score-bg: #fff7d1;
+  --score-border: #ffe066;
+  --score-label: #8a5a00;
+  --score-value: #5c3b00;
+
+  --suggestion-hover-bg: #eef2ff;
+  --results-hero-bg: linear-gradient(135deg, #eef2ff 0%, #fff7d1 100%);
+  --recap-correct-bg: #f0fdf7;
+  --recap-correct-border: #a7f3d0;
+  --recap-incorrect-bg: #fef6f6;
+  --recap-incorrect-border: #fecaca;
+  --recap-skipped-bg: #fffbeb;
+  --recap-skipped-border: #fde68a;
+
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
@@ -51,10 +77,72 @@
 
   --shadow-sm: 0 4px 12px rgba(24, 34, 53, 0.06);
   --shadow-md: 0 12px 32px rgba(24, 34, 53, 0.09);
-  --shadow-lg: 0 20px 48px rgba(24, 34, 53, 0.13);
+  --shadow-lg: 0 20px 48px rgba(24, 34, 53, 0.14);
 
   --font-display: "Fredoka", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-body: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Dark Theme Variables */
+[data-theme="dark"] {
+  --bg-page: #0e1422;
+  --bg-surface: #172033;
+  --bg-subtle: #222e47;
+  --bg-hero: linear-gradient(135deg, #172033 0%, #1d2945 60%, #272b3f 100%);
+  /* Keep a bright spotlight behind silhouettes so black shadows stay razor-sharp */
+  --bg-stage: radial-gradient(circle at center, #f2f6ff 0%, #cdd9f2 60%, #24304b 100%);
+  --stage-border: #2e3d5e;
+
+  --text-primary: #f1f5ff;
+  --text-secondary: #b5c2db;
+  --text-muted: #8494b3;
+  --border-color: #2b3854;
+
+  --poke-blue: #6375ff;
+  --poke-blue-dark: #4f61f0;
+
+  --easy-soft: rgba(16, 185, 129, 0.18);
+  --easy-stage: radial-gradient(circle at center, #e8fbf3 0%, #a9ebd0 65%, #1d3538 100%);
+
+  --medium-soft: rgba(245, 158, 11, 0.18);
+  --medium-stage: radial-gradient(circle at center, #fff7e6 0%, #f9d58f 65%, #372d22 100%);
+
+  --hard-soft: rgba(225, 29, 72, 0.2);
+  --hard-stage: radial-gradient(circle at center, #ffeef3 0%, #f6afc3 65%, #382030 100%);
+
+  --success-bg: rgba(16, 185, 129, 0.16);
+  --success-border: #10b981;
+  --success-text: #86efac;
+
+  --error-bg: rgba(239, 68, 68, 0.16);
+  --error-border: #f87171;
+  --error-text: #fca5a5;
+
+  --skip-bg: rgba(245, 158, 11, 0.16);
+  --skip-border: #fbbf24;
+  --skip-text: #fde68a;
+
+  --hint-bg: rgba(250, 204, 21, 0.18);
+  --hint-border: #facc15;
+  --hint-text: #fef08a;
+
+  --score-bg: rgba(255, 203, 5, 0.16);
+  --score-border: rgba(255, 203, 5, 0.45);
+  --score-label: #fde047;
+  --score-value: #fef9c3;
+
+  --suggestion-hover-bg: #253352;
+  --results-hero-bg: linear-gradient(135deg, #1d2945 0%, #2b2944 100%);
+  --recap-correct-bg: rgba(16, 185, 129, 0.14);
+  --recap-correct-border: rgba(52, 211, 153, 0.4);
+  --recap-incorrect-bg: rgba(239, 68, 68, 0.14);
+  --recap-incorrect-border: rgba(248, 113, 113, 0.4);
+  --recap-skipped-bg: rgba(245, 158, 11, 0.14);
+  --recap-skipped-border: rgba(251, 191, 36, 0.4);
+
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
 }
 
 *,
@@ -78,18 +166,18 @@ body {
   -webkit-font-smoothing: antialiased;
   position: relative;
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Subtle decorative background gradients */
 .bg-decoration {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(circle at 12% 14%, rgba(255, 203, 5, 0.2), transparent 36%),
+    radial-gradient(circle at 12% 14%, rgba(255, 203, 5, 0.18), transparent 36%),
     radial-gradient(circle at 88% 12%, rgba(59, 76, 202, 0.14), transparent 38%),
-    radial-gradient(circle at 82% 88%, rgba(239, 83, 80, 0.13), transparent 40%),
+    radial-gradient(circle at 82% 88%, rgba(239, 83, 80, 0.12), transparent 40%),
     radial-gradient(circle at 14% 86%, rgba(16, 185, 129, 0.11), transparent 36%);
 }
 
@@ -106,7 +194,7 @@ body {
 }
 
 /* ==========================================================================
-   Layout Shell
+   Layout Shell & Header
    ========================================================================== */
 
 .app-shell {
@@ -115,7 +203,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  max-width: 1060px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 18px 20px 28px;
 }
@@ -123,8 +211,10 @@ body {
 .site-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
 }
 
 .brand-button {
@@ -150,9 +240,36 @@ body {
   box-shadow: var(--shadow-md);
 }
 
-.brand-button:focus-visible {
-  outline: 3px solid rgba(59, 76, 202, 0.35);
-  outline-offset: 2px;
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+}
+
+.icon-toggle-btn:hover {
+  border-color: var(--poke-blue);
+  transform: translateY(-1px);
+}
+
+.icon-toggle-btn[aria-pressed="false"] {
+  color: var(--text-secondary);
 }
 
 /* CSS Pokéball Icon */
@@ -214,43 +331,198 @@ body {
 }
 
 /* ==========================================================================
-   Main Menu Screen
+   Main Menu — Visual Hero Banner
    ========================================================================== */
 
-.hero {
-  text-align: center;
-  max-width: 680px;
-  margin: 4px auto 34px;
+.hero-banner {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  align-items: center;
+  gap: 24px;
+  background: var(--bg-hero);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 28px 30px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  position: relative;
 }
 
 .hero-pill {
   display: inline-block;
-  background: #fff5c4;
-  color: #8a5a00;
-  border: 1.5px solid #ffe066;
+  background: var(--score-bg);
+  color: var(--score-label);
+  border: 1.5px solid var(--score-border);
   border-radius: var(--radius-pill);
   padding: 5px 14px;
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 800;
   letter-spacing: 0.02em;
   margin-bottom: 12px;
 }
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4.8vw, 3.1rem);
+  font-size: clamp(1.9rem, 4.2vw, 2.85rem);
   font-weight: 700;
-  line-height: 1.12;
+  line-height: 1.1;
   margin: 0 0 12px;
   color: var(--text-primary);
-  letter-spacing: -0.01em;
 }
 
 .hero-subtitle {
   margin: 0;
   color: var(--text-secondary);
-  font-size: clamp(0.98rem, 2vw, 1.08rem);
+  font-size: 0.98rem;
+  max-width: 520px;
 }
+
+.hero-visual {
+  position: relative;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-spotlight {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 203, 5, 0.32) 0%, rgba(59, 76, 202, 0.12) 55%, transparent 72%);
+  pointer-events: none;
+}
+
+.hero-poke {
+  position: absolute;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: transform 0.3s ease;
+}
+
+.hero-poke--left {
+  width: 118px;
+  left: 6%;
+  bottom: 6px;
+  z-index: 2;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16));
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+.hero-poke--center {
+  width: 158px;
+  z-index: 3;
+  filter: brightness(0) saturate(100%) drop-shadow(0 10px 16px rgba(59, 76, 202, 0.25));
+  animation: floatSlow 4.2s ease-in-out infinite 0.4s;
+}
+
+[data-theme="dark"] .hero-poke--center {
+  filter: brightness(0) saturate(100%) drop-shadow(0 0 14px rgba(255, 255, 255, 0.55));
+}
+
+.hero-poke--right {
+  width: 132px;
+  right: 4%;
+  bottom: 8px;
+  z-index: 2;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.16));
+  animation: floatSlow 3.9s ease-in-out infinite 0.8s;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+/* ==========================================================================
+   Generation Filter Bar
+   ========================================================================== */
+
+.filter-bar {
+  background: var(--bg-surface);
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-bar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.filter-bar__label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.filter-bar__summary {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.gen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gen-chip {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.gen-chip:hover {
+  border-color: var(--poke-blue);
+  color: var(--text-primary);
+}
+
+.gen-chip.is-selected {
+  background: var(--poke-blue);
+  border-color: var(--poke-blue);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(59, 76, 202, 0.28);
+}
+
+.gen-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+/* ==========================================================================
+   Difficulty Cards with Visual Previews
+   ========================================================================== */
 
 .difficulty-grid {
   display: grid;
@@ -262,34 +534,11 @@ body {
   background: var(--bg-surface);
   border: 2px solid var(--border-color);
   border-radius: var(--radius-lg);
-  padding: 24px;
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
   transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-  position: relative;
   overflow: hidden;
-}
-
-.difficulty-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6px;
-}
-
-.difficulty-card--easy::before {
-  background: linear-gradient(90deg, #10b981, #34d399);
-}
-
-.difficulty-card--medium::before {
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
-}
-
-.difficulty-card--hard::before {
-  background: linear-gradient(90deg, #e11d48, #fb7185);
 }
 
 .difficulty-card:hover {
@@ -309,12 +558,59 @@ body {
   border-color: var(--hard-main);
 }
 
+.card-visual {
+  height: 142px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  position: relative;
+  border-bottom: 1.5px solid var(--border-color);
+}
+
+.card-visual--easy {
+  background: var(--easy-stage);
+}
+
+.card-visual--medium {
+  background: var(--medium-stage);
+}
+
+.card-visual--hard {
+  background: var(--hard-stage);
+}
+
+.card-visual__img {
+  max-height: 118px;
+  max-width: 130px;
+  object-fit: contain;
+  transition: transform 0.28s ease;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.card-visual__img--silhouette {
+  filter: brightness(0) saturate(100%);
+  -webkit-filter: brightness(0) saturate(100%);
+}
+
+.difficulty-card:hover .card-visual__img {
+  transform: scale(1.08);
+}
+
+.difficulty-card__body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
 .difficulty-card__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .points-tag {
@@ -325,36 +621,36 @@ body {
 
 .difficulty-card__title {
   font-family: var(--font-display);
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   margin: 0 0 8px;
   color: var(--text-primary);
 }
 
 .difficulty-card__desc {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
   color: var(--text-secondary);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   flex: 1;
 }
 
 .difficulty-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: 7px;
+  margin-bottom: 18px;
 }
 
 .meta-pill {
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 700;
-  padding: 5px 11px;
+  padding: 5px 10px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   color: var(--text-secondary);
 }
 
 .meta-pill--best {
-  background: #eef2ff;
+  background: rgba(59, 76, 202, 0.14);
   color: var(--poke-blue);
 }
 
@@ -364,7 +660,7 @@ body {
   align-items: center;
   padding: 5px 13px;
   border-radius: var(--radius-pill);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -372,17 +668,17 @@ body {
 
 .mode-badge--easy {
   background: var(--easy-soft);
-  color: var(--easy-dark);
+  color: var(--easy-main);
 }
 
 .mode-badge--medium {
   background: var(--medium-soft);
-  color: var(--medium-dark);
+  color: var(--medium-main);
 }
 
 .mode-badge--hard {
   background: var(--hard-soft);
-  color: var(--hard-dark);
+  color: var(--hard-main);
 }
 
 /* ==========================================================================
@@ -393,13 +689,13 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   font-family: var(--font-body);
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 700;
   border: none;
   border-radius: var(--radius-md);
-  padding: 13px 20px;
+  padding: 13px 18px;
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, opacity 0.16s ease;
   text-decoration: none;
@@ -410,12 +706,15 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.52;
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
-.btn:focus-visible {
-  outline: 3px solid rgba(59, 76, 202, 0.35);
+.btn:focus-visible,
+.icon-toggle-btn:focus-visible,
+.gen-chip:focus-visible,
+.brand-button:focus-visible {
+  outline: 3px solid rgba(99, 117, 255, 0.45);
   outline-offset: 2px;
 }
 
@@ -425,7 +724,7 @@ body {
 
 .btn--sm {
   padding: 8px 13px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   border-radius: var(--radius-sm);
 }
 
@@ -465,13 +764,23 @@ body {
   background: var(--poke-blue-dark);
 }
 
+.btn--hint {
+  background: var(--hint-bg);
+  color: var(--hint-text);
+  border: 1.5px solid var(--hint-border);
+  white-space: nowrap;
+}
+.btn--hint:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
 .btn--secondary {
   background: var(--bg-subtle);
   color: var(--text-primary);
   border: 1.5px solid var(--border-color);
 }
 .btn--secondary:hover:not(:disabled) {
-  background: #e1e9f8;
+  filter: brightness(0.95);
 }
 
 .btn--ghost {
@@ -485,12 +794,12 @@ body {
 }
 
 .btn--next {
-  background: var(--text-primary);
+  background: var(--poke-blue);
   color: #ffffff;
   white-space: nowrap;
 }
 .btn--next:hover:not(:disabled) {
-  background: #2b3a55;
+  background: var(--poke-blue-dark);
 }
 
 /* ==========================================================================
@@ -499,7 +808,7 @@ body {
 
 .game-card {
   width: 100%;
-  max-width: 640px;
+  max-width: 650px;
   margin: 0 auto;
   background: var(--bg-surface);
   border: 2px solid var(--border-color);
@@ -512,20 +821,21 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 14px;
+  flex-wrap: wrap;
 }
 
 .hud-left,
 .hud-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .hud-stat {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 1.04rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -534,27 +844,26 @@ body {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  background: #fff7d1;
-  border: 1.5px solid #ffe066;
+  background: var(--score-bg);
+  border: 1.5px solid var(--score-border);
   padding: 5px 13px;
   border-radius: var(--radius-pill);
 }
 
 .score-pill__label {
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 800;
   text-transform: uppercase;
-  color: #8a5a00;
+  color: var(--score-label);
 }
 
 .score-pill__value {
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 700;
-  color: #5c3b00;
+  color: var(--score-value);
 }
 
-/* Progress Bar */
 .progress-track {
   width: 100%;
   height: 10px;
@@ -587,24 +896,24 @@ body {
 /* Pokémon Artwork Stage */
 .pokemon-stage {
   position: relative;
-  height: 270px;
+  height: 275px;
   border-radius: var(--radius-md);
-  background: radial-gradient(circle at center, #ffffff 0%, #eef3fc 100%);
-  border: 2px solid #e4ecf8;
+  background: var(--bg-stage);
+  border: 2px solid var(--stage-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
   overflow: hidden;
   padding: 18px;
 }
 
 .stage-ring {
   position: absolute;
-  width: 210px;
-  height: 210px;
+  width: 215px;
+  height: 215px;
   border-radius: 50%;
-  border: 14px solid rgba(59, 76, 202, 0.05);
+  border: 14px solid rgba(59, 76, 202, 0.06);
   pointer-events: none;
 }
 
@@ -625,13 +934,11 @@ body {
   opacity: 0;
 }
 
-/* Pure black silhouette for Medium & Hard modes */
 .pokemon-image.is-silhouette {
   filter: brightness(0) saturate(100%);
   -webkit-filter: brightness(0) saturate(100%);
 }
 
-/* Smooth reveal animation */
 .pokemon-image.is-revealed {
   filter: brightness(1) saturate(100%);
   -webkit-filter: brightness(1) saturate(100%);
@@ -667,7 +974,7 @@ body {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 4px solid #dce4f2;
+  border: 4px solid rgba(59, 76, 202, 0.2);
   border-top-color: var(--poke-blue);
   animation: spin 0.75s linear infinite;
 }
@@ -678,17 +985,63 @@ body {
   }
 }
 
-.reveal-tag {
+.hint-banner {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 4;
+  background: rgba(24, 34, 53, 0.9);
+  color: #fde047;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  animation: fadeSlideUp 0.22s ease;
+}
+
+.reveal-controls {
   position: absolute;
   bottom: 12px;
   right: 12px;
+  left: 12px;
   z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.reveal-controls[hidden] {
+  display: none;
+}
+
+.reveal-tag {
   background: rgba(24, 34, 53, 0.88);
   color: #ffffff;
   font-size: 0.78rem;
   font-weight: 700;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+}
+
+.cry-replay-btn {
+  background: rgba(59, 76, 202, 0.92);
+  color: #ffffff;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 800;
   padding: 5px 11px;
   border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.cry-replay-btn:hover {
+  background: #2a379c;
+  transform: scale(1.04);
 }
 
 /* ==========================================================================
@@ -710,7 +1063,7 @@ body {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text-primary);
-  background: #ffffff;
+  background: var(--bg-surface);
   border: 2px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 14px 16px;
@@ -725,7 +1078,7 @@ body {
 .answer-input:focus {
   outline: none;
   border-color: var(--poke-blue);
-  box-shadow: 0 0 0 4px rgba(59, 76, 202, 0.14);
+  box-shadow: 0 0 0 4px rgba(99, 117, 255, 0.18);
 }
 
 .answer-input:disabled {
@@ -770,7 +1123,7 @@ body {
 
 .suggestion-item:hover,
 .suggestion-item.is-active {
-  background: #eef2ff;
+  background: var(--suggestion-hover-bg);
   color: var(--poke-blue);
 }
 
@@ -795,7 +1148,7 @@ body {
 
 .action-row {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 10px;
 }
 
@@ -853,7 +1206,7 @@ body {
   font-size: 1.05rem;
   font-weight: 800;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .feedback-title {
@@ -875,7 +1228,7 @@ body {
 
 .results-card {
   width: 100%;
-  max-width: 640px;
+  max-width: 650px;
   margin: 0 auto;
   background: var(--bg-surface);
   border: 2px solid var(--border-color);
@@ -887,6 +1240,12 @@ body {
 
 .results-header {
   margin-bottom: 18px;
+}
+
+.results-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .results-title {
@@ -902,8 +1261,8 @@ body {
 }
 
 .results-score-hero {
-  background: linear-gradient(135deg, #eef2ff 0%, #fff7d1 100%);
-  border: 2px solid #dce4f2;
+  background: var(--results-hero-bg);
+  border: 2px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 18px;
   margin-bottom: 18px;
@@ -962,18 +1321,17 @@ body {
 }
 
 .stat-tile--correct .stat-tile__value {
-  color: var(--easy-dark);
+  color: var(--easy-main);
 }
 
 .stat-tile--incorrect .stat-tile__value {
-  color: var(--hard-dark);
+  color: var(--hard-main);
 }
 
 .stat-tile--accuracy .stat-tile__value {
   color: var(--poke-blue);
 }
 
-/* Round Recap */
 .recap-section {
   text-align: left;
   margin-bottom: 22px;
@@ -1001,29 +1359,43 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   font-size: 0.88rem;
   font-weight: 700;
   border: 1.5px solid var(--border-color);
-  background: #ffffff;
+  background: var(--bg-surface);
+}
+
+.recap-item__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.recap-thumb {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .recap-item--correct {
-  border-color: #a7f3d0;
-  background: #f0fdf7;
+  border-color: var(--recap-correct-border);
+  background: var(--recap-correct-bg);
   color: var(--success-text);
 }
 
 .recap-item--incorrect {
-  border-color: #fecaca;
-  background: #fef6f6;
+  border-color: var(--recap-incorrect-border);
+  background: var(--recap-incorrect-bg);
   color: var(--error-text);
 }
 
 .recap-item--skipped {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: var(--recap-skipped-border);
+  background: var(--recap-skipped-bg);
   color: var(--skip-text);
 }
 
@@ -1058,7 +1430,24 @@ body {
    Responsive Adjustments
    ========================================================================== */
 
-@media (max-width: 860px) {
+@media (max-width: 880px) {
+  .hero-banner {
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 24px 20px;
+  }
+
+  .hero-subtitle {
+    margin: 0 auto;
+  }
+
+  .hero-visual {
+    height: 165px;
+    max-width: 360px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
   .difficulty-grid {
     grid-template-columns: 1fr;
     max-width: 500px;
@@ -1072,13 +1461,21 @@ body {
     padding: 14px 14px 24px;
   }
 
+  .site-header {
+    justify-content: center;
+  }
+
+  .icon-toggle-label {
+    display: none;
+  }
+
   .game-card,
   .results-card {
     padding: 18px 16px;
   }
 
   .pokemon-stage {
-    height: 225px;
+    height: 230px;
   }
 
   .pokemon-image {
@@ -1087,7 +1484,11 @@ body {
   }
 
   .action-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #submit-btn {
+    grid-column: 1 / -1;
   }
 
   .feedback-box {
