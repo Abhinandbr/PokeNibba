@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v1.3.0
+   Pokémon Shadow Challenge — v1.3.1
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -24,6 +24,7 @@
   ];
 
   const els = {
+    appShell: document.querySelector(".app-shell"),
     brandHomeBtn: document.getElementById("brand-home-btn"),
     headerPcValue: document.getElementById("header-pc-value"),
     eggShopBtn: document.getElementById("egg-shop-btn"),
@@ -114,6 +115,7 @@
     settingsThemeLight: document.getElementById("settings-theme-light"),
     settingsThemeDark: document.getElementById("settings-theme-dark"),
     resetScoresBtn: document.getElementById("reset-scores-btn"),
+    resetProfilePointsBtn: document.getElementById("reset-profile-points-btn"),
     settingsStatus: document.getElementById("settings-status"),
 
     // Profile Modal
@@ -252,7 +254,7 @@
   }
 
   /* ========================================================================
-     Theme & Settings
+     Theme, Scroll Lock & Settings
      ======================================================================== */
 
   function applyTheme(theme) {
@@ -276,21 +278,70 @@
     applyTheme(safeReadStorage(STORAGE_KEYS.theme, "light"));
   }
 
+  function syncBodyScrollLock() {
+    const anyOpen =
+      !els.settingsModal.hidden ||
+      !els.profileModal.hidden ||
+      !els.eggShopModal.hidden ||
+      !els.eggCrackModal.hidden;
+
+    document.documentElement.classList.toggle("modal-open", anyOpen);
+    document.body.classList.toggle("modal-open", anyOpen);
+
+    if (els.appShell && "inert" in els.appShell) {
+      els.appShell.inert = anyOpen;
+    }
+  }
+
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.3.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.3.1";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
+    if (els.resetProfilePointsBtn) {
+      els.resetProfilePointsBtn.disabled = !getActiveAccount();
+    }
     els.settingsModal.hidden = false;
+    syncBodyScrollLock();
   }
 
   function closeSettingsModal() {
     els.settingsModal.hidden = true;
+    syncBodyScrollLock();
   }
 
   function handleResetBestScores() {
     safeRemoveStorage(STORAGE_KEYS.bestScores);
+    safeRemoveStorage("pokemon_shadow_challenge_best_scores_v1");
+
+    Object.values(els.bestBadges).forEach((badgeEl) => {
+      if (badgeEl) {
+        badgeEl.textContent = "";
+        badgeEl.hidden = true;
+      }
+    });
+
     updateDifficultyCards();
-    els.settingsStatus.textContent = "Saved best scores cleared.";
+    els.settingsStatus.textContent = "All saved best scores have been cleared.";
+    els.settingsStatus.hidden = false;
+  }
+
+  function handleResetProfilePoints() {
+    if (!state.currentUser) {
+      els.settingsStatus.textContent = "Sign in to a profile first to reset profile points.";
+      els.settingsStatus.hidden = false;
+      return;
+    }
+
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account) return;
+
+    account.totalPoints = 0;
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+
+    els.settingsStatus.textContent = `Accumulated tier points reset to 0 for ${account.userId}.`;
     els.settingsStatus.hidden = false;
   }
 
@@ -495,10 +546,12 @@
       els.profileAccountView.hidden = true;
     }
     els.profileModal.hidden = false;
+    syncBodyScrollLock();
   }
 
   function closeProfileModal() {
     els.profileModal.hidden = true;
+    syncBodyScrollLock();
   }
 
   function handleAuthSubmit(event) {
@@ -649,10 +702,12 @@
   function openEggShopModal() {
     renderEggShop();
     els.eggShopModal.hidden = false;
+    syncBodyScrollLock();
   }
 
   function closeEggShopModal() {
     els.eggShopModal.hidden = true;
+    syncBodyScrollLock();
   }
 
   function handleBuyEgg(rarityKey) {
@@ -691,6 +746,7 @@
     els.hatchCollectBtn.hidden = true;
 
     els.eggCrackModal.hidden = false;
+    syncBodyScrollLock();
   }
 
   function handleCrackEgg() {
@@ -754,6 +810,7 @@
   function closeEggCrackModal() {
     if (state.pendingEggRarity) return;
     els.eggCrackModal.hidden = true;
+    syncBodyScrollLock();
   }
 
   /* ========================================================================
@@ -1396,6 +1453,9 @@
   els.settingsThemeLight.addEventListener("click", () => applyTheme("light"));
   els.settingsThemeDark.addEventListener("click", () => applyTheme("dark"));
   els.resetScoresBtn.addEventListener("click", handleResetBestScores);
+  if (els.resetProfilePointsBtn) {
+    els.resetProfilePointsBtn.addEventListener("click", handleResetProfilePoints);
+  }
   els.settingsModal.addEventListener("click", (event) => {
     if (event.target === els.settingsModal) closeSettingsModal();
   });

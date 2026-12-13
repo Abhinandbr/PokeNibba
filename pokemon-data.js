@@ -70,7 +70,7 @@ const DIFFICULTY_CONFIG = {
   }
 }; */
 
-const APP_VERSION = "v1.3.0";
+const APP_VERSION = "v1.3.1";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Eggs & Autocomplete Registry
