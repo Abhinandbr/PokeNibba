@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — Game Logic, English Voice / Cries, Settings & Hints
+   Pokémon Shadow Challenge — Game Logic, Audio Cries, Hints & Filters
    ========================================================================== */
 
 (function () {
@@ -8,15 +8,11 @@
   const STORAGE_KEYS = {
     bestScores: "pokemon_shadow_challenge_best_scores_v2",
     theme: "pokemon_shadow_challenge_theme_v1",
-    sound: "pokemon_shadow_challenge_sound_v1",
-    soundMode: "pokemon_shadow_challenge_sound_mode_v1"
+    sound: "pokemon_shadow_challenge_sound_v1"
   };
 
   const MAX_SUGGESTIONS = 8;
 
-  /* ------------------------------------------------------------------------
-     DOM References
-     ------------------------------------------------------------------------ */
   const els = {
     brandHomeBtn: document.getElementById("brand-home-btn"),
     soundToggleBtn: document.getElementById("sound-toggle-btn"),
@@ -25,17 +21,6 @@
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     themeIcon: document.getElementById("theme-icon"),
     themeLabel: document.getElementById("theme-label"),
-    settingsBtn: document.getElementById("settings-btn"),
-
-    settingsModal: document.getElementById("settings-modal"),
-    appVersionBadge: document.getElementById("app-version-badge"),
-    closeSettingsBtn: document.getElementById("close-settings-btn"),
-    doneSettingsBtn: document.getElementById("done-settings-btn"),
-    modalSoundBtn: document.getElementById("modal-sound-btn"),
-    modalThemeBtn: document.getElementById("modal-theme-btn"),
-    resetScoresBtn: document.getElementById("reset-scores-btn"),
-    settingsStatus: document.getElementById("settings-status"),
-    soundModeButtons: document.querySelectorAll("[data-sound-mode]"),
 
     menuScreen: document.getElementById("menu-screen"),
     gameScreen: document.getElementById("game-screen"),
@@ -74,7 +59,7 @@
     hintBanner: document.getElementById("hint-banner"),
     revealControls: document.getElementById("reveal-controls"),
     revealTag: document.getElementById("reveal-tag"),
-    replaySoundBtn: document.getElementById("replay-sound-btn"),
+    replayCryBtn: document.getElementById("replay-cry-btn"),
 
     answerForm: document.getElementById("answer-form"),
     autocompleteContainer: document.getElementById("autocomplete-container"),
@@ -105,13 +90,9 @@
     backMenuBtn: document.getElementById("back-menu-btn")
   };
 
-  /* ------------------------------------------------------------------------
-     Game & App State
-     ------------------------------------------------------------------------ */
   const state = {
     selectedGen: "all",
     soundEnabled: true,
-    soundMode: "voice", // "voice" (English reveal) | "cry" (PokeAPI game cry)
     theme: "light",
 
     difficulty: null,
@@ -130,13 +111,8 @@
     activeSuggestionIndex: -1,
     selectedPokemonName: null,
 
-    activeAudio: null,
-    resetConfirmPending: false
+    activeAudio: null
   };
-
-  /* ------------------------------------------------------------------------
-     Helpers: Normalization, Shuffling & Storage
-     ------------------------------------------------------------------------ */
 
   function normalizeName(value) {
     return String(value || "")
@@ -191,10 +167,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------------
-     Theme (Light / Dark Mode)
-     ------------------------------------------------------------------------ */
-
   function applyTheme(theme) {
     state.theme = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", state.theme);
@@ -205,29 +177,10 @@
     els.themeToggleBtn.title = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
     els.themeIcon.textContent = isDark ? "☀️" : "🌙";
     els.themeLabel.textContent = isDark ? "Light" : "Dark";
-    els.modalThemeBtn.textContent = isDark ? "Dark Mode" : "Light Mode";
   }
 
   function initTheme() {
     applyTheme(safeReadStorage(STORAGE_KEYS.theme, "light"));
-  }
-
-  /* ------------------------------------------------------------------------
-     Audio: English Voice Announcer / Custom Dub / Game Cry
-     ------------------------------------------------------------------------ */
-
-  function stopActiveAudio() {
-    if (state.activeAudio) {
-      state.activeAudio.pause();
-      state.activeAudio = null;
-    }
-    if ("speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore
-      }
-    }
   }
 
   function applySoundSetting(enabled) {
@@ -235,30 +188,18 @@
     safeWriteStorage(STORAGE_KEYS.sound, state.soundEnabled ? "on" : "off");
 
     els.soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
-    els.soundToggleBtn.title = state.soundEnabled ? "Mute audio" : "Unmute audio";
+    els.soundToggleBtn.title = state.soundEnabled ? "Mute Pokémon cries" : "Unmute Pokémon cries";
     els.soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
-    els.soundLabel.textContent = state.soundEnabled ? "Sound On" : "Muted";
-    els.modalSoundBtn.textContent = state.soundEnabled ? "On" : "Muted";
+    els.soundLabel.textContent = state.soundEnabled ? "Cries On" : "Muted";
 
-    if (!state.soundEnabled) {
-      stopActiveAudio();
+    if (!state.soundEnabled && state.activeAudio) {
+      state.activeAudio.pause();
+      state.activeAudio = null;
     }
-  }
-
-  function applySoundMode(mode) {
-    state.soundMode = mode === "cry" ? "cry" : "voice";
-    safeWriteStorage(STORAGE_KEYS.soundMode, state.soundMode);
-
-    els.soundModeButtons.forEach((btn) => {
-      const isSelected = btn.getAttribute("data-sound-mode") === state.soundMode;
-      btn.classList.toggle("is-active", isSelected);
-      btn.setAttribute("aria-pressed", String(isSelected));
-    });
   }
 
   function initSound() {
     applySoundSetting(safeReadStorage(STORAGE_KEYS.sound, "on") !== "off");
-    applySoundMode(safeReadStorage(STORAGE_KEYS.soundMode, "voice"));
   }
 
   function playFallbackChime(isSuccess) {
@@ -288,110 +229,29 @@
     }
   }
 
-  function speakEnglishPokemonName(pokemonName, isSuccess) {
-    if (!("speechSynthesis" in window)) {
-      playFallbackChime(isSuccess);
-      return;
+  function playPokemonCry(pokemonId, isSuccess = true) {
+    if (!state.soundEnabled) return;
+
+    if (state.activeAudio) {
+      state.activeAudio.pause();
+      state.activeAudio = null;
     }
 
     try {
-      window.speechSynthesis.cancel();
-      const spokenName = pokemonName.replace("♀", " female").replace("♂", " male");
-      const utterance = new SpeechSynthesisUtterance(
-        isSuccess ? `It's ${spokenName}!` : spokenName
-      );
-      utterance.lang = "en-US";
-      utterance.rate = 1.02;
-      utterance.pitch = 1.08;
-
-      const voices = window.speechSynthesis.getVoices();
-      const englishVoice =
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en-us")) ||
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("en"));
-      if (englishVoice) {
-        utterance.voice = englishVoice;
-      }
-
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      playFallbackChime(isSuccess);
-    }
-  }
-
-  function playPokemonRevealSound(pokemon, isSuccess = true, forcePlay = false) {
-    if (!state.soundEnabled && !forcePlay) return;
-    stopActiveAudio();
-
-    const customDub = getCustomDubUrl(pokemon.id);
-    if (customDub) {
-      const audio = new Audio(customDub);
-      audio.volume = 0.75;
+      const audio = new Audio(getPokemonCryUrl(pokemonId));
+      audio.volume = 0.65;
       state.activeAudio = audio;
-      audio.play().catch(() => speakEnglishPokemonName(pokemon.name, isSuccess));
-      return;
-    }
 
-    if (state.soundMode === "cry") {
-      try {
-        const audio = new Audio(getPokemonCryUrl(pokemon.id));
-        audio.volume = 0.65;
-        state.activeAudio = audio;
-        const p = audio.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => speakEnglishPokemonName(pokemon.name, isSuccess));
-        }
-      } catch {
-        speakEnglishPokemonName(pokemon.name, isSuccess);
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          playFallbackChime(isSuccess);
+        });
       }
-    } else {
-      speakEnglishPokemonName(pokemon.name, isSuccess);
-    }
-  }
-
-  /* ------------------------------------------------------------------------
-     Settings Modal
-     ------------------------------------------------------------------------ */
-
-  function openSettingsModal() {
-    state.resetConfirmPending = false;
-    els.resetScoresBtn.textContent = "Reset Scores";
-    els.settingsStatus.hidden = true;
-    els.settingsModal.hidden = false;
-    els.settingsBtn.setAttribute("aria-expanded", "true");
-    els.closeSettingsBtn.focus();
-  }
-
-  function closeSettingsModal() {
-    els.settingsModal.hidden = true;
-    els.settingsBtn.setAttribute("aria-expanded", "false");
-    state.resetConfirmPending = false;
-    els.resetScoresBtn.textContent = "Reset Scores";
-  }
-
-  function handleResetScores() {
-    if (!state.resetConfirmPending) {
-      state.resetConfirmPending = true;
-      els.resetScoresBtn.textContent = "Confirm Reset?";
-      els.settingsStatus.textContent = "Click again to erase all saved high scores.";
-      els.settingsStatus.hidden = false;
-      return;
-    }
-
-    try {
-      window.localStorage.removeItem(STORAGE_KEYS.bestScores);
     } catch {
-      // Ignore
+      playFallbackChime(isSuccess);
     }
-    state.resetConfirmPending = false;
-    els.resetScoresBtn.textContent = "Reset Scores";
-    els.settingsStatus.textContent = "Saved high scores cleared!";
-    els.settingsStatus.hidden = false;
-    updateDifficultyCards();
   }
-
-  /* ------------------------------------------------------------------------
-     Generation Filter & Home Cards
-     ------------------------------------------------------------------------ */
 
   function getFilteredPool(difficultyKey, genKey = state.selectedGen) {
     const fullPool = POKEMON_CHALLENGES[difficultyKey] || [];
@@ -462,10 +322,6 @@
       els.filterSummary.textContent = `${getGenLabel(state.selectedGen)}: ${totalMatching} Pokémon available across all modes`;
     }
   }
-
-  /* ------------------------------------------------------------------------
-     Autocomplete Matching & Validation
-     ------------------------------------------------------------------------ */
 
   function resolveValidPokemonName(rawInput) {
     const trimmed = String(rawInput || "").trim();
@@ -647,10 +503,6 @@
     els.inputHint.hidden = true;
   }
 
-  /* ------------------------------------------------------------------------
-     Screen Transitions
-     ------------------------------------------------------------------------ */
-
   function showScreen(screenName) {
     els.menuScreen.hidden = screenName !== "menu";
     els.gameScreen.hidden = screenName !== "game";
@@ -662,10 +514,6 @@
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
-  /* ------------------------------------------------------------------------
-     Gameplay Flow & Hints
-     ------------------------------------------------------------------------ */
 
   function updateHintButton() {
     els.hintsLeft.textContent = String(state.hintsRemaining);
@@ -798,7 +646,7 @@
     els.revealTag.textContent = `${pokemon.name} • Gen ${pokemon.gen}${typesText ? ` • ${typesText}` : ""}`;
     els.revealControls.hidden = false;
 
-    playPokemonRevealSound(pokemon, isSuccess);
+    playPokemonCry(pokemon.id, isSuccess);
   }
 
   function lockQuestionAndShowFeedback(status, title, detail) {
@@ -964,15 +812,7 @@
     showScreen("results");
   }
 
-  /* ------------------------------------------------------------------------
-     Event Listeners
-     ------------------------------------------------------------------------ */
-
   els.themeToggleBtn.addEventListener("click", () => {
-    applyTheme(state.theme === "dark" ? "light" : "dark");
-  });
-
-  els.modalThemeBtn.addEventListener("click", () => {
     applyTheme(state.theme === "dark" ? "light" : "dark");
   });
 
@@ -980,31 +820,13 @@
     applySoundSetting(!state.soundEnabled);
   });
 
-  els.modalSoundBtn.addEventListener("click", () => {
-    applySoundSetting(!state.soundEnabled);
-  });
-
-  els.soundModeButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      applySoundMode(btn.getAttribute("data-sound-mode"));
-    });
-  });
-
-  els.settingsBtn.addEventListener("click", openSettingsModal);
-  els.closeSettingsBtn.addEventListener("click", closeSettingsModal);
-  els.doneSettingsBtn.addEventListener("click", closeSettingsModal);
-  els.resetScoresBtn.addEventListener("click", handleResetScores);
-
-  els.settingsModal.addEventListener("click", (event) => {
-    if (event.target === els.settingsModal) {
-      closeSettingsModal();
-    }
-  });
-
-  els.replaySoundBtn.addEventListener("click", () => {
+  els.replayCryBtn.addEventListener("click", () => {
     const currentPokemon = state.questions[state.currentIndex];
     if (currentPokemon) {
-      playPokemonRevealSound(currentPokemon, true, true);
+      const prevSound = state.soundEnabled;
+      state.soundEnabled = true;
+      playPokemonCry(currentPokemon.id, true);
+      state.soundEnabled = prevSound;
     }
   });
 
@@ -1090,22 +912,12 @@
     }
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !els.settingsModal.hidden) {
-      closeSettingsModal();
-    }
-  });
-
   document.addEventListener("pointerdown", (event) => {
     if (!els.autocompleteContainer.contains(event.target)) {
       closeSuggestions();
     }
   });
 
-  /* ------------------------------------------------------------------------
-     Initialize App
-     ------------------------------------------------------------------------ */
-  els.appVersionBadge.textContent = APP_VERSION;
   initTheme();
   initSound();
   renderGenerationChips();
