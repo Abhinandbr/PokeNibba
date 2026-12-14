@@ -96,7 +96,7 @@
           id="profile-btn"
           class="icon-toggle-btn"
           aria-label="Open Profile"
-          title="Profile & Tier Badges"
+          title="Profile, Level & Ranked Badges"
         >
           <span aria-hidden="true">👤</span>
           <span id="profile-btn-label" class="icon-toggle-label">Profile</span>
@@ -138,8 +138,8 @@
             </h1>
             <p class="hero-subtitle">
               Identify Pokémon from official artwork, black silhouettes, and Elite 4
-              body-part close-ups. Earn points for tier badges and Poké Coins (PC)
-              to hatch Pokémon eggs for your collection.
+              body-part close-ups. Earn XP to level up, unlock Ranked Badges, and collect
+              Poké Coins (PC) to hatch Pokémon eggs for your collection.
             </p>
           </div>
 
@@ -177,298 +177,375 @@
           <div id="gen-filter-chips" class="gen-chips" role="group" aria-label="Generation selection"></div>
         </div>
 
-        <!-- Unranked Modes Pack -->
-        <section class="mode-pack mode-pack--unranked" aria-labelledby="pack-unranked-title">
-          <div class="mode-pack__header">
-            <h2 id="pack-unranked-title" class="mode-pack__title">Unranked Modes</h2>
-            <span class="mode-pack__pill mode-pack__pill--open">Playable</span>
-          </div>
-          <div class="difficulty-grid" role="list">
-          <!-- Easy Card -->
-          <article class="difficulty-card difficulty-card--easy" role="listitem">
-            <div class="card-visual card-visual--easy" aria-hidden="true">
-              <img
-                class="card-visual__img"
-                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
-                alt=""
-                loading="lazy"
-              />
-            </div>
-            <div class="difficulty-card__body">
-              <div class="difficulty-card__top">
-                <span class="mode-badge mode-badge--easy">Easy</span>
-                <span class="points-tag">+5 / -5 wrong</span>
-              </div>
-              <h2 class="difficulty-card__title">Full Colour Mode</h2>
-              <p class="difficulty-card__desc">
-                Identify iconic Pokémon from full-colour artwork. Score 8/10 to earn 10 PC.
-              </p>
-              <div class="difficulty-card__meta">
-                <span class="meta-pill" id="count-easy">10 Pokémon</span>
-                <span class="meta-pill" id="max-easy">Max 50 pts</span>
-                <span class="meta-pill meta-pill--pc">🪙 +10 PC (8/10)</span>
-                <span class="meta-pill meta-pill--best" id="best-easy" hidden></span>
-              </div>
-              <button
-                type="button"
-                class="btn btn--easy btn--block start-btn"
-                data-difficulty="easy"
-              >
-                Start Easy
-              </button>
-            </div>
-          </article>
-
-          <!-- Medium Card -->
-          <article class="difficulty-card difficulty-card--medium" role="listitem">
-            <div class="card-visual card-visual--medium" aria-hidden="true">
-              <img
-                class="card-visual__img card-visual__img--silhouette"
-                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
-                alt=""
-                loading="lazy"
-              />
-            </div>
-            <div class="difficulty-card__body">
-              <div class="difficulty-card__top">
-                <span class="mode-badge mode-badge--medium">Medium</span>
-                <span class="points-tag">+10 / -5 wrong</span>
-              </div>
-              <h2 class="difficulty-card__title">Classic Silhouettes</h2>
-              <p class="difficulty-card__desc">
-                Recognize Pokémon from pure black outlines. Score 12/15 to earn 15 PC.
-              </p>
-              <div class="difficulty-card__meta">
-                <span class="meta-pill" id="count-medium">15 Pokémon</span>
-                <span class="meta-pill" id="max-medium">Max 150 pts</span>
-                <span class="meta-pill meta-pill--pc">🪙 +15 PC (12/15)</span>
-                <span class="meta-pill meta-pill--best" id="best-medium" hidden></span>
-              </div>
-              <button
-                type="button"
-                class="btn btn--medium btn--block start-btn"
-                data-difficulty="medium"
-              >
-                Start Medium
-              </button>
-            </div>
-          </article>
-
-          <!-- Hard Card -->
-          <article class="difficulty-card difficulty-card--hard" role="listitem">
-            <div class="card-visual card-visual--hard" aria-hidden="true">
-              <img
-                class="card-visual__img card-visual__img--silhouette"
-                src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/561.png"
-                alt=""
-                loading="lazy"
-              />
-            </div>
-            <div class="difficulty-card__body">
-              <div class="difficulty-card__top">
-                <span class="mode-badge mode-badge--hard">Hard</span>
-                <span class="points-tag">+15 / -10 wrong</span>
-              </div>
-              <h2 class="difficulty-card__title">Master Shadows</h2>
-              <p class="difficulty-card__desc">
-                Face intricate silhouettes of rarer Pokémon. Score 17/20 to earn 20 PC.
-              </p>
-              <div class="difficulty-card__meta">
-                <span class="meta-pill" id="count-hard">20 Pokémon</span>
-                <span class="meta-pill" id="max-hard">Max 300 pts</span>
-                <span class="meta-pill meta-pill--pc">🪙 +20 PC (17/20)</span>
-                <span class="meta-pill meta-pill--best" id="best-hard" hidden></span>
-              </div>
-              <button
-                type="button"
-                class="btn btn--hard btn--block start-btn"
-                data-difficulty="hard"
-              >
-                Start Hard
-              </button>
-            </div>
-          </article>
-
-          <!-- Elite 4 Card -->
-          <article class="difficulty-card difficulty-card--elite4" role="listitem">
-            <div class="card-visual card-visual--elite4" aria-hidden="true">
-              <div class="card-visual__crop-frame">
+        <!-- Openable Mode Packets -->
+        <div class="mode-packets-stack">
+          <!-- Packet 1: Unranked Modes -->
+          <section class="mode-packet mode-packet--unranked" data-packet="unranked" aria-labelledby="pack-unranked-title">
+            <button
+              type="button"
+              class="mode-packet__trigger"
+              aria-expanded="false"
+              aria-controls="packet-content-unranked"
+            >
+              <div class="mode-packet__art mode-packet__art--unranked" aria-hidden="true">
                 <img
-                  class="card-visual__img card-visual__img--crop"
-                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png"
-                  alt=""
-                  loading="lazy"
-                />
-              </div>
-            </div>
-            <div class="difficulty-card__body">
-              <div class="difficulty-card__top">
-                <span class="mode-badge mode-badge--elite4">Elite 4</span>
-                <span class="points-tag">+20 / -10 wrong</span>
-              </div>
-              <h2 class="difficulty-card__title">Body Part Close-Up</h2>
-              <p class="difficulty-card__desc">
-                Guess 30 Pokémon from just 1/4th of their body. Score 25/30 to earn 30 PC.
-              </p>
-              <div class="difficulty-card__meta">
-                <span class="meta-pill" id="count-elite4">30 Pokémon</span>
-                <span class="meta-pill" id="max-elite4">Max 600 pts</span>
-                <span class="meta-pill meta-pill--pc">🪙 +30 PC (25/30)</span>
-                <span class="meta-pill meta-pill--best" id="best-elite4" hidden></span>
-              </div>
-              <button
-                type="button"
-                class="btn btn--elite4 btn--block start-btn"
-                data-difficulty="elite4"
-              >
-                Start Elite 4
-              </button>
-            </div>
-          </article>
-          </div>
-        </section>
-
-        <!-- Ranked Modes Pack (Locked — Coming Soon) -->
-        <section class="mode-pack mode-pack--ranked" aria-labelledby="pack-ranked-title">
-          <div class="mode-pack__header">
-            <h2 id="pack-ranked-title" class="mode-pack__title">Ranked Modes</h2>
-            <span class="mode-pack__pill mode-pack__pill--locked">🔒 Coming Soon</span>
-          </div>
-          <div class="difficulty-grid" role="list">
-            <!-- Ranked Easy Card (Locked) -->
-            <article class="difficulty-card difficulty-card--easy difficulty-card--locked" role="listitem" aria-disabled="true">
-              <div class="card-visual card-visual--easy" aria-hidden="true">
-                <img
-                  class="card-visual__img"
                   src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
                   alt=""
-                  loading="lazy"
+                  loading="eager"
                 />
-                <span class="card-lock-overlay">🔒</span>
               </div>
-              <div class="difficulty-card__body">
-                <div class="difficulty-card__top">
-                  <span class="mode-badge mode-badge--easy">Easy</span>
-                  <span class="points-tag">Ranked</span>
+              <div class="mode-packet__info">
+                <div class="mode-packet__title-row">
+                  <h2 id="pack-unranked-title" class="mode-packet__title">Unranked Modes</h2>
+                  <span class="mode-pack__pill mode-pack__pill--open">4 Modes</span>
                 </div>
-                <h3 class="difficulty-card__title">Full Colour Mode</h3>
-                <p class="difficulty-card__desc">
-                  Competitive full-colour challenge for Ranked points and badges.
+                <p class="mode-packet__desc">
+                  Casual Easy, Medium, Hard &amp; Elite 4 modes. Earn +2 XP per correct answer and Poké Coins.
                 </p>
-                <div class="difficulty-card__meta">
-                  <span class="meta-pill">10 Pokémon</span>
-                  <span class="meta-pill">🔒 Locked</span>
-                </div>
-                <button type="button" class="btn btn--locked btn--block" disabled>
-                  🔒 Locked
-                </button>
               </div>
-            </article>
+              <span class="mode-packet__chevron" aria-hidden="true">▾</span>
+            </button>
 
-            <!-- Ranked Medium Card (Locked) -->
-            <article class="difficulty-card difficulty-card--medium difficulty-card--locked" role="listitem" aria-disabled="true">
-              <div class="card-visual card-visual--medium" aria-hidden="true">
+            <div id="packet-content-unranked" class="mode-packet__content" hidden>
+              <div class="difficulty-grid" role="list">
+                <!-- Easy Card -->
+                <article class="difficulty-card difficulty-card--easy" role="listitem">
+                  <div class="card-visual card-visual--easy" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--easy">Easy</span>
+                      <span class="points-tag">+2 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Full Colour Mode</h3>
+                    <p class="difficulty-card__desc">
+                      Identify iconic Pokémon from full-colour artwork. Score 8/10 to earn 10 PC.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill" id="count-easy">10 Pokémon</span>
+                      <span class="meta-pill" id="max-easy">Max 20 XP</span>
+                      <span class="meta-pill meta-pill--pc">🪙 +10 PC (8/10)</span>
+                      <span class="meta-pill meta-pill--best" id="best-easy" hidden></span>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn--easy btn--block start-btn"
+                      data-difficulty="easy"
+                    >
+                      Start Easy
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Medium Card -->
+                <article class="difficulty-card difficulty-card--medium" role="listitem">
+                  <div class="card-visual card-visual--medium" aria-hidden="true">
+                    <img
+                      class="card-visual__img card-visual__img--silhouette"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--medium">Medium</span>
+                      <span class="points-tag">+2 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Classic Silhouettes</h3>
+                    <p class="difficulty-card__desc">
+                      Recognize Pokémon from pure black outlines. Score 12/15 to earn 15 PC.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill" id="count-medium">15 Pokémon</span>
+                      <span class="meta-pill" id="max-medium">Max 30 XP</span>
+                      <span class="meta-pill meta-pill--pc">🪙 +15 PC (12/15)</span>
+                      <span class="meta-pill meta-pill--best" id="best-medium" hidden></span>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn--medium btn--block start-btn"
+                      data-difficulty="medium"
+                    >
+                      Start Medium
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Hard Card -->
+                <article class="difficulty-card difficulty-card--hard" role="listitem">
+                  <div class="card-visual card-visual--hard" aria-hidden="true">
+                    <img
+                      class="card-visual__img card-visual__img--silhouette"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/561.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--hard">Hard</span>
+                      <span class="points-tag">+2 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Master Shadows</h3>
+                    <p class="difficulty-card__desc">
+                      Face intricate silhouettes of rarer Pokémon. Score 17/20 to earn 20 PC.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill" id="count-hard">20 Pokémon</span>
+                      <span class="meta-pill" id="max-hard">Max 40 XP</span>
+                      <span class="meta-pill meta-pill--pc">🪙 +20 PC (17/20)</span>
+                      <span class="meta-pill meta-pill--best" id="best-hard" hidden></span>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn--hard btn--block start-btn"
+                      data-difficulty="hard"
+                    >
+                      Start Hard
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Elite 4 Card -->
+                <article class="difficulty-card difficulty-card--elite4" role="listitem">
+                  <div class="card-visual card-visual--elite4" aria-hidden="true">
+                    <div class="card-visual__crop-frame">
+                      <img
+                        class="card-visual__img card-visual__img--crop"
+                        src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png"
+                        alt=""
+                        loading="lazy"
+                      />
+                    </div>
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--elite4">Elite 4</span>
+                      <span class="points-tag">+2 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Body Part Close-Up</h3>
+                    <p class="difficulty-card__desc">
+                      Guess 30 Pokémon from just 1/4th of their body. Score 25/30 to earn 30 PC.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill" id="count-elite4">30 Pokémon</span>
+                      <span class="meta-pill" id="max-elite4">Max 60 XP</span>
+                      <span class="meta-pill meta-pill--pc">🪙 +30 PC (25/30)</span>
+                      <span class="meta-pill meta-pill--best" id="best-elite4" hidden></span>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn--elite4 btn--block start-btn"
+                      data-difficulty="elite4"
+                    >
+                      Start Elite 4
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- Packet 2: Ranked Modes (Locked) -->
+          <section class="mode-packet mode-packet--ranked" data-packet="ranked" aria-labelledby="pack-ranked-title">
+            <button
+              type="button"
+              class="mode-packet__trigger"
+              aria-expanded="false"
+              aria-controls="packet-content-ranked"
+            >
+              <div class="mode-packet__art mode-packet__art--ranked" aria-hidden="true">
                 <img
-                  class="card-visual__img card-visual__img--silhouette"
-                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
+                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png"
                   alt=""
                   loading="lazy"
                 />
-                <span class="card-lock-overlay">🔒</span>
+                <span class="mode-packet__art-lock">🔒</span>
               </div>
-              <div class="difficulty-card__body">
-                <div class="difficulty-card__top">
-                  <span class="mode-badge mode-badge--medium">Medium</span>
-                  <span class="points-tag">Ranked</span>
+              <div class="mode-packet__info">
+                <div class="mode-packet__title-row">
+                  <h2 id="pack-ranked-title" class="mode-packet__title">Ranked Modes</h2>
+                  <span class="mode-pack__pill mode-pack__pill--locked">🔒 Locked</span>
                 </div>
-                <h3 class="difficulty-card__title">Classic Silhouettes</h3>
-                <p class="difficulty-card__desc">
-                  Competitive silhouette gauntlet for Ranked points and badges.
+                <p class="mode-packet__desc">
+                  Competitive challenges for +5 XP per correct answer and exclusive Ranked Badges.
                 </p>
-                <div class="difficulty-card__meta">
-                  <span class="meta-pill">15 Pokémon</span>
-                  <span class="meta-pill">🔒 Locked</span>
-                </div>
-                <button type="button" class="btn btn--locked btn--block" disabled>
-                  🔒 Locked
-                </button>
               </div>
-            </article>
+              <span class="mode-packet__chevron" aria-hidden="true">▾</span>
+            </button>
 
-            <!-- Ranked Hard Card (Locked) -->
-            <article class="difficulty-card difficulty-card--hard difficulty-card--locked" role="listitem" aria-disabled="true">
-              <div class="card-visual card-visual--hard" aria-hidden="true">
+            <div id="packet-content-ranked" class="mode-packet__content" hidden>
+              <div class="difficulty-grid" role="list">
+                <!-- Ranked Easy (Locked) -->
+                <article class="difficulty-card difficulty-card--easy difficulty-card--locked" role="listitem" aria-disabled="true">
+                  <div class="card-visual card-visual--easy" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                    <span class="card-lock-overlay">🔒</span>
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--easy">Easy</span>
+                      <span class="points-tag">+5 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Full Colour Mode</h3>
+                    <p class="difficulty-card__desc">
+                      Competitive full-colour challenge for Ranked XP and badges.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">10 Pokémon</span>
+                      <span class="meta-pill">Max 50 XP</span>
+                      <span class="meta-pill">🔒 Locked</span>
+                    </div>
+                    <button type="button" class="btn btn--locked btn--block" disabled>
+                      🔒 Locked
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Ranked Medium (Locked) -->
+                <article class="difficulty-card difficulty-card--medium difficulty-card--locked" role="listitem" aria-disabled="true">
+                  <div class="card-visual card-visual--medium" aria-hidden="true">
+                    <img
+                      class="card-visual__img card-visual__img--silhouette"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                    <span class="card-lock-overlay">🔒</span>
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--medium">Medium</span>
+                      <span class="points-tag">+5 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Classic Silhouettes</h3>
+                    <p class="difficulty-card__desc">
+                      Competitive silhouette gauntlet for Ranked XP and badges.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">15 Pokémon</span>
+                      <span class="meta-pill">Max 75 XP</span>
+                      <span class="meta-pill">🔒 Locked</span>
+                    </div>
+                    <button type="button" class="btn btn--locked btn--block" disabled>
+                      🔒 Locked
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Ranked Hard (Locked) -->
+                <article class="difficulty-card difficulty-card--hard difficulty-card--locked" role="listitem" aria-disabled="true">
+                  <div class="card-visual card-visual--hard" aria-hidden="true">
+                    <img
+                      class="card-visual__img card-visual__img--silhouette"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/561.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                    <span class="card-lock-overlay">🔒</span>
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--hard">Hard</span>
+                      <span class="points-tag">+5 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Master Shadows</h3>
+                    <p class="difficulty-card__desc">
+                      High-stakes silhouettes of rarer Pokémon for Ranked XP.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">20 Pokémon</span>
+                      <span class="meta-pill">Max 100 XP</span>
+                      <span class="meta-pill">🔒 Locked</span>
+                    </div>
+                    <button type="button" class="btn btn--locked btn--block" disabled>
+                      🔒 Locked
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Ranked Elite 4 (Locked) -->
+                <article class="difficulty-card difficulty-card--elite4 difficulty-card--locked" role="listitem" aria-disabled="true">
+                  <div class="card-visual card-visual--elite4" aria-hidden="true">
+                    <div class="card-visual__crop-frame">
+                      <img
+                        class="card-visual__img card-visual__img--crop"
+                        src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png"
+                        alt=""
+                        loading="lazy"
+                      />
+                    </div>
+                    <span class="card-lock-overlay">🔒</span>
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--elite4">Elite 4</span>
+                      <span class="points-tag">+5 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Body Part Close-Up</h3>
+                    <p class="difficulty-card__desc">
+                      Ultimate 1/4th body close-up challenge for top Ranked XP.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">30 Pokémon</span>
+                      <span class="meta-pill">Max 150 XP</span>
+                      <span class="meta-pill">🔒 Locked</span>
+                    </div>
+                    <button type="button" class="btn btn--locked btn--block" disabled>
+                      🔒 Locked
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- Packet 3: Fun times (Empty for now) -->
+          <section class="mode-packet mode-packet--fun" data-packet="fun" aria-labelledby="pack-fun-title">
+            <button
+              type="button"
+              class="mode-packet__trigger"
+              aria-expanded="false"
+              aria-controls="packet-content-fun"
+            >
+              <div class="mode-packet__art mode-packet__art--fun" aria-hidden="true">
                 <img
-                  class="card-visual__img card-visual__img--silhouette"
-                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/561.png"
+                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png"
                   alt=""
                   loading="lazy"
                 />
-                <span class="card-lock-overlay">🔒</span>
               </div>
-              <div class="difficulty-card__body">
-                <div class="difficulty-card__top">
-                  <span class="mode-badge mode-badge--hard">Hard</span>
-                  <span class="points-tag">Ranked</span>
+              <div class="mode-packet__info">
+                <div class="mode-packet__title-row">
+                  <h2 id="pack-fun-title" class="mode-packet__title">Fun times</h2>
+                  <span class="mode-pack__pill mode-pack__pill--soon">Coming Soon</span>
                 </div>
-                <h3 class="difficulty-card__title">Master Shadows</h3>
-                <p class="difficulty-card__desc">
-                  High-stakes silhouettes of rarer Pokémon for Ranked points.
+                <p class="mode-packet__desc">
+                  Special mini-games, party modes, and quirky Pokémon challenges.
                 </p>
-                <div class="difficulty-card__meta">
-                  <span class="meta-pill">20 Pokémon</span>
-                  <span class="meta-pill">🔒 Locked</span>
-                </div>
-                <button type="button" class="btn btn--locked btn--block" disabled>
-                  🔒 Locked
-                </button>
               </div>
-            </article>
+              <span class="mode-packet__chevron" aria-hidden="true">▾</span>
+            </button>
 
-            <!-- Ranked Elite 4 Card (Locked) -->
-            <article class="difficulty-card difficulty-card--elite4 difficulty-card--locked" role="listitem" aria-disabled="true">
-              <div class="card-visual card-visual--elite4" aria-hidden="true">
-                <div class="card-visual__crop-frame">
-                  <img
-                    class="card-visual__img card-visual__img--crop"
-                    src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png"
-                    alt=""
-                    loading="lazy"
-                  />
-                </div>
-                <span class="card-lock-overlay">🔒</span>
+            <div id="packet-content-fun" class="mode-packet__content" hidden>
+              <div class="mode-pack__empty">
+                <p class="mode-pack__empty-text">No modes here yet — fun mini-games are coming soon!</p>
               </div>
-              <div class="difficulty-card__body">
-                <div class="difficulty-card__top">
-                  <span class="mode-badge mode-badge--elite4">Elite 4</span>
-                  <span class="points-tag">Ranked</span>
-                </div>
-                <h3 class="difficulty-card__title">Body Part Close-Up</h3>
-                <p class="difficulty-card__desc">
-                  Ultimate 1/4th body close-up challenge for top Ranked points.
-                </p>
-                <div class="difficulty-card__meta">
-                  <span class="meta-pill">30 Pokémon</span>
-                  <span class="meta-pill">🔒 Locked</span>
-                </div>
-                <button type="button" class="btn btn--locked btn--block" disabled>
-                  🔒 Locked
-                </button>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <!-- Fun times Pack (Empty for now) -->
-        <section class="mode-pack mode-pack--fun" aria-labelledby="pack-fun-title">
-          <div class="mode-pack__header">
-            <h2 id="pack-fun-title" class="mode-pack__title">Fun times</h2>
-            <span class="mode-pack__pill mode-pack__pill--soon">Coming Soon</span>
-          </div>
-          <div class="mode-pack__empty">
-            <p class="mode-pack__empty-text">Special mini-games and fun modes will appear here soon.</p>
-          </div>
-        </section>
+            </div>
+          </section>
+        </div>
       </section>
 
       <!-- ==================== GAMEPLAY SCREEN ==================== -->
@@ -488,7 +565,7 @@
             </div>
             <div class="hud-right">
               <div class="score-pill">
-                <span class="score-pill__label">Score</span>
+                <span class="score-pill__label">XP</span>
                 <span id="hud-score" class="score-pill__value">0</span>
               </div>
               <button
@@ -613,10 +690,10 @@
           </div>
 
           <div class="results-score-hero">
-            <span class="results-score-label">Final Score</span>
+            <span class="results-score-label">XP Earned</span>
             <div class="results-score-value">
               <span id="results-score">0</span>
-              <span id="results-max-score" class="results-score-max">/ 50</span>
+              <span id="results-max-score" class="results-score-max">/ 20 XP</span>
             </div>
             <p id="results-pc-banner" class="results-pc-banner" hidden></p>
             <p id="results-account-note" class="results-account-note" hidden></p>
@@ -677,7 +754,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.2.0</span>
+            <span id="app-version-badge" class="version-badge">v2.3.0</span>
           </p>
         </div>
         <button
@@ -732,8 +809,8 @@
 
         <div class="setting-row">
           <div class="setting-info">
-            <span class="setting-label">Profile Points &amp; Collection</span>
-            <span class="setting-desc">Reset tier points and hatched Pokémon collection for the signed-in account</span>
+            <span class="setting-label">Profile XP &amp; Collection</span>
+            <span class="setting-desc">Reset XP, level, and hatched Pokémon collection for the signed-in account</span>
           </div>
           <button
             type="button"
@@ -770,7 +847,7 @@
         <div>
           <h2 id="profile-modal-title" class="modal-title">Trainer Profile</h2>
           <p id="profile-modal-subtitle" class="modal-subtitle">
-            Save points, Poké Coins &amp; hatched Pokémon locally
+            Save XP, level, Poké Coins &amp; Pokémon locally
           </p>
         </div>
         <button
@@ -850,13 +927,13 @@
             <div class="profile-avatar" aria-hidden="true">🧢</div>
             <div>
               <div id="profile-userid-display" class="profile-userid">Trainer</div>
-              <div id="profile-tier-label" class="profile-tier-label">Unranked</div>
+              <div id="profile-tier-label" class="profile-tier-label">⭐ Level 1</div>
             </div>
           </div>
           <div class="profile-stats-right">
             <div class="profile-points-box">
               <span class="profile-points-num" id="profile-total-points">0</span>
-              <span class="profile-points-unit">Pts</span>
+              <span class="profile-points-unit">XP</span>
             </div>
             <div class="profile-points-box profile-pc-box">
               <span class="profile-points-num" id="profile-pc-balance">0</span>
@@ -867,7 +944,7 @@
 
         <div class="tier-progress-box">
           <div class="tier-progress-header">
-            <span id="tier-progress-text">Next tier: Bronze (200 pts)</span>
+            <span id="tier-progress-text">Level 1 → Level 2 (0 / 100 XP)</span>
             <span id="tier-progress-pct">0%</span>
           </div>
           <div class="progress-track tier-progress-track">
@@ -875,15 +952,10 @@
           </div>
         </div>
 
-        <div class="badges-section">
-          <h3 class="badges-heading">Tier Badges</h3>
-          <div id="tier-badges-grid" class="tier-badges-grid"></div>
-        </div>
-
         <div class="badges-section badges-section--ranked">
           <div class="collection-header">
             <h3 class="badges-heading">Ranked Badges</h3>
-            <span id="profile-ranked-points" class="collection-count-label">0 Ranked pts</span>
+            <span id="profile-ranked-points" class="collection-count-label">0 Ranked XP</span>
           </div>
           <div id="ranked-badges-grid" class="tier-badges-grid tier-badges-grid--ranked"></div>
         </div>

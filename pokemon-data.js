@@ -1,4 +1,4 @@
-const APP_VERSION = "v2.2.0";
+const APP_VERSION = "v2.3.0";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Evolution Catalog & Shops (v2.0.0)
@@ -13,21 +13,70 @@ function getPokemonArtworkUrl(id) {
 
 const HINTS_PER_GAME = 3;
 
-const TIER_BADGES = [
-  { key: "bronze", name: "Bronze", minPoints: 200, icon: "🥉" },
-  { key: "silver", name: "Silver", minPoints: 500, icon: "🥈" },
-  { key: "gold", name: "Gold", minPoints: 1000, icon: "🥇" },
-  { key: "platinum", name: "Platinum", minPoints: 2000, icon: "💠" },
-  { key: "diamond", name: "Diamond", minPoints: 3000, icon: "💎" },
-  { key: "conqueror", name: "Conqueror", minPoints: 5000, icon: "👑" }
-];
+const MAX_PLAYER_LEVEL = 100;
+
+/**
+ * Cumulative XP required to reach a given level (1..100):
+ * Lvl 1 = 0 XP
+ * Lvl 2..10: +100 XP per level (Lvl 2 = 100, Lvl 3 = 200, ..., Lvl 10 = 900)
+ * Lvl 11..20: +200 XP per level (Lvl 11 = 1100, ..., Lvl 20 = 2900)
+ * Lvl 21..30: +300 XP per level, ..., Lvl 91..100: +1000 XP per level.
+ */
+function getXpForLevel(level) {
+  const clamped = Math.max(1, Math.min(MAX_PLAYER_LEVEL, Math.floor(level)));
+  let total = 0;
+  for (let lvl = 2; lvl <= clamped; lvl += 1) {
+    total += Math.ceil(lvl / 10) * 100;
+  }
+  return total;
+}
+
+function getLevelInfo(totalXp) {
+  const xp = Math.max(0, Math.floor(Number(totalXp) || 0));
+  let level = 1;
+  let currentLevelXp = 0;
+
+  for (let nextLvl = 2; nextLvl <= MAX_PLAYER_LEVEL; nextLvl += 1) {
+    const step = Math.ceil(nextLvl / 10) * 100;
+    if (xp >= currentLevelXp + step) {
+      currentLevelXp += step;
+      level = nextLvl;
+    } else {
+      const nextLevelXp = currentLevelXp + step;
+      const xpIntoLevel = xp - currentLevelXp;
+      return {
+        level,
+        maxLevel: MAX_PLAYER_LEVEL,
+        isMaxLevel: false,
+        totalXp: xp,
+        currentLevelXp,
+        nextLevelXp,
+        xpIntoLevel,
+        xpNeededForNext: step,
+        progressPct: Math.min(100, Math.floor((xpIntoLevel / step) * 100))
+      };
+    }
+  }
+
+  return {
+    level: MAX_PLAYER_LEVEL,
+    maxLevel: MAX_PLAYER_LEVEL,
+    isMaxLevel: true,
+    totalXp: xp,
+    currentLevelXp,
+    nextLevelXp: currentLevelXp,
+    xpIntoLevel: 0,
+    xpNeededForNext: 0,
+    progressPct: 100
+  };
+}
 
 const RANKED_BADGES = [
-  { key: "trainer", name: "Trainer", minPoints: 500, icon: "🧢" },
-  { key: "gym-leader", name: "Gym Leader", minPoints: 1000, icon: "🏅" },
-  { key: "elite4", name: "Elite 4", minPoints: 2000, icon: "⚔️" },
-  { key: "champion", name: "Champion", minPoints: 3000, icon: "🏆" },
-  { key: "ranked-master", name: "Master", minPoints: 5000, icon: "👑" }
+  { key: "trainer", name: "Trainer", minXp: 500, icon: "🧢" },
+  { key: "gym-leader", name: "Gym Leader", minXp: 1000, icon: "🏅" },
+  { key: "elite4", name: "Elite 4", minXp: 2000, icon: "⚔️" },
+  { key: "champion", name: "Champion", minXp: 3000, icon: "🏆" },
+  { key: "ranked-master", name: "Master", minXp: 5000, icon: "👑" }
 ];
 
 const RARITY_ORDER = ["mythical", "legendary", "rare", "epic", "common"];
@@ -593,8 +642,9 @@ const DIFFICULTY_CONFIG = {
     key: "easy",
     label: "Easy",
     questionsPerRound: 10,
-    pointsPerQuestion: 5,
-    penaltyPerWrong: 5,
+    pointsPerQuestion: 2,
+    rankedXpPerQuestion: 5,
+    penaltyPerWrong: 0,
     minCorrectForPC: 8,
     pcReward: 10,
     useSilhouette: false,
@@ -607,8 +657,9 @@ const DIFFICULTY_CONFIG = {
     key: "medium",
     label: "Medium",
     questionsPerRound: 15,
-    pointsPerQuestion: 10,
-    penaltyPerWrong: 5,
+    pointsPerQuestion: 2,
+    rankedXpPerQuestion: 5,
+    penaltyPerWrong: 0,
     minCorrectForPC: 12,
     pcReward: 15,
     useSilhouette: true,
@@ -621,8 +672,9 @@ const DIFFICULTY_CONFIG = {
     key: "hard",
     label: "Hard",
     questionsPerRound: 20,
-    pointsPerQuestion: 15,
-    penaltyPerWrong: 10,
+    pointsPerQuestion: 2,
+    rankedXpPerQuestion: 5,
+    penaltyPerWrong: 0,
     minCorrectForPC: 17,
     pcReward: 20,
     useSilhouette: true,
@@ -635,8 +687,9 @@ const DIFFICULTY_CONFIG = {
     key: "elite4",
     label: "Elite 4",
     questionsPerRound: 30,
-    pointsPerQuestion: 20,
-    penaltyPerWrong: 10,
+    pointsPerQuestion: 2,
+    rankedXpPerQuestion: 5,
+    penaltyPerWrong: 0,
     minCorrectForPC: 25,
     pcReward: 30,
     useSilhouette: false,

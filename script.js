@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.2.0
+   Pokémon Shadow Challenge — v2.3.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -137,7 +137,6 @@
     tierProgressText: document.getElementById("tier-progress-text"),
     tierProgressPct: document.getElementById("tier-progress-pct"),
     tierProgressFill: document.getElementById("tier-progress-fill"),
-    tierBadgesGrid: document.getElementById("tier-badges-grid"),
     profileRankedPoints: document.getElementById("profile-ranked-points"),
     rankedBadgesGrid: document.getElementById("ranked-badges-grid"),
     profileCollectionTotal: document.getElementById("profile-collection-total"),
@@ -332,7 +331,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.2.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.3.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -377,12 +376,12 @@
     const ownedCount = Object.keys(account.collection || {}).length;
 
     const firstConfirm = window.confirm(
-      `Reset all accumulated tier points AND your hatched Pokémon collection for "${account.userId}"?`
+      `Reset all accumulated XP, level, AND your Pokémon collection for "${account.userId}"?`
     );
     if (!firstConfirm) return;
 
     const secondConfirm = window.confirm(
-      `Final confirmation: This will permanently reset your points to 0 and delete all ${ownedCount} unique Pokémon from your collection. Continue?`
+      `Final confirmation: This will permanently reset your XP to 0 (Level 1) and delete all ${ownedCount} unique Pokémon from your collection. Continue?`
     );
     if (!secondConfirm) return;
 
@@ -395,7 +394,7 @@
     updateHeaderAccountUI();
     renderProfileAccountView();
 
-    els.settingsStatus.textContent = `Tier points reset to 0 and Pokémon collection cleared for ${account.userId}.`;
+    els.settingsStatus.textContent = `XP reset to 0 (Level 1) and Pokémon collection cleared for ${account.userId}.`;
     els.settingsStatus.hidden = false;
   }
 
@@ -413,11 +412,11 @@
     return (hash >>> 0).toString(16);
   }
 
-  function getMaxShowcaseSlots(totalPoints) {
-    const pts = Number(totalPoints) || 0;
-    if (pts >= 5000) return 4; // Conqueror unlocks 4th slot
-    if (pts >= 3000) return 3; // Diamond unlocks 3rd slot
-    return 2; // Normal players get 2 slots
+  function getMaxShowcaseSlots(totalXp) {
+    const { level } = getLevelInfo(totalXp);
+    if (level >= 25) return 4; // Level 25 unlocks 4th slot
+    if (level >= 10) return 3; // Level 10 unlocks 3rd slot
+    return 2; // Base players get 2 slots
   }
 
   function getCatalogEntryForItem(item) {
@@ -511,12 +510,13 @@
   function updateHeaderAccountUI() {
     const account = getActiveAccount();
     if (account) {
-      els.profileBtnLabel.textContent = account.userId;
-      els.profileBtn.title = `Signed in as ${account.userId} (${account.totalPoints} pts, ${account.pokeCoins} PC)`;
+      const lvlInfo = getLevelInfo(account.totalPoints);
+      els.profileBtnLabel.textContent = `${account.userId} · Lv.${lvlInfo.level}`;
+      els.profileBtn.title = `Signed in as ${account.userId} (Level ${lvlInfo.level} · ${account.totalPoints} XP, ${account.pokeCoins} PC)`;
       els.headerPcValue.textContent = String(account.pokeCoins);
     } else {
       els.profileBtnLabel.textContent = "Profile";
-      els.profileBtn.title = "Profile, Tier Badges & Collection";
+      els.profileBtn.title = "Profile, Level & Ranked Badges";
       els.headerPcValue.textContent = "0";
     }
   }
@@ -534,18 +534,7 @@
     updateHeaderAccountUI();
   }
 
-  function getUnlockedTiers(totalPoints) {
-    return TIER_BADGES.filter((tier) => totalPoints >= tier.minPoints);
-  }
 
-  function getHighestTier(totalPoints) {
-    const unlocked = getUnlockedTiers(totalPoints);
-    return unlocked.length > 0 ? unlocked[unlocked.length - 1] : null;
-  }
-
-  function getNextTier(totalPoints) {
-    return TIER_BADGES.find((tier) => totalPoints < tier.minPoints) || null;
-  }
 
   function setAuthMode(mode) {
     state.authMode = mode === "register" ? "register" : "login";
@@ -586,58 +575,40 @@
     els.profileAuthView.hidden = true;
     els.profileAccountView.hidden = false;
 
-    const totalPoints = account.totalPoints;
-    const highestTier = getHighestTier(totalPoints);
-    const nextTier = getNextTier(totalPoints);
+    const totalXp = account.totalPoints;
+    const lvlInfo = getLevelInfo(totalXp);
 
     els.profileUserIdDisplay.textContent = account.userId;
-    els.profileTierLabel.textContent = highestTier
-      ? `${highestTier.icon} ${highestTier.name} Tier`
-      : "Unranked Trainer";
-    els.profileTotalPoints.textContent = String(totalPoints);
+    els.profileTierLabel.textContent = `⭐ Level ${lvlInfo.level}`;
+    els.profileTotalPoints.textContent = String(totalXp);
     els.profilePcBalance.textContent = String(account.pokeCoins);
 
-    if (nextTier) {
-      const pct = Math.min(100, Math.floor((totalPoints / nextTier.minPoints) * 100));
-      els.tierProgressText.textContent = `Next tier: ${nextTier.name} (${totalPoints} / ${nextTier.minPoints} pts)`;
-      els.tierProgressPct.textContent = `${pct}%`;
-      els.tierProgressFill.style.width = `${pct}%`;
+    if (!lvlInfo.isMaxLevel) {
+      els.tierProgressText.textContent = `Level ${lvlInfo.level} → Level ${lvlInfo.level + 1} (${lvlInfo.xpIntoLevel} / ${lvlInfo.xpNeededForNext} XP)`;
+      els.tierProgressPct.textContent = `${lvlInfo.progressPct}%`;
+      els.tierProgressFill.style.width = `${lvlInfo.progressPct}%`;
     } else {
-      els.tierProgressText.textContent = "Conqueror Tier Achieved! Maximum tier unlocked.";
+      els.tierProgressText.textContent = "Max Level 100 Reached!";
       els.tierProgressPct.textContent = "100%";
       els.tierProgressFill.style.width = "100%";
     }
 
-    // Tier Badges
-    els.tierBadgesGrid.innerHTML = "";
-    TIER_BADGES.forEach((tier) => {
-      const unlocked = totalPoints >= tier.minPoints;
-      const card = document.createElement("div");
-      card.className = `tier-badge tier-badge--${tier.key} ${unlocked ? "is-unlocked" : "is-locked"}`;
-
-      card.innerHTML = `
-        <span class="tier-badge__icon" aria-hidden="true">${tier.icon}</span>
-        <span class="tier-badge__name">${escapeHtml(tier.name)}</span>
-        <span class="tier-badge__req">${unlocked ? "Unlocked" : `${tier.minPoints} pts`}</span>
-      `;
-      els.tierBadgesGrid.appendChild(card);
-    });
-
-    // Ranked Badges
-    const rankedPoints = Number(account.rankedPoints) || 0;
+    // Ranked Badges (Only badge set in Profile)
+    const rankedXp = Number(account.rankedPoints) || 0;
     if (els.profileRankedPoints) {
-      els.profileRankedPoints.textContent = `${rankedPoints} Ranked pts`;
+      els.profileRankedPoints.textContent = `${rankedXp} Ranked XP`;
     }
     if (els.rankedBadgesGrid && typeof RANKED_BADGES !== "undefined") {
       els.rankedBadgesGrid.innerHTML = "";
       RANKED_BADGES.forEach((badge) => {
-        const unlocked = rankedPoints >= badge.minPoints;
+        const reqXp = badge.minXp ?? badge.minPoints;
+        const unlocked = rankedXp >= reqXp;
         const card = document.createElement("div");
         card.className = `tier-badge tier-badge--${badge.key} ${unlocked ? "is-unlocked" : "is-locked"}`;
         card.innerHTML = `
           <span class="tier-badge__icon" aria-hidden="true">${badge.icon}</span>
           <span class="tier-badge__name">${escapeHtml(badge.name)}</span>
-          <span class="tier-badge__req">${unlocked ? "Unlocked" : `${badge.minPoints} pts`}</span>
+          <span class="tier-badge__req">${unlocked ? "Unlocked" : `${reqXp} XP`}</span>
         `;
         els.rankedBadgesGrid.appendChild(card);
       });
@@ -676,8 +647,8 @@
     els.profileShowcaseGrid.innerHTML = "";
 
     const lockLabels = {
-      2: { tier: "Diamond", req: "3000 pts" },
-      3: { tier: "Conqueror", req: "5000 pts" }
+      2: { tier: "Level 10", req: "Unlock Slot 3" },
+      3: { tier: "Level 25", req: "Unlock Slot 4" }
     };
 
     for (let i = 0; i < 4; i += 1) {
@@ -816,32 +787,32 @@
     renderProfileAccountView();
   }
 
-  function rewardActiveAccount(earnedPoints, earnedPC) {
+  function rewardActiveAccount(earnedXp, earnedPC) {
     if (!state.currentUser) return null;
     const accounts = loadAccounts();
     const account = normalizeAccount(accounts[state.currentUser]);
     if (!account) return null;
 
-    const prevPoints = account.totalPoints;
-    const prevTiers = getUnlockedTiers(prevPoints).map((t) => t.key);
+    const prevXp = account.totalPoints;
+    const prevLevel = getLevelInfo(prevXp).level;
 
-    account.totalPoints = Math.max(0, prevPoints + earnedPoints);
+    account.totalPoints = Math.max(0, prevXp + Math.max(0, earnedXp));
     account.pokeCoins += earnedPC;
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
     updateHeaderAccountUI();
 
-    const newlyUnlocked = getUnlockedTiers(account.totalPoints).filter(
-      (t) => !prevTiers.includes(t.key)
-    );
+    const newLevel = getLevelInfo(account.totalPoints).level;
 
     return {
       userId: account.userId,
-      earnedPoints,
-      totalPoints: account.totalPoints,
+      earnedXp: Math.max(0, earnedXp),
+      totalXp: account.totalPoints,
+      prevLevel,
+      newLevel,
+      leveledUp: newLevel > prevLevel,
       earnedPC,
-      pokeCoins: account.pokeCoins,
-      newlyUnlocked
+      pokeCoins: account.pokeCoins
     };
   }
 
@@ -868,7 +839,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.2.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.3.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -1479,12 +1450,12 @@
       const maxScore = roundSize * config.pointsPerQuestion;
 
       els.countBadges[mode].textContent = `${roundSize} Pokémon`;
-      els.maxBadges[mode].textContent = `Max ${maxScore} pts`;
+      els.maxBadges[mode].textContent = `Max ${maxScore} XP`;
 
       const bestRecord = scores[`${mode}_${state.selectedGen}`];
       const bestEl = els.bestBadges[mode];
       if (bestRecord && typeof bestRecord.score === "number") {
-        bestEl.textContent = `Best: ${bestRecord.score}/${bestRecord.maxScore}`;
+        bestEl.textContent = `Best: ${bestRecord.score}/${bestRecord.maxScore} XP`;
         bestEl.hidden = false;
       } else {
         bestEl.hidden = true;
@@ -1916,23 +1887,21 @@
       });
       lockQuestionAndShowFeedback(
         "correct",
-        `Correct! +${config.pointsPerQuestion} points`,
+        `Correct! +${config.pointsPerQuestion} XP`,
         `It's ${currentPokemon.name}!`
       );
     } else {
-      const penalty = config.penaltyPerWrong || 0;
-      state.score -= penalty;
       state.incorrectCount += 1;
       state.history.push({
         id: currentPokemon.id,
         name: currentPokemon.name,
         status: "incorrect",
         guess: resolvedGuess,
-        points: -penalty
+        points: 0
       });
       lockQuestionAndShowFeedback(
         "incorrect",
-        penalty > 0 ? `Not quite! -${penalty} points` : "Not quite!",
+        "Not quite!",
         `You guessed ${resolvedGuess}. The correct answer was ${currentPokemon.name}.`
       );
     }
@@ -2002,22 +1971,15 @@
     els.resultsPcBanner.hidden = false;
 
     if (accountUpdate) {
-      const ptsPhrase =
-        accountUpdate.earnedPoints < 0
-          ? `${accountUpdate.earnedPoints} pts deducted from ${accountUpdate.userId}`
-          : `+${accountUpdate.earnedPoints} pts added to ${accountUpdate.userId}`;
-      let note = `${ptsPhrase} (Total: ${accountUpdate.totalPoints} pts)`;
-      if (accountUpdate.newlyUnlocked.length > 0) {
-        const badgesText = accountUpdate.newlyUnlocked
-          .map((t) => `${t.icon} ${t.name}`)
-          .join(", ");
-        note += ` — Unlocked: ${badgesText}!`;
+      let note = `+${accountUpdate.earnedXp} XP added to ${accountUpdate.userId} (Total: ${accountUpdate.totalXp} XP · Level ${accountUpdate.newLevel})`;
+      if (accountUpdate.leveledUp) {
+        note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
       }
       els.resultsAccountNote.textContent = note;
       els.resultsAccountNote.hidden = false;
     } else {
       els.resultsAccountNote.textContent =
-        "Sign in via Profile to accumulate points, earn PC, and unlock tier badges.";
+        "Sign in via Profile to earn XP, level up, and collect Poké Coins.";
       els.resultsAccountNote.hidden = false;
     }
 
@@ -2026,7 +1988,7 @@
     els.resultsGenBadge.textContent = getGenLabel(state.selectedGen);
     els.resultsRank.textContent = getPerformanceMessage(accuracy);
     els.resultsScore.textContent = String(state.score);
-    els.resultsMaxScore.textContent = `/ ${state.maxPossibleScore}`;
+    els.resultsMaxScore.textContent = `/ ${state.maxPossibleScore} XP`;
     els.resultsCorrect.textContent = String(state.correctCount);
     els.resultsIncorrect.textContent = String(state.incorrectCount);
     els.resultsAccuracy.textContent = `${accuracy}%`;
@@ -2038,11 +2000,9 @@
 
       const statusLabel =
         item.status === "correct"
-          ? `+${item.points}`
+          ? `+${item.points} XP`
           : item.status === "skipped"
           ? "Skipped"
-          : item.points < 0
-          ? `${item.points}`
           : "Missed";
 
       li.innerHTML = `
@@ -2061,6 +2021,34 @@
   /* ========================================================================
      Event Listeners
      ======================================================================== */
+
+  // Openable Mode Packets (Accordion toggle for compact mobile navigation)
+  const packetTriggers = document.querySelectorAll(".mode-packet__trigger");
+  packetTriggers.forEach((trigger) => {
+    trigger.addEventListener("click", () => {
+      const packet = trigger.closest(".mode-packet");
+      const contentId = trigger.getAttribute("aria-controls");
+      const content = contentId ? document.getElementById(contentId) : null;
+      if (!packet || !content) return;
+
+      const willOpen = trigger.getAttribute("aria-expanded") !== "true";
+
+      // Close other packets so mobile stays compact
+      packetTriggers.forEach((otherTrigger) => {
+        if (otherTrigger === trigger) return;
+        const otherPacket = otherTrigger.closest(".mode-packet");
+        const otherId = otherTrigger.getAttribute("aria-controls");
+        const otherContent = otherId ? document.getElementById(otherId) : null;
+        otherTrigger.setAttribute("aria-expanded", "false");
+        if (otherPacket) otherPacket.classList.remove("is-open");
+        if (otherContent) otherContent.hidden = true;
+      });
+
+      trigger.setAttribute("aria-expanded", String(willOpen));
+      packet.classList.toggle("is-open", willOpen);
+      content.hidden = !willOpen;
+    });
+  });
 
   // Settings Modal
   els.settingsBtn.addEventListener("click", openSettingsModal);
