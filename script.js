@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.8.0
+   Pokémon Shadow Challenge — v2.8.1
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -484,7 +484,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.8.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.8.1";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -992,7 +992,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.8.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.8.1 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -2185,7 +2185,7 @@
 
 
   /* ========================================================================
-     Fun times — Color Match Mode (v2.8.0)
+     Fun times — Color Match Mode (v2.8.1)
      ======================================================================== */
 
   const colorState = {
@@ -2396,7 +2396,7 @@
 
 
   /* ========================================================================
-     Fun times — Pixel Reveal Mode (v2.8.0)
+     Fun times — Pixel Reveal Mode (v2.8.1)
      ======================================================================== */
 
   const PIXEL_STAGES = [
@@ -2755,7 +2755,7 @@
 
 
   /* ========================================================================
-     Fun times — Heavier or Taller Mixed Mode (v2.8.0)
+     Fun times — Heavier or Taller Mixed Mode (v2.8.1)
      ======================================================================== */
 
   const sizeState = {
@@ -2970,7 +2970,7 @@
 
 
   /* ========================================================================
-     Fun times — Odd One Out Mode (v2.8.0)
+     Fun times — Odd One Out Mode (v2.8.1)
      ======================================================================== */
 
   const oddState = {
@@ -3283,7 +3283,7 @@
 
 
   /* ========================================================================
-     Fun times — 4x4 Image Tile Puzzle Mode (v2.8.0)
+     Fun times — 4x4 Image Tile Puzzle Mode (v2.8.1)
      ======================================================================== */
 
   const PUZZLE_GRID_SIZE = 4;
@@ -3292,6 +3292,7 @@
   const puzzleState = {
     pokemon: null,
     tiles: [], // tiles[slotIndex] = originalTileIndex (0..15)
+    blankTileSet: new Set(), // tile indices that are completely empty/transparent
     selectedSlot: null,
     moves: 0,
     elapsedSeconds: 0,
@@ -3327,12 +3328,58 @@
     }, 1000);
   }
 
-  function countPlacedTiles(tiles) {
+  function isTileCorrectAtSlot(origIdx, slotIdx, blankSet = puzzleState.blankTileSet) {
+    if (origIdx === slotIdx) return true;
+    // Any completely blank/transparent tile placed in any blank slot is visually identical & valid
+    return blankSet.has(origIdx) && blankSet.has(slotIdx);
+  }
+
+  function countPlacedTiles(tiles, blankSet = puzzleState.blankTileSet) {
     let placed = 0;
     for (let i = 0; i < tiles.length; i += 1) {
-      if (tiles[i] === i) placed += 1;
+      if (isTileCorrectAtSlot(tiles[i], i, blankSet)) placed += 1;
     }
     return placed;
+  }
+
+  function detectBlankTiles(artworkUrl, pokemonId) {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (!puzzleState.pokemon || puzzleState.pokemon.id !== pokemonId) return;
+      try {
+        const size = 160; // 40x40 per tile
+        const tilePx = size / PUZZLE_GRID_SIZE;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext && canvas.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(img, 0, 0, size, size);
+
+        const blanks = new Set();
+        for (let idx = 0; idx < PUZZLE_TILE_COUNT; idx += 1) {
+          const r = Math.floor(idx / PUZZLE_GRID_SIZE);
+          const c = idx % PUZZLE_GRID_SIZE;
+          const data = ctx.getImageData(c * tilePx, r * tilePx, tilePx, tilePx).data;
+          let visiblePixels = 0;
+          for (let p = 3; p < data.length; p += 4) {
+            if (data[p] > 18) {
+              visiblePixels += 1;
+              if (visiblePixels >= 6) break;
+            }
+          }
+          if (visiblePixels < 6) {
+            blanks.add(idx);
+          }
+        }
+        puzzleState.blankTileSet = blanks;
+        renderPuzzleBoard();
+      } catch {
+        // Ignore if canvas pixel inspection is unavailable
+      }
+    };
+    img.src = artworkUrl;
   }
 
   function generateScrambledTiles() {
@@ -3350,6 +3397,7 @@
 
     const chosen = pool[Math.floor(Math.random() * pool.length)];
     puzzleState.pokemon = chosen;
+    puzzleState.blankTileSet = new Set();
     puzzleState.tiles = generateScrambledTiles();
     puzzleState.selectedSlot = null;
     puzzleState.moves = 0;
@@ -3366,6 +3414,7 @@
 
     showScreen("puzzle-game");
     renderPuzzleBoard();
+    detectBlankTiles(artworkUrl, chosen.id);
     startPuzzleTimer();
   }
 
@@ -3382,7 +3431,7 @@
       if (puzzleState.selectedSlot === slotIdx) {
         tileBtn.classList.add("is-selected");
       }
-      if (origIdx === slotIdx && !puzzleState.solved) {
+      if (isTileCorrectAtSlot(origIdx, slotIdx) && !puzzleState.solved) {
         tileBtn.classList.add("is-correct-slot");
       }
       tileBtn.disabled = puzzleState.solved;
