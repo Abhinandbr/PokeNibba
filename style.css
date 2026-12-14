@@ -932,6 +932,8 @@ body {
 
 .pokemon-image.is-loading {
   opacity: 0;
+  visibility: hidden;
+  transition: none !important;
 }
 
 .pokemon-image.is-silhouette {
@@ -2182,6 +2184,7 @@ body {
 
 .pokemon-image.is-body-crop {
   transform: scale(2.15);
+  transition: opacity 0.2 ease;
 }
 
 /* Results PC Banner */

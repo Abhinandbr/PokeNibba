@@ -1235,6 +1235,8 @@
 
     els.imageLoader.hidden = false;
 
+void img.offsetWidth;
+
     const artworkUrl = getPokemonArtworkUrl(currentPokemon.id);
     img.onload = () => {
       img.classList.remove("is-loading");
