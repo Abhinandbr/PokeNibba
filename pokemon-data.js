@@ -59,7 +59,7 @@ const EGG_SHOP_CONFIG = {
     key: "mystery",
     name: "Mystery Egg",
     rarityLabel: "All Rarities",
-    cost: 50,
+    cost: 100,
     icon: "🥚",
     isMystery: true,
     description: "Can hatch any rarity: 50% Common, 40% Epic, or 10% Legendary!",
