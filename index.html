@@ -530,7 +530,7 @@
               <div class="mode-packet__info">
                 <div class="mode-packet__title-row">
                   <h2 id="pack-fun-title" class="mode-packet__title">Fun times</h2>
-                  <span class="mode-pack__pill mode-pack__pill--open">3 Modes</span>
+                  <span class="mode-pack__pill mode-pack__pill--open">4 Modes</span>
                 </div>
                 <p class="mode-packet__desc">
                   Special mini-games, party modes, and quirky Pokémon challenges.
@@ -636,6 +636,39 @@
                       class="btn btn--size btn--block"
                     >
                       Start Heavier or Taller
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Odd One Out Card -->
+                <article class="difficulty-card difficulty-card--odd" role="listitem">
+                  <div class="card-visual card-visual--odd" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--odd">Fun Mode</span>
+                      <span class="points-tag">10 Puzzles</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Odd One Out</h3>
+                    <p class="difficulty-card__desc">
+                      Spot the 1 Pokémon out of 4 that breaks the hidden rule — Type, Gen, Stage, or Legendary!
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">10 Puzzles</span>
+                      <span class="meta-pill">🔎 4 Hidden Rules</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="start-odd-game-btn"
+                      class="btn btn--odd btn--block"
+                    >
+                      Start Odd One Out
                     </button>
                   </div>
                 </article>
@@ -1302,6 +1335,120 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== ODD ONE OUT GAMEPLAY SCREEN ==================== -->
+      <section
+        id="odd-game-screen"
+        class="screen"
+        aria-label="Odd One Out Gameplay"
+        hidden
+      >
+        <div class="game-card odd-game-card">
+          <div class="hud">
+            <div class="hud-left">
+              <span class="mode-badge mode-badge--odd">Odd One Out</span>
+              <span id="odd-hud-question" class="hud-stat">1 / 10</span>
+            </div>
+            <div class="hud-right">
+              <div class="score-pill">
+                <span class="score-pill__label">Score</span>
+                <span id="odd-hud-score" class="score-pill__value">0</span>
+              </div>
+              <button
+                type="button"
+                id="odd-quit-btn"
+                class="btn btn--ghost btn--sm"
+                title="Back to Main Menu"
+              >
+                Menu
+              </button>
+            </div>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div id="odd-progress-fill" class="progress-fill" style="width: 10%"></div>
+          </div>
+
+          <div class="odd-header-row">
+            <p class="odd-prompt">Which Pokémon does <strong>NOT</strong> belong with the other 3?</p>
+            <button type="button" id="odd-hint-btn" class="btn btn--hint btn--sm">
+              💡 Hint (<span id="odd-hints-left">3</span>)
+            </button>
+          </div>
+
+          <div id="odd-hint-banner" class="odd-hint-banner" hidden></div>
+
+          <div id="odd-grid" class="odd-grid" role="group" aria-label="Choose the odd Pokémon out"></div>
+
+          <div id="odd-feedback" class="feedback-box" aria-live="polite" hidden>
+            <div class="feedback-content">
+              <span id="odd-feedback-icon" class="feedback-icon" aria-hidden="true"></span>
+              <div class="feedback-text">
+                <p id="odd-feedback-title" class="feedback-title"></p>
+                <p id="odd-feedback-detail" class="feedback-detail"></p>
+              </div>
+            </div>
+            <button type="button" id="odd-next-btn" class="btn btn--next">
+              Next Puzzle →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ODD ONE OUT RESULTS SCREEN ==================== -->
+      <section
+        id="odd-results-screen"
+        class="screen"
+        aria-label="Odd One Out Results"
+        hidden
+      >
+        <div class="results-card">
+          <div class="results-header">
+            <div class="results-badges">
+              <span class="mode-badge mode-badge--odd">Odd One Out</span>
+            </div>
+            <h2 class="results-title">Odd One Out Complete!</h2>
+            <p id="odd-results-rank" class="results-rank"></p>
+          </div>
+
+          <div class="results-score-hero">
+            <span class="results-score-label">Puzzles Solved</span>
+            <div class="results-score-value">
+              <span id="odd-results-score">0</span>
+              <span id="odd-results-max" class="results-score-max">/ 10</span>
+            </div>
+          </div>
+
+          <div class="results-stats-grid">
+            <div class="stat-tile stat-tile--correct">
+              <span class="stat-tile__label">Correct</span>
+              <span id="odd-results-correct" class="stat-tile__value">0</span>
+            </div>
+            <div class="stat-tile stat-tile--incorrect">
+              <span class="stat-tile__label">Missed</span>
+              <span id="odd-results-missed" class="stat-tile__value">0</span>
+            </div>
+            <div class="stat-tile stat-tile--accuracy">
+              <span class="stat-tile__label">Accuracy</span>
+              <span id="odd-results-accuracy" class="stat-tile__value">0%</span>
+            </div>
+          </div>
+
+          <div class="recap-section">
+            <h3 class="recap-heading">Puzzle Recap</h3>
+            <ul id="odd-results-recap" class="recap-list"></ul>
+          </div>
+
+          <div class="results-actions">
+            <button type="button" id="odd-play-again-btn" class="btn btn--odd">
+              Play Again
+            </button>
+            <button type="button" id="odd-back-menu-btn" class="btn btn--secondary">
+              Back to Main Menu
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -1327,7 +1474,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.6.0</span>
+            <span id="app-version-badge" class="version-badge">v2.7.0</span>
           </p>
         </div>
         <button

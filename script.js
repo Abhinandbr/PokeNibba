@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.6.0
+   Pokémon Shadow Challenge — v2.7.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -145,6 +145,33 @@
     sizeResultsRecap: document.getElementById("size-results-recap"),
     sizePlayAgainBtn: document.getElementById("size-play-again-btn"),
     sizeBackMenuBtn: document.getElementById("size-back-menu-btn"),
+
+    // Odd One Out Mode (Fun times)
+    oddGameScreen: document.getElementById("odd-game-screen"),
+    oddResultsScreen: document.getElementById("odd-results-screen"),
+    startOddGameBtn: document.getElementById("start-odd-game-btn"),
+    oddHudQuestion: document.getElementById("odd-hud-question"),
+    oddHudScore: document.getElementById("odd-hud-score"),
+    oddQuitBtn: document.getElementById("odd-quit-btn"),
+    oddProgressFill: document.getElementById("odd-progress-fill"),
+    oddHintBtn: document.getElementById("odd-hint-btn"),
+    oddHintsLeft: document.getElementById("odd-hints-left"),
+    oddHintBanner: document.getElementById("odd-hint-banner"),
+    oddGrid: document.getElementById("odd-grid"),
+    oddFeedback: document.getElementById("odd-feedback"),
+    oddFeedbackIcon: document.getElementById("odd-feedback-icon"),
+    oddFeedbackTitle: document.getElementById("odd-feedback-title"),
+    oddFeedbackDetail: document.getElementById("odd-feedback-detail"),
+    oddNextBtn: document.getElementById("odd-next-btn"),
+    oddResultsRank: document.getElementById("odd-results-rank"),
+    oddResultsScore: document.getElementById("odd-results-score"),
+    oddResultsMax: document.getElementById("odd-results-max"),
+    oddResultsCorrect: document.getElementById("odd-results-correct"),
+    oddResultsMissed: document.getElementById("odd-results-missed"),
+    oddResultsAccuracy: document.getElementById("odd-results-accuracy"),
+    oddResultsRecap: document.getElementById("odd-results-recap"),
+    oddPlayAgainBtn: document.getElementById("odd-play-again-btn"),
+    oddBackMenuBtn: document.getElementById("odd-back-menu-btn"),
 
     genFilterChips: document.getElementById("gen-filter-chips"),
     filterSummary: document.getElementById("filter-summary"),
@@ -439,7 +466,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.6.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.7.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -947,7 +974,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.6.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.7.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -1785,6 +1812,8 @@
     if (els.pixelResultsScreen) els.pixelResultsScreen.hidden = screenName !== "pixel-results";
     if (els.sizeGameScreen) els.sizeGameScreen.hidden = screenName !== "size-game";
     if (els.sizeResultsScreen) els.sizeResultsScreen.hidden = screenName !== "size-results";
+    if (els.oddGameScreen) els.oddGameScreen.hidden = screenName !== "odd-game";
+    if (els.oddResultsScreen) els.oddResultsScreen.hidden = screenName !== "odd-results";
 
     if (screenName === "menu") {
       updateDifficultyCards();
@@ -2134,7 +2163,7 @@
 
 
   /* ========================================================================
-     Fun times — Color Match Mode (v2.6.0)
+     Fun times — Color Match Mode (v2.7.0)
      ======================================================================== */
 
   const colorState = {
@@ -2345,7 +2374,7 @@
 
 
   /* ========================================================================
-     Fun times — Pixel Reveal Mode (v2.6.0)
+     Fun times — Pixel Reveal Mode (v2.7.0)
      ======================================================================== */
 
   const PIXEL_STAGES = [
@@ -2704,7 +2733,7 @@
 
 
   /* ========================================================================
-     Fun times — Heavier or Taller Mixed Mode (v2.6.0)
+     Fun times — Heavier or Taller Mixed Mode (v2.7.0)
      ======================================================================== */
 
   const sizeState = {
@@ -2917,6 +2946,319 @@
     showScreen("size-results");
   }
 
+
+  /* ========================================================================
+     Fun times — Odd One Out Mode (v2.7.0)
+     ======================================================================== */
+
+  const oddState = {
+    puzzles: [],
+    currentIndex: 0,
+    score: 0,
+    hintsLeft: 3,
+    hintUsedThisRound: false,
+    answered: false,
+    history: []
+  };
+
+  function generateTypeOddPuzzle() {
+    const allTypes = Array.from(
+      new Set(COLLECTIBLE_POKEMON.flatMap((p) => p.types || []))
+    );
+    const shuffledTypes = shuffleArray(allTypes);
+
+    for (const targetType of shuffledTypes) {
+      const matching = shuffleArray(
+        COLLECTIBLE_POKEMON.filter((p) => (p.types || []).includes(targetType))
+      );
+      if (matching.length < 3) continue;
+
+      const trio = matching.slice(0, 3);
+      const trioIds = new Set(trio.map((p) => p.id));
+      const nonMatching = shuffleArray(
+        COLLECTIBLE_POKEMON.filter(
+          (p) => !trioIds.has(p.id) && !(p.types || []).includes(targetType)
+        )
+      );
+
+      for (const odd of nonMatching) {
+        // Ensure no other single type accidentally creates a competing 3-vs-1 split
+        const four = [...trio, odd];
+        const typeCounts = {};
+        four.forEach((p) => {
+          (p.types || []).forEach((t) => {
+            typeCounts[t] = (typeCounts[t] || 0) + 1;
+          });
+        });
+        const threeWayTypes = Object.entries(typeCounts).filter(([, c]) => c === 3);
+        if (threeWayTypes.length === 1 && threeWayTypes[0][0] === targetType) {
+          return {
+            options: shuffleArray(four),
+            oddId: odd.id,
+            oddName: odd.name,
+            hint: "Think about their Pokémon Type!",
+            ruleShort: `${targetType}-type`,
+            explanation: `${trio.map((p) => p.name).join(", ")} are all ${targetType}-type, while ${odd.name} is ${(odd.types || []).join("/")}.`
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  function generateGenOddPuzzle() {
+    const gens = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    const pool = getFilteredPool("elite4", "all");
+
+    for (const targetGen of gens) {
+      const inGen = shuffleArray(pool.filter((p) => p.gen === targetGen));
+      const outGen = shuffleArray(pool.filter((p) => p.gen !== targetGen));
+      if (inGen.length < 3 || outGen.length < 1) continue;
+
+      const trio = inGen.slice(0, 3);
+      const odd = outGen[0];
+      return {
+        options: shuffleArray([...trio, odd]),
+        oddId: odd.id,
+        oddName: odd.name,
+        hint: "Think about which Generation each Pokémon is from!",
+        ruleShort: `Gen ${targetGen}`,
+        explanation: `${trio.map((p) => p.name).join(", ")} are all from Gen ${targetGen}, while ${odd.name} is from Gen ${odd.gen}.`
+      };
+    }
+    return null;
+  }
+
+  function generateStageOddPuzzle() {
+    const basePool = shuffleArray(
+      COLLECTIBLE_POKEMON.filter((p) => p.stage === 1 && p.maxStage >= 2)
+    );
+    const finalPool = shuffleArray(
+      COLLECTIBLE_POKEMON.filter((p) => p.isFinal && p.maxStage >= 2)
+    );
+    if (basePool.length < 3 || finalPool.length < 3) return null;
+
+    const threeBase = Math.random() < 0.5;
+    if (threeBase) {
+      const trio = basePool.slice(0, 3);
+      const trioChains = new Set(trio.map((p) => p.chainId));
+      const odd = finalPool.find((p) => !trioChains.has(p.chainId));
+      if (!odd) return null;
+      return {
+        options: shuffleArray([...trio, odd]),
+        oddId: odd.id,
+        oddName: odd.name,
+        hint: "Look at their Evolution Stage (base form vs fully evolved)!",
+        ruleShort: "Base forms",
+        explanation: `${trio.map((p) => p.name).join(", ")} are all first-stage base forms, while ${odd.name} is fully evolved.`
+      };
+    } else {
+      const trio = finalPool.slice(0, 3);
+      const trioChains = new Set(trio.map((p) => p.chainId));
+      const odd = basePool.find((p) => !trioChains.has(p.chainId));
+      if (!odd) return null;
+      return {
+        options: shuffleArray([...trio, odd]),
+        oddId: odd.id,
+        oddName: odd.name,
+        hint: "Look at their Evolution Stage (base form vs fully evolved)!",
+        ruleShort: "Final evolutions",
+        explanation: `${trio.map((p) => p.name).join(", ")} are all fully evolved Pokémon, while ${odd.name} is still a base form.`
+      };
+    }
+  }
+
+  function generateLegendaryOddPuzzle() {
+    const legends = shuffleArray(
+      COLLECTIBLE_POKEMON.filter((p) => p.rarity === "legendary" || p.rarity === "mythical")
+    );
+    const regulars = shuffleArray(
+      COLLECTIBLE_POKEMON.filter((p) => p.rarity === "common" || p.rarity === "epic")
+    );
+    if (legends.length < 3 || regulars.length < 3) return null;
+
+    const threeLegends = Math.random() < 0.5;
+    if (threeLegends) {
+      const trio = legends.slice(0, 3);
+      const odd = regulars[0];
+      return {
+        options: shuffleArray([...trio, odd]),
+        oddId: odd.id,
+        oddName: odd.name,
+        hint: "Think about Legendary & Mythical status!",
+        ruleShort: "Legendary/Mythical",
+        explanation: `${trio.map((p) => p.name).join(", ")} are all Legendary/Mythical Pokémon, while ${odd.name} is a regular Pokémon.`
+      };
+    } else {
+      const trio = regulars.slice(0, 3);
+      const odd = legends[0];
+      return {
+        options: shuffleArray([...trio, odd]),
+        oddId: odd.id,
+        oddName: odd.name,
+        hint: "Think about Legendary & Mythical status!",
+        ruleShort: "Non-Legendary",
+        explanation: `${odd.name} is a Legendary/Mythical Pokémon, while ${trio.map((p) => p.name).join(", ")} are regular Pokémon.`
+      };
+    }
+  }
+
+  function buildOddOneOutDeck(count = 10) {
+    const generators = [
+      generateTypeOddPuzzle,
+      generateGenOddPuzzle,
+      generateStageOddPuzzle,
+      generateLegendaryOddPuzzle
+    ];
+    const puzzles = [];
+    let guard = 0;
+    while (puzzles.length < count && guard < 80) {
+      guard += 1;
+      const genFn = generators[puzzles.length % generators.length];
+      const puzzle = genFn();
+      if (puzzle) puzzles.push(puzzle);
+    }
+    return shuffleArray(puzzles);
+  }
+
+  function startOddGame() {
+    oddState.puzzles = buildOddOneOutDeck(10);
+    if (!oddState.puzzles.length) return;
+    oddState.currentIndex = 0;
+    oddState.score = 0;
+    oddState.hintsLeft = 3;
+    oddState.hintUsedThisRound = false;
+    oddState.answered = false;
+    oddState.history = [];
+
+    els.oddHudScore.textContent = "0";
+    showScreen("odd-game");
+    renderOddPuzzle();
+  }
+
+  function renderOddPuzzle() {
+    const total = oddState.puzzles.length;
+    const puzzle = oddState.puzzles[oddState.currentIndex];
+    oddState.answered = false;
+    oddState.hintUsedThisRound = false;
+
+    els.oddHudQuestion.textContent = `${oddState.currentIndex + 1} / ${total}`;
+    els.oddProgressFill.style.width = `${((oddState.currentIndex + 1) / total) * 100}%`;
+    els.oddHintsLeft.textContent = String(oddState.hintsLeft);
+    els.oddHintBtn.disabled = oddState.hintsLeft <= 0;
+    els.oddHintBanner.hidden = true;
+    els.oddHintBanner.textContent = "";
+    els.oddFeedback.hidden = true;
+
+    els.oddGrid.innerHTML = "";
+    puzzle.options.forEach((poke) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "odd-card";
+      btn.dataset.pokeId = String(poke.id);
+      btn.innerHTML = `
+        <img class="odd-card__img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" decoding="async" />
+        <span class="odd-card__name">${escapeHtml(poke.name)}</span>
+      `;
+      btn.addEventListener("click", () => handleOddPick(poke.id));
+      els.oddGrid.appendChild(btn);
+    });
+  }
+
+  function handleOddHint() {
+    if (oddState.answered || oddState.hintUsedThisRound || oddState.hintsLeft <= 0) return;
+    const puzzle = oddState.puzzles[oddState.currentIndex];
+    oddState.hintsLeft -= 1;
+    oddState.hintUsedThisRound = true;
+    els.oddHintsLeft.textContent = String(oddState.hintsLeft);
+    els.oddHintBtn.disabled = true;
+    els.oddHintBanner.textContent = `💡 ${puzzle.hint}`;
+    els.oddHintBanner.hidden = false;
+  }
+
+  function handleOddPick(pickedId) {
+    if (oddState.answered) return;
+    oddState.answered = true;
+    els.oddHintBtn.disabled = true;
+
+    const puzzle = oddState.puzzles[oddState.currentIndex];
+    const isCorrect = pickedId === puzzle.oddId;
+
+    const cards = els.oddGrid.querySelectorAll(".odd-card");
+    cards.forEach((card) => {
+      card.disabled = true;
+      const cid = Number(card.dataset.pokeId);
+      if (cid === puzzle.oddId) {
+        card.classList.add("is-odd-winner");
+      } else if (cid === pickedId && !isCorrect) {
+        card.classList.add("is-odd-wrong");
+      }
+    });
+
+    if (isCorrect) {
+      oddState.score += 1;
+      els.oddHudScore.textContent = String(oddState.score);
+    }
+
+    oddState.history.push({
+      oddId: puzzle.oddId,
+      oddName: puzzle.oddName,
+      ruleShort: puzzle.ruleShort,
+      correct: isCorrect
+    });
+
+    els.oddFeedback.className = `feedback-box feedback-box--${isCorrect ? "correct" : "incorrect"}`;
+    els.oddFeedbackIcon.textContent = isCorrect ? "✅" : "❌";
+    els.oddFeedbackTitle.textContent = isCorrect
+      ? `Correct! ${puzzle.oddName} is the Odd One Out.`
+      : `Not quite! ${puzzle.oddName} was the Odd One Out.`;
+    els.oddFeedbackDetail.textContent = puzzle.explanation;
+    els.oddFeedback.hidden = false;
+
+    const isLast = oddState.currentIndex >= oddState.puzzles.length - 1;
+    els.oddNextBtn.textContent = isLast ? "View Results →" : "Next Puzzle →";
+  }
+
+  function handleOddNext() {
+    if (oddState.currentIndex < oddState.puzzles.length - 1) {
+      oddState.currentIndex += 1;
+      renderOddPuzzle();
+    } else {
+      showOddResults();
+    }
+  }
+
+  function showOddResults() {
+    const items = oddState.history;
+    const total = items.length;
+    const correct = oddState.score;
+    const missed = total - correct;
+    const accuracy = total ? Math.round((correct / total) * 100) : 0;
+
+    els.oddResultsRank.textContent = getPerformanceMessage(accuracy);
+    els.oddResultsScore.textContent = String(correct);
+    els.oddResultsMax.textContent = `/ ${total}`;
+    els.oddResultsCorrect.textContent = String(correct);
+    els.oddResultsMissed.textContent = String(missed);
+    els.oddResultsAccuracy.textContent = `${accuracy}%`;
+
+    els.oddResultsRecap.innerHTML = "";
+    items.forEach((item, idx) => {
+      const li = document.createElement("li");
+      li.className = `recap-item recap-item--${item.correct ? "correct" : "incorrect"}`;
+      li.innerHTML = `
+        <span class="recap-item__left">
+          <img class="recap-thumb" src="${getPokemonArtworkUrl(item.oddId)}" alt="" loading="lazy" />
+          <span>${idx + 1}. ${escapeHtml(item.oddName)} (${escapeHtml(item.ruleShort)})</span>
+        </span>
+        <span class="recap-status">${item.correct ? "✓" : "✕"}</span>
+      `;
+      els.oddResultsRecap.appendChild(li);
+    });
+
+    showScreen("odd-results");
+  }
+
   /* ========================================================================
      Event Listeners
      ======================================================================== */
@@ -3029,6 +3371,26 @@
   }
   if (els.sizeBackMenuBtn) {
     els.sizeBackMenuBtn.addEventListener("click", () => showScreen("menu"));
+  }
+
+  // Odd One Out Mode Listeners
+  if (els.startOddGameBtn) {
+    els.startOddGameBtn.addEventListener("click", startOddGame);
+  }
+  if (els.oddHintBtn) {
+    els.oddHintBtn.addEventListener("click", handleOddHint);
+  }
+  if (els.oddNextBtn) {
+    els.oddNextBtn.addEventListener("click", handleOddNext);
+  }
+  if (els.oddQuitBtn) {
+    els.oddQuitBtn.addEventListener("click", () => showScreen("menu"));
+  }
+  if (els.oddPlayAgainBtn) {
+    els.oddPlayAgainBtn.addEventListener("click", startOddGame);
+  }
+  if (els.oddBackMenuBtn) {
+    els.oddBackMenuBtn.addEventListener("click", () => showScreen("menu"));
   }
 
   // Settings Modal
