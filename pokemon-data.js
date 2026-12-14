@@ -1,4 +1,4 @@
-const APP_VERSION = "v2.1.2";
+const APP_VERSION = "v2.2.0";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Evolution Catalog & Shops (v2.0.0)
@@ -14,11 +14,20 @@ function getPokemonArtworkUrl(id) {
 const HINTS_PER_GAME = 3;
 
 const TIER_BADGES = [
-  { key: "bronze", name: "Bronze", minPoints: 100, icon: "🥉" },
-  { key: "gold", name: "Gold", minPoints: 200, icon: "🥇" },
-  { key: "platinum", name: "Platinum", minPoints: 500, icon: "💠" },
-  { key: "diamond", name: "Diamond", minPoints: 1000, icon: "💎" },
-  { key: "master", name: "Master", minPoints: 2000, icon: "👑" }
+  { key: "bronze", name: "Bronze", minPoints: 200, icon: "🥉" },
+  { key: "silver", name: "Silver", minPoints: 500, icon: "🥈" },
+  { key: "gold", name: "Gold", minPoints: 1000, icon: "🥇" },
+  { key: "platinum", name: "Platinum", minPoints: 2000, icon: "💠" },
+  { key: "diamond", name: "Diamond", minPoints: 3000, icon: "💎" },
+  { key: "conqueror", name: "Conqueror", minPoints: 5000, icon: "👑" }
+];
+
+const RANKED_BADGES = [
+  { key: "trainer", name: "Trainer", minPoints: 500, icon: "🧢" },
+  { key: "gym-leader", name: "Gym Leader", minPoints: 1000, icon: "🏅" },
+  { key: "elite4", name: "Elite 4", minPoints: 2000, icon: "⚔️" },
+  { key: "champion", name: "Champion", minPoints: 3000, icon: "🏆" },
+  { key: "ranked-master", name: "Master", minPoints: 5000, icon: "👑" }
 ];
 
 const RARITY_ORDER = ["mythical", "legendary", "rare", "epic", "common"];

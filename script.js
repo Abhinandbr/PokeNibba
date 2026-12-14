@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.1.2
+   Pokémon Shadow Challenge — v2.2.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -138,6 +138,8 @@
     tierProgressPct: document.getElementById("tier-progress-pct"),
     tierProgressFill: document.getElementById("tier-progress-fill"),
     tierBadgesGrid: document.getElementById("tier-badges-grid"),
+    profileRankedPoints: document.getElementById("profile-ranked-points"),
+    rankedBadgesGrid: document.getElementById("ranked-badges-grid"),
     profileCollectionTotal: document.getElementById("profile-collection-total"),
     profileRarityCounts: document.getElementById("profile-rarity-counts"),
     profileShowcaseHeading: document.getElementById("profile-showcase-heading"),
@@ -330,7 +332,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.1.2";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.2.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -385,6 +387,7 @@
     if (!secondConfirm) return;
 
     account.totalPoints = 0;
+    account.rankedPoints = 0;
     account.collection = {};
     account.featuredIds = [];
     accounts[state.currentUser] = account;
@@ -412,8 +415,8 @@
 
   function getMaxShowcaseSlots(totalPoints) {
     const pts = Number(totalPoints) || 0;
-    if (pts >= 2000) return 4; // Master unlocks 4th slot
-    if (pts >= 1000) return 3; // Diamond unlocks 3rd slot
+    if (pts >= 5000) return 4; // Conqueror unlocks 4th slot
+    if (pts >= 3000) return 3; // Diamond unlocks 3rd slot
     return 2; // Normal players get 2 slots
   }
 
@@ -440,6 +443,7 @@
   function normalizeAccount(account) {
     if (!account) return null;
     account.totalPoints = Number(account.totalPoints) || 0;
+    account.rankedPoints = Number(account.rankedPoints) || 0;
     account.pokeCoins = Number(account.pokeCoins) || 0;
     if (!account.collection || typeof account.collection !== "object") {
       account.collection = {};
@@ -599,7 +603,7 @@
       els.tierProgressPct.textContent = `${pct}%`;
       els.tierProgressFill.style.width = `${pct}%`;
     } else {
-      els.tierProgressText.textContent = "Master Tier Achieved! Maximum rank unlocked.";
+      els.tierProgressText.textContent = "Conqueror Tier Achieved! Maximum tier unlocked.";
       els.tierProgressPct.textContent = "100%";
       els.tierProgressFill.style.width = "100%";
     }
@@ -618,6 +622,26 @@
       `;
       els.tierBadgesGrid.appendChild(card);
     });
+
+    // Ranked Badges
+    const rankedPoints = Number(account.rankedPoints) || 0;
+    if (els.profileRankedPoints) {
+      els.profileRankedPoints.textContent = `${rankedPoints} Ranked pts`;
+    }
+    if (els.rankedBadgesGrid && typeof RANKED_BADGES !== "undefined") {
+      els.rankedBadgesGrid.innerHTML = "";
+      RANKED_BADGES.forEach((badge) => {
+        const unlocked = rankedPoints >= badge.minPoints;
+        const card = document.createElement("div");
+        card.className = `tier-badge tier-badge--${badge.key} ${unlocked ? "is-unlocked" : "is-locked"}`;
+        card.innerHTML = `
+          <span class="tier-badge__icon" aria-hidden="true">${badge.icon}</span>
+          <span class="tier-badge__name">${escapeHtml(badge.name)}</span>
+          <span class="tier-badge__req">${unlocked ? "Unlocked" : `${badge.minPoints} pts`}</span>
+        `;
+        els.rankedBadgesGrid.appendChild(card);
+      });
+    }
 
     // Collection Summary by Rarity
     const entries = Object.values(account.collection);
@@ -652,8 +676,8 @@
     els.profileShowcaseGrid.innerHTML = "";
 
     const lockLabels = {
-      2: { tier: "Diamond", req: "1000 pts" },
-      3: { tier: "Master", req: "2000 pts" }
+      2: { tier: "Diamond", req: "3000 pts" },
+      3: { tier: "Conqueror", req: "5000 pts" }
     };
 
     for (let i = 0; i < 4; i += 1) {
@@ -757,6 +781,7 @@
         userId: rawId,
         passwordHash: passHash,
         totalPoints: 0,
+        rankedPoints: 0,
         pokeCoins: 0,
         collection: {},
         createdAt: new Date().toISOString()
@@ -843,7 +868,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.1.2 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.2.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.

@@ -1958,8 +1958,12 @@ body {
 
 .tier-badges-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+}
+
+.tier-badges-grid--ranked {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .tier-badge {
@@ -2007,6 +2011,11 @@ body {
   background: rgba(205, 127, 50, 0.14);
 }
 
+.tier-badge--silver.is-unlocked {
+  border-color: #cbd5e1;
+  background: rgba(203, 213, 225, 0.22);
+}
+
 .tier-badge--gold.is-unlocked {
   border-color: #f59e0b;
   background: rgba(245, 158, 11, 0.16);
@@ -2028,18 +2037,40 @@ body {
   inherits: false;
 }
 
+.tier-badge--trainer.is-unlocked {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.tier-badge--gym-leader.is-unlocked {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.16);
+}
+
+.tier-badge--elite4.is-unlocked {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.tier-badge--champion.is-unlocked {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+}
+
+.tier-badge--conqueror.is-unlocked,
+.tier-badge--ranked-master.is-unlocked,
 .tier-badge--master.is-unlocked {
   position: relative;
   overflow: hidden;
-  border-color: rgba(192, 132, 252, 0.32);
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.16));
+  border-color: rgba(239, 68, 68, 0.38);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.24), rgba(185, 28, 28, 0.18));
   box-shadow:
-    0 2px 12px rgba(168, 85, 247, 0.16),
+    0 2px 12px rgba(239, 68, 68, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  --chase-tail-1: rgba(192, 132, 252, 0.22);
-  --chase-core-1: rgba(192, 132, 252, 0.92);
-  --chase-tail-2: rgba(244, 114, 182, 0.22);
-  --chase-core-2: rgba(244, 114, 182, 0.92);
+  --chase-tail-1: rgba(239, 68, 68, 0.24);
+  --chase-core-1: rgba(239, 68, 68, 0.95);
+  --chase-tail-2: rgba(248, 113, 113, 0.24);
+  --chase-core-2: rgba(220, 38, 38, 0.94);
 }
 
 .collection-tile--legendary.surface-sheen,
@@ -2066,6 +2097,8 @@ body {
   --chase-core-2: rgba(192, 132, 252, 0.92);
 }
 
+.tier-badge--conqueror.is-unlocked::before,
+.tier-badge--ranked-master.is-unlocked::before,
 .tier-badge--master.is-unlocked::before,
 .surface-sheen::before {
   content: "";
@@ -2110,6 +2143,8 @@ body {
   }
 }
 
+.tier-badge--conqueror.is-unlocked::after,
+.tier-badge--ranked-master.is-unlocked::after,
 .tier-badge--master.is-unlocked::after,
 .surface-sheen::after {
   content: "";
@@ -2144,8 +2179,12 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tier-badge--conqueror.is-unlocked::before,
+  .tier-badge--ranked-master.is-unlocked::before,
   .tier-badge--master.is-unlocked::before,
   .surface-sheen::before,
+  .tier-badge--conqueror.is-unlocked::after,
+  .tier-badge--ranked-master.is-unlocked::after,
   .tier-badge--master.is-unlocked::after,
   .surface-sheen::after {
     animation: none;
@@ -3493,4 +3532,131 @@ body {
   font-size: 0.74rem;
   font-weight: 800;
   color: var(--text-primary);
+}
+
+
+/* ==========================================================================
+   v2.2.0 — Mode Packs (Unranked, Ranked Locked, Fun times) & Ranked Badges
+   ========================================================================== */
+
+.mode-pack {
+  margin-top: 22px;
+}
+
+.mode-pack:first-of-type {
+  margin-top: 14px;
+}
+
+.mode-pack__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 0 2px;
+}
+
+.mode-pack__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.mode-pack__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.mode-pack__pill--open {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+[data-theme="dark"] .mode-pack__pill--open {
+  color: #34d399;
+}
+
+.mode-pack__pill--locked {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+[data-theme="dark"] .mode-pack__pill--locked {
+  color: #f87171;
+}
+
+.mode-pack__pill--soon {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.difficulty-card--locked {
+  opacity: 0.72;
+  filter: saturate(0.45);
+  pointer-events: none;
+  user-select: none;
+}
+
+.difficulty-card--locked .card-visual {
+  position: relative;
+}
+
+.card-lock-overlay {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  backdrop-filter: blur(4px);
+}
+
+.btn--locked {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-color);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.mode-pack__empty {
+  padding: 26px 18px;
+  border-radius: var(--radius-lg);
+  border: 1.5px dashed var(--border-color);
+  background: var(--bg-card);
+  text-align: center;
+}
+
+.mode-pack__empty-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.badges-section--ranked {
+  margin-top: 14px;
+}
+
+@media (max-width: 560px) {
+  .tier-badges-grid--ranked {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
