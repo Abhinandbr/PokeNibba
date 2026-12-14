@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.4.0
+   Pokémon Shadow Challenge — v2.5.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -75,6 +75,40 @@
     colorResultsRecap: document.getElementById("color-results-recap"),
     colorPlayAgainBtn: document.getElementById("color-play-again-btn"),
     colorBackMenuBtn: document.getElementById("color-back-menu-btn"),
+
+    // Pixel Reveal Mode (Fun times)
+    pixelGameScreen: document.getElementById("pixel-game-screen"),
+    pixelResultsScreen: document.getElementById("pixel-results-screen"),
+    startPixelRevealBtn: document.getElementById("start-pixel-reveal-btn"),
+    pixelHudGen: document.getElementById("pixel-hud-gen"),
+    pixelHudQuestion: document.getElementById("pixel-hud-question"),
+    pixelHudScore: document.getElementById("pixel-hud-score"),
+    pixelQuitBtn: document.getElementById("pixel-quit-btn"),
+    pixelProgressFill: document.getElementById("pixel-progress-fill"),
+    pixelStagePill: document.getElementById("pixel-stage-pill"),
+    pixelEnhanceBtn: document.getElementById("pixel-enhance-btn"),
+    pixelCanvas: document.getElementById("pixel-canvas"),
+    pixelFallbackImg: document.getElementById("pixel-fallback-img"),
+    pixelFeedback: document.getElementById("pixel-feedback"),
+    pixelFeedbackTitle: document.getElementById("pixel-feedback-title"),
+    pixelFeedbackDetail: document.getElementById("pixel-feedback-detail"),
+    pixelGuessForm: document.getElementById("pixel-guess-form"),
+    pixelGuessInput: document.getElementById("pixel-guess-input"),
+    pixelSuggestionsList: document.getElementById("pixel-suggestions-list"),
+    pixelInputHint: document.getElementById("pixel-input-hint"),
+    pixelSubmitBtn: document.getElementById("pixel-submit-btn"),
+    pixelSkipBtn: document.getElementById("pixel-skip-btn"),
+    pixelNextBtn: document.getElementById("pixel-next-btn"),
+    pixelResultsGen: document.getElementById("pixel-results-gen"),
+    pixelResultsRank: document.getElementById("pixel-results-rank"),
+    pixelResultsScore: document.getElementById("pixel-results-score"),
+    pixelResultsMax: document.getElementById("pixel-results-max"),
+    pixelResultsSolved: document.getElementById("pixel-results-solved"),
+    pixelResultsInstant: document.getElementById("pixel-results-instant"),
+    pixelResultsAccuracy: document.getElementById("pixel-results-accuracy"),
+    pixelResultsRecap: document.getElementById("pixel-results-recap"),
+    pixelPlayAgainBtn: document.getElementById("pixel-play-again-btn"),
+    pixelBackMenuBtn: document.getElementById("pixel-back-menu-btn"),
 
     genFilterChips: document.getElementById("gen-filter-chips"),
     filterSummary: document.getElementById("filter-summary"),
@@ -369,7 +403,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.4.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.5.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -877,7 +911,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.4.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.5.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -1711,6 +1745,8 @@
     els.resultsScreen.hidden = screenName !== "results";
     if (els.colorGameScreen) els.colorGameScreen.hidden = screenName !== "color-game";
     if (els.colorResultsScreen) els.colorResultsScreen.hidden = screenName !== "color-results";
+    if (els.pixelGameScreen) els.pixelGameScreen.hidden = screenName !== "pixel-game";
+    if (els.pixelResultsScreen) els.pixelResultsScreen.hidden = screenName !== "pixel-results";
 
     if (screenName === "menu") {
       updateDifficultyCards();
@@ -2060,7 +2096,7 @@
 
 
   /* ========================================================================
-     Fun times — Color Match Mode (v2.4.0)
+     Fun times — Color Match Mode (v2.5.0)
      ======================================================================== */
 
   const colorState = {
@@ -2269,6 +2305,351 @@
     showScreen("color-results");
   }
 
+
+  /* ========================================================================
+     Fun times — Pixel Reveal Mode (v2.5.0)
+     ======================================================================== */
+
+  const PIXEL_STAGES = [
+    { pixels: 10, blurPx: 18, points: 100 },
+    { pixels: 16, blurPx: 13, points: 80 },
+    { pixels: 24, blurPx: 8, points: 60 },
+    { pixels: 36, blurPx: 5, points: 40 },
+    { pixels: 52, blurPx: 2.5, points: 20 }
+  ];
+
+  const pixelState = {
+    questions: [],
+    currentIndex: 0,
+    stageIndex: 0,
+    score: 0,
+    answered: false,
+    loadedImg: null,
+    useFallback: false,
+    suggestions: [],
+    activeSuggestionIndex: -1,
+    history: []
+  };
+
+  function drawPixelatedCanvas(img, pixelCount, revealFull = false) {
+    const canvas = els.pixelCanvas;
+    if (!canvas) return false;
+    const ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return false;
+
+    const size = canvas.width || 240;
+    ctx.clearRect(0, 0, size, size);
+
+    if (revealFull) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(img, 0, 0, size, size);
+      return true;
+    }
+
+    const off = document.createElement("canvas");
+    off.width = pixelCount;
+    off.height = pixelCount;
+    const offCtx = off.getContext && off.getContext("2d");
+    if (!offCtx) return false;
+
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.drawImage(img, 0, 0, pixelCount, pixelCount);
+
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, pixelCount, pixelCount, 0, 0, size, size);
+    return true;
+  }
+
+  function renderPixelStageVisual(revealFull = false) {
+    const stage = PIXEL_STAGES[pixelState.stageIndex] || PIXEL_STAGES[PIXEL_STAGES.length - 1];
+    if (pixelState.useFallback || !pixelState.loadedImg) {
+      els.pixelCanvas.hidden = true;
+      els.pixelFallbackImg.hidden = false;
+      els.pixelFallbackImg.style.filter = revealFull ? "none" : `blur(${stage.blurPx}px)`;
+      return;
+    }
+
+    els.pixelFallbackImg.hidden = true;
+    els.pixelCanvas.hidden = false;
+    try {
+      const ok = drawPixelatedCanvas(pixelState.loadedImg, stage.pixels, revealFull);
+      if (!ok) {
+        pixelState.useFallback = true;
+        els.pixelCanvas.hidden = true;
+        els.pixelFallbackImg.hidden = false;
+        els.pixelFallbackImg.style.filter = revealFull ? "none" : `blur(${stage.blurPx}px)`;
+      }
+    } catch {
+      pixelState.useFallback = true;
+      els.pixelCanvas.hidden = true;
+      els.pixelFallbackImg.hidden = false;
+      els.pixelFallbackImg.style.filter = revealFull ? "none" : `blur(${stage.blurPx}px)`;
+    }
+  }
+
+  function updatePixelStageUI() {
+    const stage = PIXEL_STAGES[pixelState.stageIndex];
+    const totalStages = PIXEL_STAGES.length;
+    els.pixelStagePill.textContent = `Stage ${pixelState.stageIndex + 1} / ${totalStages} · ${stage.points} pts`;
+    els.pixelEnhanceBtn.disabled = pixelState.answered || pixelState.stageIndex >= totalStages - 1;
+    els.pixelEnhanceBtn.textContent =
+      pixelState.stageIndex >= totalStages - 1 ? "Max Clarity" : "🔍 Enhance (-20 pts)";
+  }
+
+  function clearPixelSuggestions() {
+    pixelState.suggestions = [];
+    pixelState.activeSuggestionIndex = -1;
+    els.pixelSuggestionsList.innerHTML = "";
+    els.pixelSuggestionsList.hidden = true;
+  }
+
+  function renderPixelSuggestions(query) {
+    if (pixelState.answered) {
+      clearPixelSuggestions();
+      return;
+    }
+    const matches = findSuggestions(query);
+    pixelState.suggestions = matches;
+    pixelState.activeSuggestionIndex = -1;
+
+    if (!matches.length) {
+      els.pixelSuggestionsList.innerHTML = "";
+      els.pixelSuggestionsList.hidden = true;
+      return;
+    }
+
+    els.pixelSuggestionsList.innerHTML = "";
+    matches.forEach((entry, idx) => {
+      const li = document.createElement("li");
+      li.className = "suggestion-item";
+      li.setAttribute("role", "option");
+      li.innerHTML = `<span>${escapeHtml(entry.name)}</span><span class="suggestion-gen">Gen ${entry.gen}</span>`;
+
+      const selectThis = () => {
+        els.pixelGuessInput.value = entry.name;
+        els.pixelInputHint.hidden = true;
+        clearPixelSuggestions();
+        els.pixelGuessInput.focus();
+      };
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        selectThis();
+      });
+      li.addEventListener("click", selectThis);
+      els.pixelSuggestionsList.appendChild(li);
+    });
+    els.pixelSuggestionsList.hidden = false;
+  }
+
+  function startPixelRevealGame() {
+    const pool = getFilteredPool("elite4", state.selectedGen);
+    if (!pool.length) return;
+
+    pixelState.questions = shuffleArray(pool).slice(0, Math.min(10, pool.length));
+    pixelState.currentIndex = 0;
+    pixelState.score = 0;
+    pixelState.history = [];
+    pixelState.answered = false;
+
+    els.pixelHudGen.textContent = getGenLabel(state.selectedGen);
+    els.pixelHudScore.textContent = "0";
+    showScreen("pixel-game");
+    renderPixelQuestion();
+  }
+
+  function renderPixelQuestion() {
+    const total = pixelState.questions.length;
+    const poke = pixelState.questions[pixelState.currentIndex];
+    pixelState.stageIndex = 0;
+    pixelState.answered = false;
+    pixelState.loadedImg = null;
+    pixelState.useFallback = false;
+
+    els.pixelHudQuestion.textContent = `${pixelState.currentIndex + 1} / ${total}`;
+    els.pixelProgressFill.style.width = `${((pixelState.currentIndex + 1) / total) * 100}%`;
+    els.pixelFeedback.hidden = true;
+    els.pixelInputHint.hidden = true;
+    els.pixelGuessForm.hidden = false;
+    els.pixelGuessInput.disabled = false;
+    els.pixelGuessInput.value = "";
+    els.pixelSubmitBtn.disabled = false;
+    els.pixelSkipBtn.disabled = false;
+    els.pixelNextBtn.hidden = true;
+    clearPixelSuggestions();
+    updatePixelStageUI();
+
+    const artworkUrl = getPokemonArtworkUrl(poke.id);
+    els.pixelFallbackImg.src = artworkUrl;
+    els.pixelFallbackImg.alt = poke.name;
+
+    // Clear canvas while loading
+    if (els.pixelCanvas && els.pixelCanvas.getContext) {
+      const ctx = els.pixelCanvas.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, els.pixelCanvas.width, els.pixelCanvas.height);
+    }
+
+    const questionToken = pixelState.currentIndex;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      if (pixelState.currentIndex !== questionToken) return;
+      pixelState.loadedImg = img;
+      renderPixelStageVisual(pixelState.answered);
+    };
+    img.onerror = () => {
+      if (pixelState.currentIndex !== questionToken) return;
+      pixelState.useFallback = true;
+      renderPixelStageVisual(pixelState.answered);
+    };
+    img.src = artworkUrl;
+  }
+
+  function handlePixelEnhance() {
+    if (pixelState.answered) return;
+    if (pixelState.stageIndex < PIXEL_STAGES.length - 1) {
+      pixelState.stageIndex += 1;
+      updatePixelStageUI();
+      renderPixelStageVisual(false);
+    }
+  }
+
+  function finishPixelQuestion(status, pointsEarned, title, detail) {
+    pixelState.answered = true;
+    clearPixelSuggestions();
+    renderPixelStageVisual(true);
+    updatePixelStageUI();
+
+    const poke = pixelState.questions[pixelState.currentIndex];
+    pixelState.score += pointsEarned;
+    els.pixelHudScore.textContent = String(pixelState.score);
+
+    pixelState.history.push({
+      id: poke.id,
+      name: poke.name,
+      status,
+      stage: pixelState.stageIndex + 1,
+      points: pointsEarned
+    });
+
+    els.pixelFeedback.className = `feedback-banner feedback-banner--${status}`;
+    els.pixelFeedbackTitle.textContent = title;
+    els.pixelFeedbackDetail.textContent = detail;
+    els.pixelFeedback.hidden = false;
+
+    els.pixelGuessForm.hidden = true;
+    const isLast = pixelState.currentIndex >= pixelState.questions.length - 1;
+    els.pixelNextBtn.textContent = isLast ? "View Results →" : "Next Pokémon →";
+    els.pixelNextBtn.hidden = false;
+  }
+
+  function handlePixelGuessSubmit(event) {
+    event.preventDefault();
+    if (pixelState.answered) return;
+
+    const raw = els.pixelGuessInput.value.trim();
+    if (!raw) {
+      els.pixelInputHint.textContent = "Type a Pokémon name first.";
+      els.pixelInputHint.hidden = false;
+      return;
+    }
+
+    const resolved = resolveValidPokemonName(raw);
+    if (!resolved) {
+      els.pixelInputHint.textContent = "Select a valid Pokémon name from the suggestions.";
+      els.pixelInputHint.hidden = false;
+      return;
+    }
+
+    els.pixelInputHint.hidden = true;
+    const poke = pixelState.questions[pixelState.currentIndex];
+
+    if (normalizeName(resolved) === normalizeName(poke.name)) {
+      const stage = PIXEL_STAGES[pixelState.stageIndex];
+      finishPixelQuestion(
+        "correct",
+        stage.points,
+        `Spot on! +${stage.points} pts`,
+        `You identified ${poke.name} at Stage ${pixelState.stageIndex + 1}!`
+      );
+      return;
+    }
+
+    // Wrong guess: auto-sharpen to next stage if available, otherwise reveal
+    if (pixelState.stageIndex < PIXEL_STAGES.length - 1) {
+      pixelState.stageIndex += 1;
+      updatePixelStageUI();
+      renderPixelStageVisual(false);
+      els.pixelGuessInput.value = "";
+      clearPixelSuggestions();
+      els.pixelFeedback.className = "feedback-banner feedback-banner--incorrect";
+      els.pixelFeedbackTitle.textContent = `Not ${resolved}! Clarity enhanced.`;
+      els.pixelFeedbackDetail.textContent = `Now at Stage ${pixelState.stageIndex + 1} (${PIXEL_STAGES[pixelState.stageIndex].points} pts remaining). Try again!`;
+      els.pixelFeedback.hidden = false;
+      els.pixelGuessInput.focus();
+    } else {
+      finishPixelQuestion(
+        "incorrect",
+        0,
+        "Out of stages!",
+        `You guessed ${resolved}. It was ${poke.name}!`
+      );
+    }
+  }
+
+  function handlePixelSkip() {
+    if (pixelState.answered) return;
+    const poke = pixelState.questions[pixelState.currentIndex];
+    finishPixelQuestion("skipped", 0, "Skipped", `It was ${poke.name}!`);
+  }
+
+  function handlePixelNext() {
+    if (pixelState.currentIndex < pixelState.questions.length - 1) {
+      pixelState.currentIndex += 1;
+      renderPixelQuestion();
+    } else {
+      showPixelResults();
+    }
+  }
+
+  function showPixelResults() {
+    const items = pixelState.history;
+    const total = items.length;
+    const maxScore = total * 100;
+    const solved = items.filter((i) => i.status === "correct").length;
+    const instant = items.filter((i) => i.status === "correct" && i.stage === 1).length;
+    const accuracy = total ? Math.round((solved / total) * 100) : 0;
+
+    els.pixelResultsGen.textContent = getGenLabel(state.selectedGen);
+    els.pixelResultsRank.textContent = getPerformanceMessage(accuracy);
+    els.pixelResultsScore.textContent = String(pixelState.score);
+    els.pixelResultsMax.textContent = `/ ${maxScore}`;
+    els.pixelResultsSolved.textContent = `${solved} / ${total}`;
+    els.pixelResultsInstant.textContent = String(instant);
+    els.pixelResultsAccuracy.textContent = `${accuracy}%`;
+
+    els.pixelResultsRecap.innerHTML = "";
+    items.forEach((item, idx) => {
+      const li = document.createElement("li");
+      li.className = `recap-item recap-item--${item.status}`;
+      const label =
+        item.status === "correct"
+          ? `Stage ${item.stage} · +${item.points}`
+          : item.status === "skipped"
+          ? "Skipped"
+          : "Missed";
+      li.innerHTML = `
+        <span class="recap-item__left">
+          <img class="recap-thumb" src="${getPokemonArtworkUrl(item.id)}" alt="" loading="lazy" />
+          <span>${idx + 1}. ${escapeHtml(item.name)}</span>
+        </span>
+        <span class="recap-status">${label}</span>
+      `;
+      els.pixelResultsRecap.appendChild(li);
+    });
+
+    showScreen("pixel-results");
+  }
+
   /* ========================================================================
      Event Listeners
      ======================================================================== */
@@ -2324,6 +2705,40 @@
   }
   if (els.colorBackMenuBtn) {
     els.colorBackMenuBtn.addEventListener("click", () => showScreen("menu"));
+  }
+
+  // Pixel Reveal Mode Listeners
+  if (els.startPixelRevealBtn) {
+    els.startPixelRevealBtn.addEventListener("click", startPixelRevealGame);
+  }
+  if (els.pixelEnhanceBtn) {
+    els.pixelEnhanceBtn.addEventListener("click", handlePixelEnhance);
+  }
+  if (els.pixelGuessInput) {
+    els.pixelGuessInput.addEventListener("input", () => {
+      renderPixelSuggestions(els.pixelGuessInput.value);
+    });
+    els.pixelGuessInput.addEventListener("blur", () => {
+      setTimeout(clearPixelSuggestions, 160);
+    });
+  }
+  if (els.pixelGuessForm) {
+    els.pixelGuessForm.addEventListener("submit", handlePixelGuessSubmit);
+  }
+  if (els.pixelSkipBtn) {
+    els.pixelSkipBtn.addEventListener("click", handlePixelSkip);
+  }
+  if (els.pixelNextBtn) {
+    els.pixelNextBtn.addEventListener("click", handlePixelNext);
+  }
+  if (els.pixelQuitBtn) {
+    els.pixelQuitBtn.addEventListener("click", () => showScreen("menu"));
+  }
+  if (els.pixelPlayAgainBtn) {
+    els.pixelPlayAgainBtn.addEventListener("click", startPixelRevealGame);
+  }
+  if (els.pixelBackMenuBtn) {
+    els.pixelBackMenuBtn.addEventListener("click", () => showScreen("menu"));
   }
 
   // Settings Modal
