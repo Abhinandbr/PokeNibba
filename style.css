@@ -2184,7 +2184,7 @@ body {
 
 .pokemon-image.is-body-crop {
   transform: scale(2.15);
-  transition: opacity 0.2 ease;
+  transition: opacity 0.2s ease;
 }
 
 /* Results PC Banner */

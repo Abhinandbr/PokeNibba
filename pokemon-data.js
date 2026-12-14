@@ -1,4 +1,4 @@
-const APP_VERSION = "v1.4.0";
+const APP_VERSION = "v1.5.0";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Eggs & Autocomplete Registry
@@ -153,6 +153,7 @@ const DIFFICULTY_CONFIG = {
     label: "Easy",
     questionsPerRound: 10,
     pointsPerQuestion: 5,
+    penaltyPerWrong: 5,
     minCorrectForPC: 8,
     pcReward: 10,
     useSilhouette: false,
@@ -166,6 +167,7 @@ const DIFFICULTY_CONFIG = {
     label: "Medium",
     questionsPerRound: 15,
     pointsPerQuestion: 10,
+    penaltyPerWrong: 5,
     minCorrectForPC: 12,
     pcReward: 15,
     useSilhouette: true,
@@ -179,6 +181,7 @@ const DIFFICULTY_CONFIG = {
     label: "Hard",
     questionsPerRound: 20,
     pointsPerQuestion: 15,
+    penaltyPerWrong: 10,
     minCorrectForPC: 17,
     pcReward: 20,
     useSilhouette: true,
@@ -192,6 +195,7 @@ const DIFFICULTY_CONFIG = {
     label: "Elite 4",
     questionsPerRound: 30,
     pointsPerQuestion: 20,
+    penaltyPerWrong: 10,
     minCorrectForPC: 25,
     pcReward: 30,
     useSilhouette: false,

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v1.4.0
+   Pokémon Shadow Challenge — v1.5.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -294,7 +294,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.4.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.5.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -327,7 +327,7 @@
 
   function handleResetProfilePoints() {
     if (!state.currentUser) {
-      els.settingsStatus.textContent = "Sign in to a profile first to reset profile points.";
+      els.settingsStatus.textContent = "Sign in to a profile first to reset your profile.";
       els.settingsStatus.hidden = false;
       return;
     }
@@ -336,12 +336,26 @@
     const account = normalizeAccount(accounts[state.currentUser]);
     if (!account) return;
 
+    const ownedCount = Object.keys(account.collection || {}).length;
+
+    const firstConfirm = window.confirm(
+      `Reset all accumulated tier points AND your hatched Pokémon collection for "${account.userId}"?`
+    );
+    if (!firstConfirm) return;
+
+    const secondConfirm = window.confirm(
+      `Final confirmation: This will permanently reset your points to 0 and delete all ${ownedCount} unique Pokémon from your collection. Continue?`
+    );
+    if (!secondConfirm) return;
+
     account.totalPoints = 0;
+    account.collection = {};
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
     updateHeaderAccountUI();
+    renderProfileAccountView();
 
-    els.settingsStatus.textContent = `Accumulated tier points reset to 0 for ${account.userId}.`;
+    els.settingsStatus.textContent = `Tier points reset to 0 and Pokémon collection cleared for ${account.userId}.`;
     els.settingsStatus.hidden = false;
   }
 
@@ -634,7 +648,7 @@
     const prevPoints = account.totalPoints;
     const prevTiers = getUnlockedTiers(prevPoints).map((t) => t.key);
 
-    account.totalPoints = prevPoints + earnedPoints;
+    account.totalPoints = Math.max(0, prevPoints + earnedPoints);
     account.pokeCoins += earnedPC;
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
@@ -1235,7 +1249,8 @@
 
     els.imageLoader.hidden = false;
 
-void img.offsetWidth;
+    // Commit hidden + 1/4th cropped state immediately before loading the next image
+    void img.offsetWidth;
 
     const artworkUrl = getPokemonArtworkUrl(currentPokemon.id);
     img.onload = () => {
@@ -1340,17 +1355,19 @@ void img.offsetWidth;
         `It's ${currentPokemon.name}!`
       );
     } else {
+      const penalty = config.penaltyPerWrong || 0;
+      state.score -= penalty;
       state.incorrectCount += 1;
       state.history.push({
         id: currentPokemon.id,
         name: currentPokemon.name,
         status: "incorrect",
         guess: resolvedGuess,
-        points: 0
+        points: -penalty
       });
       lockQuestionAndShowFeedback(
         "incorrect",
-        "Not quite!",
+        penalty > 0 ? `Not quite! -${penalty} points` : "Not quite!",
         `You guessed ${resolvedGuess}. The correct answer was ${currentPokemon.name}.`
       );
     }
@@ -1420,7 +1437,11 @@ void img.offsetWidth;
     els.resultsPcBanner.hidden = false;
 
     if (accountUpdate) {
-      let note = `+${accountUpdate.earnedPoints} pts added to ${accountUpdate.userId} (Total: ${accountUpdate.totalPoints} pts)`;
+      const ptsPhrase =
+        accountUpdate.earnedPoints < 0
+          ? `${accountUpdate.earnedPoints} pts deducted from ${accountUpdate.userId}`
+          : `+${accountUpdate.earnedPoints} pts added to ${accountUpdate.userId}`;
+      let note = `${ptsPhrase} (Total: ${accountUpdate.totalPoints} pts)`;
       if (accountUpdate.newlyUnlocked.length > 0) {
         const badgesText = accountUpdate.newlyUnlocked
           .map((t) => `${t.icon} ${t.name}`)
@@ -1455,6 +1476,8 @@ void img.offsetWidth;
           ? `+${item.points}`
           : item.status === "skipped"
           ? "Skipped"
+          : item.points < 0
+          ? `${item.points}`
           : "Missed";
 
       li.innerHTML = `
