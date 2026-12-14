@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v1.3.3
+   Pokémon Shadow Challenge — v1.4.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -294,7 +294,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.3.3";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.4.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -505,9 +505,12 @@
 
     // Collection Inventory
     const entries = Object.values(account.collection);
-    const rarityRank = { legendary: 0, rare: 1, common: 2 };
+    const normalizeRarity = (r) => (r === "rare" ? "epic" : r || "common");
+    const rarityRank = { legendary: 0, epic: 1, common: 2 };
     entries.sort((a, b) => {
-      const diff = (rarityRank[a.rarity] ?? 3) - (rarityRank[b.rarity] ?? 3);
+      const ra = normalizeRarity(a.rarity);
+      const rb = normalizeRarity(b.rarity);
+      const diff = (rarityRank[ra] ?? 3) - (rarityRank[rb] ?? 3);
       return diff !== 0 ? diff : a.name.localeCompare(b.name);
     });
 
@@ -524,13 +527,14 @@
     }
 
     entries.forEach((item) => {
+      const displayRarity = normalizeRarity(item.rarity);
       const tile = document.createElement("div");
-      tile.className = `collection-tile collection-tile--${item.rarity}`;
+      tile.className = `collection-tile collection-tile--${displayRarity}`;
       tile.innerHTML = `
         <span class="collection-tile__count">x${item.count || 1}</span>
         <img class="collection-tile__img" src="${getPokemonArtworkUrl(item.id)}" alt="${escapeHtml(item.name)}" loading="lazy" />
         <span class="collection-tile__name">${escapeHtml(item.name)}</span>
-        <span class="collection-tile__rarity">${escapeHtml(item.rarity)}</span>
+        <span class="collection-tile__rarity">${escapeHtml(displayRarity)}</span>
       `;
       els.collectionGrid.appendChild(tile);
     });
@@ -669,7 +673,7 @@
 
     els.eggShopGrid.innerHTML = "";
 
-    ["common", "rare", "legendary"].forEach((rarityKey) => {
+    ["common", "mystery", "epic", "legendary"].forEach((rarityKey) => {
       const egg = EGG_SHOP_CONFIG[rarityKey];
       const canAfford = Boolean(account && balance >= egg.cost);
 
@@ -760,7 +764,22 @@
     els.eggCrackTitle.textContent = "Cracking...";
 
     setTimeout(() => {
-      const pool = egg.pool;
+      let resolvedRarityKey = egg.key;
+      if (egg.isMystery && Array.isArray(egg.odds)) {
+        const totalWeight = egg.odds.reduce((sum, o) => sum + o.weight, 0);
+        let roll = Math.random() * totalWeight;
+        resolvedRarityKey = egg.odds[0].rarity;
+        for (const entry of egg.odds) {
+          roll -= entry.weight;
+          if (roll <= 0) {
+            resolvedRarityKey = entry.rarity;
+            break;
+          }
+        }
+      }
+
+      const resolvedEgg = EGG_SHOP_CONFIG[resolvedRarityKey] || egg;
+      const pool = resolvedEgg.pool;
       const hatched = pool[Math.floor(Math.random() * pool.length)];
 
       // Save to player's collection inventory
@@ -774,12 +793,13 @@
           if (existing) {
             isNew = false;
             existing.count = (existing.count || 1) + 1;
+            if (existing.rarity === "rare") existing.rarity = "epic";
             totalOwned = existing.count;
           } else {
             account.collection[hatched.id] = {
               id: hatched.id,
               name: hatched.name,
-              rarity: egg.key,
+              rarity: resolvedRarityKey,
               count: 1,
               firstHatchedAt: new Date().toISOString()
             };
@@ -789,14 +809,19 @@
         }
       }
 
+      if (egg.isMystery) {
+        els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${resolvedRarityKey}`;
+        els.eggCrackRarityBadge.textContent = `Mystery → ${resolvedEgg.rarityLabel}!`;
+      }
+
       els.eggVisualBtn.hidden = true;
       els.eggCrackTitle.textContent = `You hatched ${hatched.name}!`;
       els.hatchPokemonImg.src = getPokemonArtworkUrl(hatched.id);
       els.hatchPokemonImg.alt = hatched.name;
       els.hatchPokemonName.textContent = hatched.name;
       els.hatchPokemonSub.textContent = isNew
-        ? `Added to your collection (${egg.rarityLabel})`
-        : `Duplicate added! You now own x${totalOwned} (${egg.rarityLabel})`;
+        ? `Added to your collection (${resolvedEgg.rarityLabel})`
+        : `Duplicate added! You now own x${totalOwned} (${resolvedEgg.rarityLabel})`;
       els.hatchNewBadge.hidden = !isNew;
 
       els.eggHatchResult.hidden = false;

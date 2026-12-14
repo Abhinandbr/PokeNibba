@@ -526,7 +526,7 @@ body {
 
 .difficulty-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -684,17 +684,6 @@ body {
 /* ==========================================================================
    Buttons
    ========================================================================== */
-/* Remove unwanted mobile tap highlight */
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Keep keyboard focus accessible */
-button:focus:not(:focus-visible),
-a:focus:not(:focus-visible) {
-  outline: none;
-}
 
 .btn {
   display: inline-flex;
@@ -2725,4 +2714,138 @@ body.modal-open {
     padding: 10px 0 4px;
     margin-top: 4px;
   }
+}
+
+/* ==========================================================================
+   v1.4.0 — Official Pokémon-Themed Hero Title, Epic (Purple) & Mystery Eggs
+   ========================================================================== */
+
+.hero-title--pokemon {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 2px 0 12px;
+  line-height: 1.08;
+}
+
+.hero-pokemon-logo {
+  width: clamp(190px, 48vw, 248px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 3px 6px rgba(24, 34, 53, 0.14));
+}
+
+.hero-title-sub {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 4.2vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 820px) {
+  .hero-title--pokemon {
+    align-items: center;
+  }
+}
+
+/* Epic Egg — Purple Theme (replaces Rare) */
+.collection-tile--epic,
+.collection-tile--rare {
+  border-color: #a855f7;
+  background: rgba(168, 85, 247, 0.1);
+}
+
+.egg-card--epic,
+.egg-card--rare {
+  border-color: rgba(168, 85, 247, 0.6);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.1), var(--bg-page));
+}
+
+.egg-card__art--epic,
+.egg-card__art--rare {
+  background: rgba(168, 85, 247, 0.2);
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);
+}
+
+.rarity-pill--epic,
+.rarity-pill--rare {
+  background: rgba(168, 85, 247, 0.18);
+  color: #7e22ce;
+}
+
+[data-theme="dark"] .rarity-pill--epic,
+[data-theme="dark"] .rarity-pill--rare {
+  color: #d8b4fe;
+}
+
+.btn--egg-epic,
+.btn--egg-rare {
+  background: linear-gradient(135deg, #9333ea, #7e22ce);
+  color: #ffffff;
+}
+
+.egg-visual--epic,
+.egg-visual--rare {
+  border-color: #a855f7;
+  box-shadow: 0 0 24px rgba(168, 85, 247, 0.45);
+}
+
+/* Mystery Egg — Multi-Rarity Holographic Theme (50 PC) */
+.egg-card--mystery {
+  border-color: rgba(14, 165, 233, 0.58);
+  background: linear-gradient(
+    180deg,
+    rgba(14, 165, 233, 0.1),
+    rgba(168, 85, 247, 0.08) 55%,
+    var(--bg-page)
+  );
+}
+
+.egg-card__art--mystery {
+  position: relative;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(168, 85, 247, 0.25), rgba(245, 158, 11, 0.25));
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.3);
+}
+
+.egg-card__art--mystery::after {
+  content: "?";
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0ea5e9, #9333ea);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg-surface);
+}
+
+.rarity-pill--mystery {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(168, 85, 247, 0.22), rgba(245, 158, 11, 0.22));
+  color: #0369a1;
+}
+
+[data-theme="dark"] .rarity-pill--mystery {
+  color: #7dd3fc;
+}
+
+.btn--egg-mystery {
+  background: linear-gradient(135deg, #0ea5e9, #9333ea);
+  color: #ffffff;
+}
+
+.egg-visual--mystery {
+  border-color: #0ea5e9;
+  box-shadow:
+    0 0 22px rgba(14, 165, 233, 0.4),
+    0 0 34px rgba(168, 85, 247, 0.28);
 }

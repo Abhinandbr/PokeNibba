@@ -1,4 +1,4 @@
-const APP_VERSION = "v1.3.3";
+const APP_VERSION = "v1.4.0";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Eggs & Autocomplete Registry
@@ -55,10 +55,25 @@ const EGG_SHOP_CONFIG = {
       { id: 909, name: "Fuecoco" }
     ]
   },
-  rare: {
-    key: "rare",
-    name: "Rare Egg",
-    rarityLabel: "Rare",
+  mystery: {
+    key: "mystery",
+    name: "Mystery Egg",
+    rarityLabel: "All Rarities",
+    cost: 50,
+    icon: "🥚",
+    isMystery: true,
+    description: "Can hatch any rarity: 50% Common, 40% Epic, or 10% Legendary!",
+    odds: [
+      { rarity: "common", weight: 50 },
+      { rarity: "epic", weight: 40 },
+      { rarity: "legendary", weight: 10 }
+    ],
+    pool: []
+  },
+  epic: {
+    key: "epic",
+    name: "Epic Egg",
+    rarityLabel: "Epic",
     cost: 100,
     icon: "🥚",
     description: "Hatches a powerful evolved or pseudo-legendary Pokémon.",
