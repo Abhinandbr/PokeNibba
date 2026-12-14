@@ -512,7 +512,7 @@
             </div>
           </section>
 
-          <!-- Packet 3: Fun times (Empty for now) -->
+          <!-- Packet 3: Fun times -->
           <section class="mode-packet mode-packet--fun" data-packet="fun" aria-labelledby="pack-fun-title">
             <button
               type="button"
@@ -522,7 +522,7 @@
             >
               <div class="mode-packet__art mode-packet__art--fun" aria-hidden="true">
                 <img
-                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png"
+                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/235.png"
                   alt=""
                   loading="lazy"
                 />
@@ -530,7 +530,7 @@
               <div class="mode-packet__info">
                 <div class="mode-packet__title-row">
                   <h2 id="pack-fun-title" class="mode-packet__title">Fun times</h2>
-                  <span class="mode-pack__pill mode-pack__pill--soon">Coming Soon</span>
+                  <span class="mode-pack__pill mode-pack__pill--open">1 Mode</span>
                 </div>
                 <p class="mode-packet__desc">
                   Special mini-games, party modes, and quirky Pokémon challenges.
@@ -540,8 +540,39 @@
             </button>
 
             <div id="packet-content-fun" class="mode-packet__content" hidden>
-              <div class="mode-pack__empty">
-                <p class="mode-pack__empty-text">No modes here yet — fun mini-games are coming soon!</p>
+              <div class="difficulty-grid" role="list">
+                <!-- Color Match Card -->
+                <article class="difficulty-card difficulty-card--fun" role="listitem">
+                  <div class="card-visual card-visual--fun" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/235.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--fun">Fun Mode</span>
+                      <span class="points-tag">Color Accuracy %</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Color Match</h3>
+                    <p class="difficulty-card__desc">
+                      Match the real colour of 10 random Pokémon by tuning Hue, Saturation &amp; Brightness.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">10 Pokémon</span>
+                      <span class="meta-pill">🎨 Hue • Sat • Bright</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="start-color-match-btn"
+                      class="btn btn--fun btn--block"
+                    >
+                      Start Color Match
+                    </button>
+                  </div>
+                </article>
               </div>
             </div>
           </section>
@@ -729,6 +760,194 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== COLOR MATCH GAMEPLAY SCREEN ==================== -->
+      <section
+        id="color-game-screen"
+        class="screen"
+        aria-label="Color Match Gameplay"
+        hidden
+      >
+        <div class="game-card color-game-card">
+          <div class="hud">
+            <div class="hud-left">
+              <span class="mode-badge mode-badge--fun">Color Match</span>
+              <span id="color-hud-gen" class="gen-pill">All Gens</span>
+              <span id="color-hud-question" class="hud-stat">1 / 10</span>
+            </div>
+            <div class="hud-right">
+              <div class="score-pill">
+                <span class="score-pill__label">Avg</span>
+                <span id="color-hud-avg" class="score-pill__value">--%</span>
+              </div>
+              <button
+                type="button"
+                id="color-quit-btn"
+                class="btn btn--ghost btn--sm"
+                title="Back to Main Menu"
+              >
+                Menu
+              </button>
+            </div>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div id="color-progress-fill" class="progress-fill" style="width: 10%"></div>
+          </div>
+
+          <div class="color-stage-header">
+            <h2 id="color-poke-name" class="color-poke-name">Pikachu</h2>
+            <p id="color-stage-prompt" class="color-stage-prompt">
+              Adjust Hue, Saturation &amp; Brightness to match its true colour
+            </p>
+          </div>
+
+          <!-- Single live preview (before lock-in) -->
+          <div id="color-live-stage" class="pokemon-stage color-live-stage">
+            <img
+              id="color-live-img"
+              class="pokemon-image color-live-img"
+              src=""
+              alt="Pokémon to colour-match"
+              decoding="async"
+            />
+          </div>
+
+          <!-- Side-by-side comparison (after lock-in) -->
+          <div id="color-compare-stage" class="color-compare-stage" hidden>
+            <div class="color-compare-pane">
+              <span class="color-compare-label">Your Match</span>
+              <div class="color-compare-box">
+                <img id="color-user-img" class="color-compare-img" src="" alt="Your colour match" />
+              </div>
+            </div>
+            <div class="color-compare-pane">
+              <span class="color-compare-label">Real Colour</span>
+              <div class="color-compare-box color-compare-box--real">
+                <img id="color-real-img" class="color-compare-img" src="" alt="True Pokémon colour" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Accuracy Result Banner -->
+          <div id="color-feedback-banner" class="color-feedback-banner" hidden>
+            <span id="color-feedback-pct" class="color-feedback-pct">96%</span>
+            <span id="color-feedback-rating" class="color-feedback-rating">Perfect!</span>
+          </div>
+
+          <!-- Sliders -->
+          <div id="color-controls" class="color-controls">
+            <label class="color-slider-row" for="slider-hue">
+              <div class="color-slider-head">
+                <span class="color-slider-label">Hue</span>
+                <span id="val-hue" class="color-slider-val">0°</span>
+              </div>
+              <input
+                type="range"
+                id="slider-hue"
+                class="color-slider color-slider--hue"
+                min="0"
+                max="359"
+                value="0"
+              />
+            </label>
+
+            <label class="color-slider-row" for="slider-sat">
+              <div class="color-slider-head">
+                <span class="color-slider-label">Saturation</span>
+                <span id="val-sat" class="color-slider-val">100%</span>
+              </div>
+              <input
+                type="range"
+                id="slider-sat"
+                class="color-slider color-slider--sat"
+                min="0"
+                max="200"
+                value="100"
+              />
+            </label>
+
+            <label class="color-slider-row" for="slider-bri">
+              <div class="color-slider-head">
+                <span class="color-slider-label">Brightness</span>
+                <span id="val-bri" class="color-slider-val">100%</span>
+              </div>
+              <input
+                type="range"
+                id="slider-bri"
+                class="color-slider color-slider--bri"
+                min="20"
+                max="180"
+                value="100"
+              />
+            </label>
+          </div>
+
+          <div class="color-actions">
+            <button type="button" id="color-submit-btn" class="btn btn--fun btn--block">
+              Lock In Colour
+            </button>
+            <button type="button" id="color-next-btn" class="btn btn--primary btn--block" hidden>
+              Next Pokémon →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== COLOR MATCH RESULTS SCREEN ==================== -->
+      <section
+        id="color-results-screen"
+        class="screen"
+        aria-label="Color Match Results"
+        hidden
+      >
+        <div class="results-card">
+          <div class="results-header">
+            <div class="results-badges">
+              <span class="mode-badge mode-badge--fun">Color Match</span>
+              <span id="color-results-gen" class="gen-pill">All Gens</span>
+            </div>
+            <h2 class="results-title">Colour Challenge Complete!</h2>
+            <p id="color-results-rating-msg" class="results-rank">Excellent!</p>
+          </div>
+
+          <div class="results-score-hero">
+            <span class="results-score-label">Average Colour Accuracy</span>
+            <div class="results-score-value">
+              <span id="color-results-avg">0%</span>
+            </div>
+          </div>
+
+          <div class="results-stats-grid">
+            <div class="stat-tile stat-tile--correct">
+              <span class="stat-tile__label">Perfect (95%+)</span>
+              <span id="color-results-perfects" class="stat-tile__value">0</span>
+            </div>
+            <div class="stat-tile stat-tile--accuracy">
+              <span class="stat-tile__label">Best Match</span>
+              <span id="color-results-best" class="stat-tile__value">0%</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-tile__label">Rating</span>
+              <span id="color-results-tier" class="stat-tile__value color-tier-text">—</span>
+            </div>
+          </div>
+
+          <div class="recap-section">
+            <h3 class="recap-heading">Pokémon Colour Recap</h3>
+            <ul id="color-results-recap" class="recap-list"></ul>
+          </div>
+
+          <div class="results-actions">
+            <button type="button" id="color-play-again-btn" class="btn btn--fun">
+              Play Again
+            </button>
+            <button type="button" id="color-back-menu-btn" class="btn btn--secondary">
+              Back to Main Menu
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -754,7 +973,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.3.0</span>
+            <span id="app-version-badge" class="version-badge">v2.4.0</span>
           </p>
         </div>
         <button

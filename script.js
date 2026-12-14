@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.3.0
+   Pokémon Shadow Challenge — v2.4.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -37,6 +37,44 @@
     menuScreen: document.getElementById("menu-screen"),
     gameScreen: document.getElementById("game-screen"),
     resultsScreen: document.getElementById("results-screen"),
+    colorGameScreen: document.getElementById("color-game-screen"),
+    colorResultsScreen: document.getElementById("color-results-screen"),
+
+    // Color Match Mode (Fun times)
+    startColorMatchBtn: document.getElementById("start-color-match-btn"),
+    colorHudGen: document.getElementById("color-hud-gen"),
+    colorHudQuestion: document.getElementById("color-hud-question"),
+    colorHudAvg: document.getElementById("color-hud-avg"),
+    colorQuitBtn: document.getElementById("color-quit-btn"),
+    colorProgressFill: document.getElementById("color-progress-fill"),
+    colorPokeName: document.getElementById("color-poke-name"),
+    colorStagePrompt: document.getElementById("color-stage-prompt"),
+    colorLiveStage: document.getElementById("color-live-stage"),
+    colorLiveImg: document.getElementById("color-live-img"),
+    colorCompareStage: document.getElementById("color-compare-stage"),
+    colorUserImg: document.getElementById("color-user-img"),
+    colorRealImg: document.getElementById("color-real-img"),
+    colorFeedbackBanner: document.getElementById("color-feedback-banner"),
+    colorFeedbackPct: document.getElementById("color-feedback-pct"),
+    colorFeedbackRating: document.getElementById("color-feedback-rating"),
+    colorControls: document.getElementById("color-controls"),
+    sliderHue: document.getElementById("slider-hue"),
+    sliderSat: document.getElementById("slider-sat"),
+    sliderBri: document.getElementById("slider-bri"),
+    valHue: document.getElementById("val-hue"),
+    valSat: document.getElementById("val-sat"),
+    valBri: document.getElementById("val-bri"),
+    colorSubmitBtn: document.getElementById("color-submit-btn"),
+    colorNextBtn: document.getElementById("color-next-btn"),
+    colorResultsGen: document.getElementById("color-results-gen"),
+    colorResultsRatingMsg: document.getElementById("color-results-rating-msg"),
+    colorResultsAvg: document.getElementById("color-results-avg"),
+    colorResultsPerfects: document.getElementById("color-results-perfects"),
+    colorResultsBest: document.getElementById("color-results-best"),
+    colorResultsTier: document.getElementById("color-results-tier"),
+    colorResultsRecap: document.getElementById("color-results-recap"),
+    colorPlayAgainBtn: document.getElementById("color-play-again-btn"),
+    colorBackMenuBtn: document.getElementById("color-back-menu-btn"),
 
     genFilterChips: document.getElementById("gen-filter-chips"),
     filterSummary: document.getElementById("filter-summary"),
@@ -106,7 +144,32 @@
     playAgainBtn: document.getElementById("play-again-btn"),
     backMenuBtn: document.getElementById("back-menu-btn"),
 
-    // Settings Modal
+    // Color Match Mode Listeners
+  if (els.startColorMatchBtn) {
+    els.startColorMatchBtn.addEventListener("click", startColorMatchGame);
+  }
+  if (els.sliderHue && els.sliderSat && els.sliderBri) {
+    [els.sliderHue, els.sliderSat, els.sliderBri].forEach((slider) => {
+      slider.addEventListener("input", updateColorPreview);
+    });
+  }
+  if (els.colorSubmitBtn) {
+    els.colorSubmitBtn.addEventListener("click", handleColorSubmit);
+  }
+  if (els.colorNextBtn) {
+    els.colorNextBtn.addEventListener("click", handleColorNext);
+  }
+  if (els.colorQuitBtn) {
+    els.colorQuitBtn.addEventListener("click", () => showScreen("menu"));
+  }
+  if (els.colorPlayAgainBtn) {
+    els.colorPlayAgainBtn.addEventListener("click", startColorMatchGame);
+  }
+  if (els.colorBackMenuBtn) {
+    els.colorBackMenuBtn.addEventListener("click", () => showScreen("menu"));
+  }
+
+  // Settings Modal
     settingsModal: document.getElementById("settings-modal"),
     appVersionBadge: document.getElementById("app-version-badge"),
     settingsCloseBtn: document.getElementById("settings-close-btn"),
@@ -331,7 +394,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.3.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.4.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -839,7 +902,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.3.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.4.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -1671,6 +1734,8 @@
     els.menuScreen.hidden = screenName !== "menu";
     els.gameScreen.hidden = screenName !== "game";
     els.resultsScreen.hidden = screenName !== "results";
+    if (els.colorGameScreen) els.colorGameScreen.hidden = screenName !== "color-game";
+    if (els.colorResultsScreen) els.colorResultsScreen.hidden = screenName !== "color-results";
 
     if (screenName === "menu") {
       updateDifficultyCards();
@@ -2016,6 +2081,217 @@
     });
 
     showScreen("results");
+  }
+
+
+  /* ========================================================================
+     Fun times — Color Match Mode (v2.4.0)
+     ======================================================================== */
+
+  const colorState = {
+    questions: [],
+    currentIndex: 0,
+    locked: false,
+    targetHue: 0,
+    targetSat: 100,
+    targetBri: 100,
+    history: []
+  };
+
+  function getColorRating(pct) {
+    if (pct >= 95) return { label: "Perfect!", tier: "perfect" };
+    if (pct >= 85) return { label: "Excellent!", tier: "excellent" };
+    if (pct >= 70) return { label: "Good!", tier: "good" };
+    if (pct >= 50) return { label: "Close!", tier: "close" };
+    return { label: "Keep practising!", tier: "practice" };
+  }
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function getColorFilterCss(sliderHue, sliderSat, sliderBri) {
+    const deltaHue = ((sliderHue - colorState.targetHue) % 360 + 360) % 360;
+    const effectiveSat = Math.max(0, 100 + (sliderSat - colorState.targetSat));
+    const effectiveBri = Math.max(20, 100 + (sliderBri - colorState.targetBri));
+    return `hue-rotate(${deltaHue}deg) saturate(${effectiveSat}%) brightness(${effectiveBri}%)`;
+  }
+
+  function updateColorPreview() {
+    const h = Number(els.sliderHue.value);
+    const s = Number(els.sliderSat.value);
+    const b = Number(els.sliderBri.value);
+    els.valHue.textContent = `${h}°`;
+    els.valSat.textContent = `${s}%`;
+    els.valBri.textContent = `${b}%`;
+    els.colorLiveImg.style.filter = getColorFilterCss(h, s, b);
+  }
+
+  function calculateColorAccuracy(sliderHue, sliderSat, sliderBri) {
+    const rawHueDiff = Math.abs(sliderHue - colorState.targetHue);
+    const hueDiff = Math.min(rawHueDiff, 360 - rawHueDiff);
+    const satDiff = Math.abs(sliderSat - colorState.targetSat);
+    const briDiff = Math.abs(sliderBri - colorState.targetBri);
+
+    if (hueDiff <= 2 && satDiff <= 2 && briDiff <= 2) {
+      return 100;
+    }
+
+    const hueAcc = Math.max(0, 1 - hueDiff / 140);
+    const satAcc = Math.max(0, 1 - satDiff / 120);
+    const briAcc = Math.max(0, 1 - briDiff / 100);
+
+    return Math.max(0, Math.min(100, Math.round((hueAcc * 0.5 + satAcc * 0.25 + briAcc * 0.25) * 100)));
+  }
+
+  function startColorMatchGame() {
+    const pool = getFilteredPool("elite4", state.selectedGen);
+    if (!pool.length) return;
+
+    colorState.questions = shuffleArray(pool).slice(0, Math.min(10, pool.length));
+    colorState.currentIndex = 0;
+    colorState.history = [];
+    colorState.locked = false;
+
+    els.colorHudGen.textContent = getGenLabel(state.selectedGen);
+    els.colorHudAvg.textContent = "--%";
+    showScreen("color-game");
+    renderColorQuestion();
+  }
+
+  function renderColorQuestion() {
+    const total = colorState.questions.length;
+    const poke = colorState.questions[colorState.currentIndex];
+    colorState.locked = false;
+
+    // Pick a hidden true-colour target slider position so players match by eye
+    colorState.targetHue = randomInt(0, 359);
+    colorState.targetSat = randomInt(40, 160);
+    colorState.targetBri = randomInt(55, 145);
+
+    // Pick an initial scrambled position noticeably away from the target
+    const hueOffset = randomInt(65, 295);
+    const startHue = (colorState.targetHue + hueOffset) % 360;
+    const satDir = colorState.targetSat > 100 ? -1 : 1;
+    const startSat = Math.max(10, Math.min(190, colorState.targetSat + satDir * randomInt(35, 65)));
+    const briDir = colorState.targetBri > 100 ? -1 : 1;
+    const startBri = Math.max(35, Math.min(165, colorState.targetBri + briDir * randomInt(22, 42)));
+
+    els.colorHudQuestion.textContent = `${colorState.currentIndex + 1} / ${total}`;
+    els.colorProgressFill.style.width = `${((colorState.currentIndex + 1) / total) * 100}%`;
+    els.colorPokeName.textContent = poke.name;
+    els.colorStagePrompt.textContent = "Adjust Hue, Saturation & Brightness to match its true colour";
+
+    const artworkUrl = getPokemonArtworkUrl(poke.id);
+    els.colorLiveImg.src = artworkUrl;
+    els.colorLiveImg.alt = poke.name;
+    els.colorLiveStage.hidden = false;
+    els.colorCompareStage.hidden = true;
+    els.colorFeedbackBanner.hidden = true;
+
+    els.sliderHue.disabled = false;
+    els.sliderSat.disabled = false;
+    els.sliderBri.disabled = false;
+    els.sliderHue.value = String(startHue);
+    els.sliderSat.value = String(startSat);
+    els.sliderBri.value = String(startBri);
+    updateColorPreview();
+
+    els.colorSubmitBtn.hidden = false;
+    els.colorNextBtn.hidden = true;
+  }
+
+  function handleColorSubmit() {
+    if (colorState.locked) return;
+    colorState.locked = true;
+
+    const poke = colorState.questions[colorState.currentIndex];
+    const h = Number(els.sliderHue.value);
+    const s = Number(els.sliderSat.value);
+    const b = Number(els.sliderBri.value);
+    const filterCss = getColorFilterCss(h, s, b);
+
+    const accuracy = calculateColorAccuracy(h, s, b);
+    const rating = getColorRating(accuracy);
+
+    colorState.history.push({
+      id: poke.id,
+      name: poke.name,
+      accuracy,
+      rating: rating.label,
+      tier: rating.tier
+    });
+
+    const avg = Math.round(
+      colorState.history.reduce((sum, item) => sum + item.accuracy, 0) / colorState.history.length
+    );
+    els.colorHudAvg.textContent = `${avg}%`;
+
+    els.sliderHue.disabled = true;
+    els.sliderSat.disabled = true;
+    els.sliderBri.disabled = true;
+
+    const artworkUrl = getPokemonArtworkUrl(poke.id);
+    els.colorUserImg.src = artworkUrl;
+    els.colorUserImg.style.filter = filterCss;
+    els.colorRealImg.src = artworkUrl;
+    els.colorRealImg.style.filter = "none";
+
+    els.colorLiveStage.hidden = true;
+    els.colorCompareStage.hidden = false;
+    els.colorStagePrompt.textContent = "Compare your match with the real colour";
+
+    els.colorFeedbackPct.textContent = `${accuracy}%`;
+    els.colorFeedbackRating.textContent = rating.label;
+    els.colorFeedbackBanner.className = `color-feedback-banner color-feedback-banner--${rating.tier}`;
+    els.colorFeedbackBanner.hidden = false;
+
+    const isLast = colorState.currentIndex >= colorState.questions.length - 1;
+    els.colorSubmitBtn.hidden = true;
+    els.colorNextBtn.textContent = isLast ? "View Summary →" : "Next Pokémon →";
+    els.colorNextBtn.hidden = false;
+  }
+
+  function handleColorNext() {
+    if (colorState.currentIndex < colorState.questions.length - 1) {
+      colorState.currentIndex += 1;
+      renderColorQuestion();
+    } else {
+      showColorResults();
+    }
+  }
+
+  function showColorResults() {
+    const items = colorState.history;
+    const avg = items.length
+      ? Math.round(items.reduce((sum, i) => sum + i.accuracy, 0) / items.length)
+      : 0;
+    const perfects = items.filter((i) => i.accuracy >= 95).length;
+    const best = items.length ? Math.max(...items.map((i) => i.accuracy)) : 0;
+    const overall = getColorRating(avg);
+
+    els.colorResultsGen.textContent = getGenLabel(state.selectedGen);
+    els.colorResultsRatingMsg.textContent = overall.label;
+    els.colorResultsAvg.textContent = `${avg}%`;
+    els.colorResultsPerfects.textContent = String(perfects);
+    els.colorResultsBest.textContent = `${best}%`;
+    els.colorResultsTier.textContent = overall.label;
+
+    els.colorResultsRecap.innerHTML = "";
+    items.forEach((item, idx) => {
+      const li = document.createElement("li");
+      li.className = `recap-item recap-item--color-${item.tier}`;
+      li.innerHTML = `
+        <span class="recap-item__left">
+          <img class="recap-thumb" src="${getPokemonArtworkUrl(item.id)}" alt="" loading="lazy" />
+          <span>${idx + 1}. ${escapeHtml(item.name)}</span>
+        </span>
+        <span class="color-recap-badge color-recap-badge--${item.tier}">${item.accuracy}% · ${escapeHtml(item.rating)}</span>
+      `;
+      els.colorResultsRecap.appendChild(li);
+    });
+
+    showScreen("color-results");
   }
 
   /* ========================================================================

@@ -3849,3 +3849,281 @@ body {
     font-size: 0.8rem;
   }
 }
+
+
+/* ==========================================================================
+   v2.4.0 — Fun times: Color Match Mode
+   ========================================================================== */
+
+.card-visual--fun {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.24), rgba(251, 191, 36, 0.24), rgba(56, 189, 248, 0.24));
+}
+
+.mode-badge--fun {
+  background: linear-gradient(135deg, #ec4899, #f59e0b);
+  color: #ffffff;
+}
+
+.btn--fun {
+  background: linear-gradient(135deg, #ec4899, #f59e0b);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.26);
+}
+
+.btn--fun:hover {
+  filter: brightness(1.06);
+}
+
+.color-stage-header {
+  text-align: center;
+  margin: 12px 0 10px;
+}
+
+.color-poke-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.color-stage-prompt {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.color-live-stage {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+.color-live-img {
+  width: 210px;
+  height: 210px;
+  object-fit: contain;
+  transition: none;
+}
+
+.color-compare-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.color-compare-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-compare-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.color-compare-box {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 185px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-color);
+  background: var(--bg-subtle);
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+
+.color-compare-box--real {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.color-compare-img {
+  width: 100%;
+  height: 100%;
+  max-width: 155px;
+  max-height: 155px;
+  object-fit: contain;
+}
+
+.color-feedback-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  margin: 10px 0 14px;
+  font-family: var(--font-display);
+  border: 1.5px solid transparent;
+}
+
+.color-feedback-pct {
+  font-size: 1.55rem;
+  font-weight: 800;
+}
+
+.color-feedback-rating {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.color-feedback-banner--perfect {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #059669;
+}
+
+.color-feedback-banner--excellent {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #2563eb;
+}
+
+.color-feedback-banner--good {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(139, 92, 246, 0.45);
+  color: #7c3aed;
+}
+
+.color-feedback-banner--close {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #d97706;
+}
+
+.color-feedback-banner--practice {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #dc2626;
+}
+
+[data-theme="dark"] .color-feedback-banner--perfect { color: #34d399; }
+[data-theme="dark"] .color-feedback-banner--excellent { color: #60a5fa; }
+[data-theme="dark"] .color-feedback-banner--good { color: #a78bfa; }
+[data-theme="dark"] .color-feedback-banner--close { color: #fbbf24; }
+[data-theme="dark"] .color-feedback-banner--practice { color: #f87171; }
+
+.color-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 14px 0 18px;
+}
+
+.color-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.color-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.color-slider-val {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.color-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.color-slider--hue {
+  background: linear-gradient(
+    90deg,
+    #ef4444 0%,
+    #f59e0b 17%,
+    #eab308 33%,
+    #22c55e 50%,
+    #06b6d4 67%,
+    #6366f1 83%,
+    #ef4444 100%
+  );
+}
+
+.color-slider--sat {
+  background: linear-gradient(90deg, #94a3b8 0%, #3b82f6 50%, #ec4899 100%);
+}
+
+.color-slider--bri {
+  background: linear-gradient(90deg, #0f172a 0%, #64748b 50%, #f8fafc 100%);
+  border: 1px solid var(--border-color);
+}
+
+.color-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--text-primary);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+  cursor: pointer;
+}
+
+.color-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--text-primary);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+  cursor: pointer;
+}
+
+.color-slider:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.color-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.color-tier-text {
+  font-size: 1rem !important;
+}
+
+.color-recap-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.color-recap-badge--perfect { background: rgba(16, 185, 129, 0.16); color: #059669; }
+.color-recap-badge--excellent { background: rgba(59, 130, 246, 0.16); color: #2563eb; }
+.color-recap-badge--good { background: rgba(139, 92, 246, 0.16); color: #7c3aed; }
+.color-recap-badge--close { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+.color-recap-badge--practice { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+
+[data-theme="dark"] .color-recap-badge--perfect { color: #34d399; }
+[data-theme="dark"] .color-recap-badge--excellent { color: #60a5fa; }
+[data-theme="dark"] .color-recap-badge--good { color: #a78bfa; }
+[data-theme="dark"] .color-recap-badge--close { color: #fbbf24; }
+[data-theme="dark"] .color-recap-badge--practice { color: #f87171; }
