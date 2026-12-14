@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.7.0
+   Pokémon Shadow Challenge — v2.8.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -172,6 +172,24 @@
     oddResultsRecap: document.getElementById("odd-results-recap"),
     oddPlayAgainBtn: document.getElementById("odd-play-again-btn"),
     oddBackMenuBtn: document.getElementById("odd-back-menu-btn"),
+
+    // 4x4 Image Tile Puzzle Mode (Fun times)
+    puzzleGameScreen: document.getElementById("puzzle-game-screen"),
+    startPuzzleGameBtn: document.getElementById("start-puzzle-game-btn"),
+    puzzleHudPlaced: document.getElementById("puzzle-hud-placed"),
+    puzzleHudMoves: document.getElementById("puzzle-hud-moves"),
+    puzzleHudTime: document.getElementById("puzzle-hud-time"),
+    puzzleQuitBtn: document.getElementById("puzzle-quit-btn"),
+    puzzlePokeLabel: document.getElementById("puzzle-poke-label"),
+    puzzlePeekBtn: document.getElementById("puzzle-peek-btn"),
+    puzzleBoard: document.getElementById("puzzle-board"),
+    puzzlePeekOverlay: document.getElementById("puzzle-peek-overlay"),
+    puzzlePeekImg: document.getElementById("puzzle-peek-img"),
+    puzzleSolvedBanner: document.getElementById("puzzle-solved-banner"),
+    puzzleSolvedTitle: document.getElementById("puzzle-solved-title"),
+    puzzleSolvedDetail: document.getElementById("puzzle-solved-detail"),
+    puzzleNextBtn: document.getElementById("puzzle-next-btn"),
+    puzzleReshuffleBtn: document.getElementById("puzzle-reshuffle-btn"),
 
     genFilterChips: document.getElementById("gen-filter-chips"),
     filterSummary: document.getElementById("filter-summary"),
@@ -466,7 +484,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.7.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.8.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -974,7 +992,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.7.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.8.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -1605,7 +1623,7 @@
     if (state.selectedGen === "all") {
       els.filterSummary.textContent = `Showing all ${totalUnique} Pokémon (10 / 15 / 20 / 30 per round)`;
     } else {
-      els.filterSummary.textContent = `${getGenLabel(state.selectedGen)}: ${totalUnique} Pokémon available across all modes`;
+      els.filterSummary.textContent = `${getGenLabel(state.selectedGen)}: ${totalUnique} Pokémon available in Unranked modes`;
     }
   }
 
@@ -1814,6 +1832,10 @@
     if (els.sizeResultsScreen) els.sizeResultsScreen.hidden = screenName !== "size-results";
     if (els.oddGameScreen) els.oddGameScreen.hidden = screenName !== "odd-game";
     if (els.oddResultsScreen) els.oddResultsScreen.hidden = screenName !== "odd-results";
+    if (els.puzzleGameScreen) els.puzzleGameScreen.hidden = screenName !== "puzzle-game";
+    if (screenName !== "puzzle-game" && typeof stopPuzzleTimer === "function") {
+      stopPuzzleTimer();
+    }
 
     if (screenName === "menu") {
       updateDifficultyCards();
@@ -2163,7 +2185,7 @@
 
 
   /* ========================================================================
-     Fun times — Color Match Mode (v2.7.0)
+     Fun times — Color Match Mode (v2.8.0)
      ======================================================================== */
 
   const colorState = {
@@ -2223,7 +2245,7 @@
   }
 
   function startColorMatchGame() {
-    const pool = getFilteredPool("elite4", state.selectedGen);
+    const pool = getFilteredPool("elite4", "all");
     if (!pool.length) return;
 
     colorState.questions = shuffleArray(pool).slice(0, Math.min(10, pool.length));
@@ -2231,7 +2253,7 @@
     colorState.history = [];
     colorState.locked = false;
 
-    els.colorHudGen.textContent = getGenLabel(state.selectedGen);
+    els.colorHudGen.textContent = "All Gens";
     els.colorHudAvg.textContent = "--%";
     showScreen("color-game");
     renderColorQuestion();
@@ -2348,7 +2370,7 @@
     const best = items.length ? Math.max(...items.map((i) => i.accuracy)) : 0;
     const overall = getColorRating(avg);
 
-    els.colorResultsGen.textContent = getGenLabel(state.selectedGen);
+    els.colorResultsGen.textContent = "All Gens";
     els.colorResultsRatingMsg.textContent = overall.label;
     els.colorResultsAvg.textContent = `${avg}%`;
     els.colorResultsPerfects.textContent = String(perfects);
@@ -2374,7 +2396,7 @@
 
 
   /* ========================================================================
-     Fun times — Pixel Reveal Mode (v2.7.0)
+     Fun times — Pixel Reveal Mode (v2.8.0)
      ======================================================================== */
 
   const PIXEL_STAGES = [
@@ -2517,7 +2539,7 @@
   }
 
   function startPixelRevealGame() {
-    const pool = getFilteredPool("elite4", state.selectedGen);
+    const pool = getFilteredPool("elite4", "all");
     if (!pool.length) return;
 
     pixelState.questions = shuffleArray(pool).slice(0, Math.min(10, pool.length));
@@ -2526,7 +2548,7 @@
     pixelState.history = [];
     pixelState.answered = false;
 
-    els.pixelHudGen.textContent = getGenLabel(state.selectedGen);
+    els.pixelHudGen.textContent = "All Gens";
     els.pixelHudScore.textContent = "0";
     showScreen("pixel-game");
     renderPixelQuestion();
@@ -2700,7 +2722,7 @@
     const instant = items.filter((i) => i.status === "correct" && i.stage === 1).length;
     const accuracy = total ? Math.round((solved / total) * 100) : 0;
 
-    els.pixelResultsGen.textContent = getGenLabel(state.selectedGen);
+    els.pixelResultsGen.textContent = "All Gens";
     els.pixelResultsRank.textContent = getPerformanceMessage(accuracy);
     els.pixelResultsScore.textContent = String(pixelState.score);
     els.pixelResultsMax.textContent = `/ ${maxScore}`;
@@ -2733,7 +2755,7 @@
 
 
   /* ========================================================================
-     Fun times — Heavier or Taller Mixed Mode (v2.7.0)
+     Fun times — Heavier or Taller Mixed Mode (v2.8.0)
      ======================================================================== */
 
   const sizeState = {
@@ -2769,7 +2791,7 @@
   }
 
   function startSizeGame() {
-    const rawPool = getFilteredPool("elite4", state.selectedGen);
+    const rawPool = getFilteredPool("elite4", "all");
     const validPool = rawPool.filter((p) => Boolean(getPokemonMeasure(p)));
     if (validPool.length < 2) return;
 
@@ -2781,7 +2803,7 @@
     sizeState.lost = false;
     sizeState.history = [];
 
-    els.sizeHudGen.textContent = getGenLabel(state.selectedGen);
+    els.sizeHudGen.textContent = "All Gens";
     els.sizeHudStreak.textContent = "0";
     els.sizeHudBest.textContent = String(sizeState.bestStreak);
 
@@ -2914,7 +2936,7 @@
   }
 
   function showSizeResults() {
-    els.sizeResultsGen.textContent = getGenLabel(state.selectedGen);
+    els.sizeResultsGen.textContent = "All Gens";
     els.sizeResultsStreak.textContent = String(sizeState.streak);
 
     let msg = "Nice warm-up — Pokédex sizes can be wild!";
@@ -2948,7 +2970,7 @@
 
 
   /* ========================================================================
-     Fun times — Odd One Out Mode (v2.7.0)
+     Fun times — Odd One Out Mode (v2.8.0)
      ======================================================================== */
 
   const oddState = {
@@ -3259,6 +3281,177 @@
     showScreen("odd-results");
   }
 
+
+  /* ========================================================================
+     Fun times — 4x4 Image Tile Puzzle Mode (v2.8.0)
+     ======================================================================== */
+
+  const PUZZLE_GRID_SIZE = 4;
+  const PUZZLE_TILE_COUNT = PUZZLE_GRID_SIZE * PUZZLE_GRID_SIZE;
+
+  const puzzleState = {
+    pokemon: null,
+    tiles: [], // tiles[slotIndex] = originalTileIndex (0..15)
+    selectedSlot: null,
+    moves: 0,
+    elapsedSeconds: 0,
+    timerId: null,
+    peekTimeoutId: null,
+    solved: false
+  };
+
+  function formatPuzzleTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  }
+
+  function stopPuzzleTimer() {
+    if (puzzleState.timerId) {
+      clearInterval(puzzleState.timerId);
+      puzzleState.timerId = null;
+    }
+    if (puzzleState.peekTimeoutId) {
+      clearTimeout(puzzleState.peekTimeoutId);
+      puzzleState.peekTimeoutId = null;
+    }
+  }
+
+  function startPuzzleTimer() {
+    stopPuzzleTimer();
+    puzzleState.elapsedSeconds = 0;
+    els.puzzleHudTime.textContent = "0:00";
+    puzzleState.timerId = setInterval(() => {
+      puzzleState.elapsedSeconds += 1;
+      els.puzzleHudTime.textContent = formatPuzzleTime(puzzleState.elapsedSeconds);
+    }, 1000);
+  }
+
+  function countPlacedTiles(tiles) {
+    let placed = 0;
+    for (let i = 0; i < tiles.length; i += 1) {
+      if (tiles[i] === i) placed += 1;
+    }
+    return placed;
+  }
+
+  function generateScrambledTiles() {
+    const ordered = Array.from({ length: PUZZLE_TILE_COUNT }, (_, i) => i);
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const shuffled = shuffleArray(ordered);
+      if (countPlacedTiles(shuffled) <= 3) return shuffled;
+    }
+    return shuffleArray(ordered);
+  }
+
+  function startPuzzleGame() {
+    const pool = getFilteredPool("elite4", "all");
+    if (!pool.length) return;
+
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    puzzleState.pokemon = chosen;
+    puzzleState.tiles = generateScrambledTiles();
+    puzzleState.selectedSlot = null;
+    puzzleState.moves = 0;
+    puzzleState.solved = false;
+
+    const artworkUrl = getPokemonArtworkUrl(chosen.id);
+    els.puzzlePeekImg.src = artworkUrl;
+    els.puzzlePeekOverlay.hidden = true;
+    els.puzzlePeekBtn.disabled = false;
+    els.puzzleSolvedBanner.hidden = true;
+    els.puzzlePokeLabel.textContent = "Tap two tiles to swap them";
+    els.puzzleHudMoves.textContent = "0";
+    els.puzzleBoard.classList.remove("is-solved");
+
+    showScreen("puzzle-game");
+    renderPuzzleBoard();
+    startPuzzleTimer();
+  }
+
+  function renderPuzzleBoard() {
+    const artworkUrl = getPokemonArtworkUrl(puzzleState.pokemon.id);
+    const placed = countPlacedTiles(puzzleState.tiles);
+    els.puzzleHudPlaced.textContent = `${placed} / ${PUZZLE_TILE_COUNT}`;
+
+    els.puzzleBoard.innerHTML = "";
+    puzzleState.tiles.forEach((origIdx, slotIdx) => {
+      const tileBtn = document.createElement("button");
+      tileBtn.type = "button";
+      tileBtn.className = "puzzle-tile";
+      if (puzzleState.selectedSlot === slotIdx) {
+        tileBtn.classList.add("is-selected");
+      }
+      if (origIdx === slotIdx && !puzzleState.solved) {
+        tileBtn.classList.add("is-correct-slot");
+      }
+      tileBtn.disabled = puzzleState.solved;
+
+      const origRow = Math.floor(origIdx / PUZZLE_GRID_SIZE);
+      const origCol = origIdx % PUZZLE_GRID_SIZE;
+      const posX = (origCol / (PUZZLE_GRID_SIZE - 1)) * 100;
+      const posY = (origRow / (PUZZLE_GRID_SIZE - 1)) * 100;
+
+      tileBtn.style.backgroundImage = `url("${artworkUrl}")`;
+      tileBtn.style.backgroundSize = `${PUZZLE_GRID_SIZE * 100}% ${PUZZLE_GRID_SIZE * 100}%`;
+      tileBtn.style.backgroundPosition = `${posX}% ${posY}%`;
+      tileBtn.setAttribute("aria-label", `Puzzle tile ${slotIdx + 1}`);
+      tileBtn.addEventListener("click", () => handlePuzzleTileTap(slotIdx));
+      els.puzzleBoard.appendChild(tileBtn);
+    });
+  }
+
+  function handlePuzzleTileTap(slotIdx) {
+    if (puzzleState.solved) return;
+
+    if (puzzleState.selectedSlot === null) {
+      puzzleState.selectedSlot = slotIdx;
+      renderPuzzleBoard();
+      return;
+    }
+
+    if (puzzleState.selectedSlot === slotIdx) {
+      puzzleState.selectedSlot = null;
+      renderPuzzleBoard();
+      return;
+    }
+
+    // Swap the two tiles
+    const a = puzzleState.selectedSlot;
+    const b = slotIdx;
+    [puzzleState.tiles[a], puzzleState.tiles[b]] = [puzzleState.tiles[b], puzzleState.tiles[a]];
+    puzzleState.selectedSlot = null;
+    puzzleState.moves += 1;
+    els.puzzleHudMoves.textContent = String(puzzleState.moves);
+
+    if (countPlacedTiles(puzzleState.tiles) === PUZZLE_TILE_COUNT) {
+      puzzleState.solved = true;
+      stopPuzzleTimer();
+      els.puzzleBoard.classList.add("is-solved");
+      els.puzzlePeekBtn.disabled = true;
+      els.puzzlePokeLabel.textContent = `✨ ${puzzleState.pokemon.name}!`;
+      els.puzzleSolvedTitle.textContent = `Solved — It's ${puzzleState.pokemon.name}!`;
+      els.puzzleSolvedDetail.textContent = `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}).`;
+      els.puzzleSolvedBanner.hidden = false;
+    }
+
+    renderPuzzleBoard();
+  }
+
+  function handlePuzzlePeek() {
+    if (puzzleState.solved) return;
+    if (puzzleState.peekTimeoutId) {
+      clearTimeout(puzzleState.peekTimeoutId);
+    }
+    els.puzzlePeekOverlay.hidden = false;
+    els.puzzlePeekBtn.disabled = true;
+    puzzleState.peekTimeoutId = setTimeout(() => {
+      els.puzzlePeekOverlay.hidden = true;
+      els.puzzlePeekBtn.disabled = puzzleState.solved;
+      puzzleState.peekTimeoutId = null;
+    }, 2000);
+  }
+
   /* ========================================================================
      Event Listeners
      ======================================================================== */
@@ -3391,6 +3584,23 @@
   }
   if (els.oddBackMenuBtn) {
     els.oddBackMenuBtn.addEventListener("click", () => showScreen("menu"));
+  }
+
+  // 4x4 Tile Puzzle Mode Listeners
+  if (els.startPuzzleGameBtn) {
+    els.startPuzzleGameBtn.addEventListener("click", startPuzzleGame);
+  }
+  if (els.puzzlePeekBtn) {
+    els.puzzlePeekBtn.addEventListener("click", handlePuzzlePeek);
+  }
+  if (els.puzzleNextBtn) {
+    els.puzzleNextBtn.addEventListener("click", startPuzzleGame);
+  }
+  if (els.puzzleReshuffleBtn) {
+    els.puzzleReshuffleBtn.addEventListener("click", startPuzzleGame);
+  }
+  if (els.puzzleQuitBtn) {
+    els.puzzleQuitBtn.addEventListener("click", () => showScreen("menu"));
   }
 
   // Settings Modal

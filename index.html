@@ -166,17 +166,6 @@
           </div>
         </div>
 
-        <!-- Generation Filter Bar -->
-        <div class="filter-bar" aria-label="Filter by Pokémon generation">
-          <div class="filter-bar__header">
-            <span class="filter-bar__label">Filter by Generation</span>
-            <span id="filter-summary" class="filter-bar__summary">
-              Showing all 405 Pokémon (10 / 15 / 20 / 30 per round)
-            </span>
-          </div>
-          <div id="gen-filter-chips" class="gen-chips" role="group" aria-label="Generation selection"></div>
-        </div>
-
         <!-- Openable Mode Packets -->
         <div class="mode-packets-stack">
           <!-- Packet 1: Unranked Modes -->
@@ -207,6 +196,17 @@
             </button>
 
             <div id="packet-content-unranked" class="mode-packet__content" hidden>
+              <!-- Generation Filter Bar (Unranked Modes Only) -->
+              <div class="filter-bar filter-bar--in-packet" aria-label="Filter Unranked modes by Pokémon generation">
+                <div class="filter-bar__header">
+                  <span class="filter-bar__label">Filter by Generation</span>
+                  <span id="filter-summary" class="filter-bar__summary">
+                    Showing all 405 Pokémon (10 / 15 / 20 / 30 per round)
+                  </span>
+                </div>
+                <div id="gen-filter-chips" class="gen-chips" role="group" aria-label="Generation selection"></div>
+              </div>
+
               <div class="difficulty-grid" role="list">
                 <!-- Easy Card -->
                 <article class="difficulty-card difficulty-card--easy" role="listitem">
@@ -353,7 +353,7 @@
             </div>
           </section>
 
-          <!-- Packet 2: Ranked Modes (Locked) -->
+          <!-- Packet 2: Ranked Modes (Locked — Harder Modes Only) -->
           <section class="mode-packet mode-packet--ranked" data-packet="ranked" aria-labelledby="pack-ranked-title">
             <button
               type="button"
@@ -372,10 +372,10 @@
               <div class="mode-packet__info">
                 <div class="mode-packet__title-row">
                   <h2 id="pack-ranked-title" class="mode-packet__title">Ranked Modes</h2>
-                  <span class="mode-pack__pill mode-pack__pill--locked">🔒 Locked</span>
+                  <span class="mode-pack__pill mode-pack__pill--locked">🔒 3 Modes</span>
                 </div>
                 <p class="mode-packet__desc">
-                  Competitive challenges for +5 XP per correct answer and exclusive Ranked Badges.
+                  High-stakes Hard, Elite 4 &amp; Odd One Out challenges for +5 XP per answer and Ranked Badges.
                 </p>
               </div>
               <span class="mode-packet__chevron" aria-hidden="true">▾</span>
@@ -383,68 +383,6 @@
 
             <div id="packet-content-ranked" class="mode-packet__content" hidden>
               <div class="difficulty-grid" role="list">
-                <!-- Ranked Easy (Locked) -->
-                <article class="difficulty-card difficulty-card--easy difficulty-card--locked" role="listitem" aria-disabled="true">
-                  <div class="card-visual card-visual--easy" aria-hidden="true">
-                    <img
-                      class="card-visual__img"
-                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
-                      alt=""
-                      loading="lazy"
-                    />
-                    <span class="card-lock-overlay">🔒</span>
-                  </div>
-                  <div class="difficulty-card__body">
-                    <div class="difficulty-card__top">
-                      <span class="mode-badge mode-badge--easy">Easy</span>
-                      <span class="points-tag">+5 XP / correct</span>
-                    </div>
-                    <h3 class="difficulty-card__title">Full Colour Mode</h3>
-                    <p class="difficulty-card__desc">
-                      Competitive full-colour challenge for Ranked XP and badges.
-                    </p>
-                    <div class="difficulty-card__meta">
-                      <span class="meta-pill">10 Pokémon</span>
-                      <span class="meta-pill">Max 50 XP</span>
-                      <span class="meta-pill">🔒 Locked</span>
-                    </div>
-                    <button type="button" class="btn btn--locked btn--block" disabled>
-                      🔒 Locked
-                    </button>
-                  </div>
-                </article>
-
-                <!-- Ranked Medium (Locked) -->
-                <article class="difficulty-card difficulty-card--medium difficulty-card--locked" role="listitem" aria-disabled="true">
-                  <div class="card-visual card-visual--medium" aria-hidden="true">
-                    <img
-                      class="card-visual__img card-visual__img--silhouette"
-                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
-                      alt=""
-                      loading="lazy"
-                    />
-                    <span class="card-lock-overlay">🔒</span>
-                  </div>
-                  <div class="difficulty-card__body">
-                    <div class="difficulty-card__top">
-                      <span class="mode-badge mode-badge--medium">Medium</span>
-                      <span class="points-tag">+5 XP / correct</span>
-                    </div>
-                    <h3 class="difficulty-card__title">Classic Silhouettes</h3>
-                    <p class="difficulty-card__desc">
-                      Competitive silhouette gauntlet for Ranked XP and badges.
-                    </p>
-                    <div class="difficulty-card__meta">
-                      <span class="meta-pill">15 Pokémon</span>
-                      <span class="meta-pill">Max 75 XP</span>
-                      <span class="meta-pill">🔒 Locked</span>
-                    </div>
-                    <button type="button" class="btn btn--locked btn--block" disabled>
-                      🔒 Locked
-                    </button>
-                  </div>
-                </article>
-
                 <!-- Ranked Hard (Locked) -->
                 <article class="difficulty-card difficulty-card--hard difficulty-card--locked" role="listitem" aria-disabled="true">
                   <div class="card-visual card-visual--hard" aria-hidden="true">
@@ -508,6 +446,37 @@
                     </button>
                   </div>
                 </article>
+
+                <!-- Ranked Odd One Out (Locked) -->
+                <article class="difficulty-card difficulty-card--odd difficulty-card--locked" role="listitem" aria-disabled="true">
+                  <div class="card-visual card-visual--odd" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                    <span class="card-lock-overlay">🔒</span>
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--odd">Odd One Out</span>
+                      <span class="points-tag">+5 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Ranked Odd One Out</h3>
+                    <p class="difficulty-card__desc">
+                      Spot the impostor across tough hidden Pokédex rules for Ranked XP.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">10 Puzzles</span>
+                      <span class="meta-pill">Max 50 XP</span>
+                      <span class="meta-pill">🔒 Locked</span>
+                    </div>
+                    <button type="button" class="btn btn--locked btn--block" disabled>
+                      🔒 Locked
+                    </button>
+                  </div>
+                </article>
               </div>
             </div>
           </section>
@@ -530,7 +499,7 @@
               <div class="mode-packet__info">
                 <div class="mode-packet__title-row">
                   <h2 id="pack-fun-title" class="mode-packet__title">Fun times</h2>
-                  <span class="mode-pack__pill mode-pack__pill--open">4 Modes</span>
+                  <span class="mode-pack__pill mode-pack__pill--open">5 Modes</span>
                 </div>
                 <p class="mode-packet__desc">
                   Special mini-games, party modes, and quirky Pokémon challenges.
@@ -669,6 +638,39 @@
                       class="btn btn--odd btn--block"
                     >
                       Start Odd One Out
+                    </button>
+                  </div>
+                </article>
+
+                <!-- 4x4 Image Tile Puzzle Card -->
+                <article class="difficulty-card difficulty-card--puzzle" role="listitem">
+                  <div class="card-visual card-visual--puzzle" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/65.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--puzzle">Fun Mode</span>
+                      <span class="points-tag">4×4 Grid</span>
+                    </div>
+                    <h3 class="difficulty-card__title">4×4 Tile Puzzle</h3>
+                    <p class="difficulty-card__desc">
+                      Tap two tiles to swap them and rebuild a scrambled 4×4 Pokémon artwork!
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">🧩 16 Tiles</span>
+                      <span class="meta-pill">⏱️ Moves &amp; Timer</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="start-puzzle-game-btn"
+                      class="btn btn--puzzle btn--block"
+                    >
+                      Start 4×4 Puzzle
                     </button>
                   </div>
                 </article>
@@ -1449,6 +1451,74 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 4x4 IMAGE TILE PUZZLE SCREEN ==================== -->
+      <section
+        id="puzzle-game-screen"
+        class="screen"
+        aria-label="4x4 Image Tile Puzzle"
+        hidden
+      >
+        <div class="game-card puzzle-game-card">
+          <div class="hud">
+            <div class="hud-left">
+              <span class="mode-badge mode-badge--puzzle">4×4 Puzzle</span>
+              <span id="puzzle-hud-placed" class="hud-stat">0 / 16</span>
+            </div>
+            <div class="hud-right">
+              <div class="score-pill">
+                <span class="score-pill__label">Moves</span>
+                <span id="puzzle-hud-moves" class="score-pill__value">0</span>
+              </div>
+              <div class="score-pill">
+                <span class="score-pill__label">Time</span>
+                <span id="puzzle-hud-time" class="score-pill__value">0:00</span>
+              </div>
+              <button
+                type="button"
+                id="puzzle-quit-btn"
+                class="btn btn--ghost btn--sm"
+                title="Back to Main Menu"
+              >
+                Menu
+              </button>
+            </div>
+          </div>
+
+          <div class="puzzle-toolbar">
+            <span id="puzzle-poke-label" class="puzzle-poke-label">Tap two tiles to swap</span>
+            <button type="button" id="puzzle-peek-btn" class="btn btn--hint btn--sm">
+              👁️ Peek (2s)
+            </button>
+          </div>
+
+          <div class="puzzle-board-wrap">
+            <div id="puzzle-board" class="puzzle-board" role="grid" aria-label="4 by 4 Pokémon tile puzzle"></div>
+            <div id="puzzle-peek-overlay" class="puzzle-peek-overlay" hidden>
+              <img id="puzzle-peek-img" class="puzzle-peek-img" src="" alt="Full Pokémon preview" />
+            </div>
+          </div>
+
+          <div id="puzzle-solved-banner" class="feedback-box feedback-box--correct" aria-live="polite" hidden>
+            <div class="feedback-content">
+              <span class="feedback-icon" aria-hidden="true">🎉</span>
+              <div class="feedback-text">
+                <p id="puzzle-solved-title" class="feedback-title">Puzzle Solved!</p>
+                <p id="puzzle-solved-detail" class="feedback-detail"></p>
+              </div>
+            </div>
+            <button type="button" id="puzzle-next-btn" class="btn btn--puzzle">
+              New Pokémon →
+            </button>
+          </div>
+
+          <div class="puzzle-bottom-actions">
+            <button type="button" id="puzzle-reshuffle-btn" class="btn btn--secondary btn--block">
+              🔀 New Random Pokémon
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -1474,7 +1544,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.7.0</span>
+            <span id="app-version-badge" class="version-badge">v2.8.0</span>
           </p>
         </div>
         <button
