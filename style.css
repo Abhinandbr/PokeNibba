@@ -1901,9 +1901,17 @@ body {
 }
 
 .profile-tier-label {
-  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--poke-blue);
+  background: rgba(59, 130, 246, 0.14);
+  border: 1px solid rgba(59, 130, 246, 0.3);
 }
 
 .profile-points-box {

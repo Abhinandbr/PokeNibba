@@ -579,7 +579,7 @@
     const lvlInfo = getLevelInfo(totalXp);
 
     els.profileUserIdDisplay.textContent = account.userId;
-    els.profileTierLabel.textContent = `⭐ Level ${lvlInfo.level}`;
+    els.profileTierLabel.textContent = `Level ${lvlInfo.level}`;
     els.profileTotalPoints.textContent = String(totalXp);
     els.profilePcBalance.textContent = String(account.pokeCoins);
 
