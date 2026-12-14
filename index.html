@@ -71,10 +71,32 @@
 
         <button
           type="button"
+          id="pokeball-shop-btn"
+          class="icon-toggle-btn icon-toggle-btn--pokeballs"
+          aria-label="Open Pokéball Shop"
+          title="Buy Pokéballs"
+        >
+          <span class="nav-pokeball-dot" aria-hidden="true"></span>
+          <span class="icon-toggle-label">Pokéballs</span>
+        </button>
+
+        <button
+          type="button"
+          id="collection-btn"
+          class="icon-toggle-btn icon-toggle-btn--collection"
+          aria-label="Open Pokémon Collection"
+          title="Your Pokémon Collection"
+        >
+          <span aria-hidden="true">🎒</span>
+          <span class="icon-toggle-label">Collection</span>
+        </button>
+
+        <button
+          type="button"
           id="profile-btn"
           class="icon-toggle-btn"
           aria-label="Open Profile"
-          title="Profile, Tier Badges & Collection"
+          title="Profile & Tier Badges"
         >
           <span aria-hidden="true">👤</span>
           <span id="profile-btn-label" class="icon-toggle-label">Profile</span>
@@ -90,18 +112,6 @@
           <span aria-hidden="true">⚙️</span>
           <span class="icon-toggle-label">Settings</span>
         </button>
-
-        <button
-          type="button"
-          id="theme-toggle-btn"
-          class="icon-toggle-btn"
-          aria-label="Toggle dark mode"
-          aria-pressed="false"
-          title="Switch to Dark Mode"
-        >
-          <span id="theme-icon" aria-hidden="true">🌙</span>
-          <span id="theme-label" class="icon-toggle-label">Dark</span>
-        </button>
       </div>
     </header>
 
@@ -115,7 +125,7 @@
         <!-- Visual Hero Banner -->
         <div class="hero-banner">
           <div class="hero-copy">
-            <div class="hero-pill">405 Pokémon • 4 Modes • Egg Shop</div>
+            <div class="hero-pill">405 Pokémon • 4 Modes • Eggs &amp; Pokéballs</div>
             <h1 id="menu-title" class="hero-title hero-title--pokemon">
               <img
                 src="./pokemon-logo.svg"
@@ -519,7 +529,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v1.5.0</span>
+            <span id="app-version-badge" class="version-badge">v2.0.0</span>
           </p>
         </div>
         <button
@@ -722,12 +732,22 @@
           <div id="tier-badges-grid" class="tier-badges-grid"></div>
         </div>
 
-        <div class="collection-section">
+        <div class="profile-stats-section">
           <div class="collection-header">
-            <h3 class="badges-heading">Pokémon Collection</h3>
-            <span id="collection-count-label" class="collection-count-label">0 Pokémon</span>
+            <h3 class="badges-heading">Collection Summary</h3>
+            <span id="profile-collection-total" class="collection-count-label">0 Total</span>
           </div>
-          <div id="collection-grid" class="collection-grid"></div>
+          <div id="profile-rarity-counts" class="profile-rarity-counts"></div>
+        </div>
+
+        <div class="showcase-section">
+          <div class="collection-header">
+            <h3 class="badges-heading">Featured Pokémon (4)</h3>
+            <button type="button" id="profile-edit-showcase-btn" class="btn btn--sm btn--secondary showcase-edit-btn">
+              Choose 4
+            </button>
+          </div>
+          <div id="profile-showcase-grid" class="profile-showcase-grid"></div>
         </div>
 
         <div class="modal-footer">
@@ -785,7 +805,136 @@
     </div>
   </div>
 
-  <!-- ==================== CRACK EGG POPUP ==================== -->
+  <!-- ==================== POKÉBALL SHOP MODAL ==================== -->
+  <div
+    id="pokeball-shop-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pokeball-shop-title"
+    hidden
+  >
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="pokeball-shop-title" class="modal-title">Pokéball Shop</h2>
+          <p class="modal-subtitle">
+            Your Balance:
+            <span id="pokeball-pc-balance" class="version-badge version-badge--pc">🪙 0 PC</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          id="pokeball-shop-close-btn"
+          class="modal-close-btn"
+          aria-label="Close Pokéball Shop"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id="pokeball-shop-notice" class="shop-notice" hidden></p>
+
+      <div id="pokeball-shop-grid" class="egg-shop-grid"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="pokeball-open-collection-btn" class="btn btn--sm btn--secondary">
+          View Collection
+        </button>
+        <button type="button" id="pokeball-shop-done-btn" class="btn btn--sm btn--primary">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COLLECTION MODAL ==================== -->
+  <div
+    id="collection-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="collection-modal-title"
+    hidden
+  >
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="collection-modal-title" class="modal-title">Pokémon Collection</h2>
+          <p class="modal-subtitle">
+            <span id="collection-count-label">0 Pokémon</span>
+          </p>
+        </div>
+        <div class="collection-header-actions">
+          <button
+            type="button"
+            id="collection-filter-toggle-btn"
+            class="btn btn--sm btn--secondary"
+            aria-expanded="false"
+          >
+            🎛️ Filter
+          </button>
+          <button
+            type="button"
+            id="collection-close-btn"
+            class="modal-close-btn"
+            aria-label="Close Collection"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="collection-picker-banner" class="picker-banner" hidden>
+        <span id="collection-picker-text">Select up to 4 Pokémon for your Profile (0/4)</span>
+        <button type="button" id="collection-picker-done-btn" class="btn btn--sm btn--primary">
+          Save Showcase
+        </button>
+      </div>
+
+      <div id="collection-filter-panel" class="collection-filter-panel" hidden>
+        <div class="filter-field">
+          <label for="collection-type-filter">Type</label>
+          <select id="collection-type-filter" class="filter-select">
+            <option value="all">All Types</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="collection-gen-filter">Generation</label>
+          <select id="collection-gen-filter" class="filter-select">
+            <option value="all">All Gens</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="collection-rarity-filter">Rarity</label>
+          <select id="collection-rarity-filter" class="filter-select">
+            <option value="all">All Rarities</option>
+            <option value="common">Common</option>
+            <option value="epic">Epic</option>
+            <option value="rare">Rare</option>
+            <option value="legendary">Legendary</option>
+            <option value="mythical">Mythical</option>
+          </select>
+        </div>
+        <button type="button" id="collection-clear-filters-btn" class="btn btn--sm btn--secondary">
+          Clear
+        </button>
+      </div>
+
+      <p id="collection-guest-notice" class="shop-notice" hidden></p>
+
+      <div id="collection-grid" class="collection-grid collection-grid--full"></div>
+
+      <div class="modal-footer">
+        <span class="setting-desc">Sorted newest first • 3 duplicates auto-evolve!</span>
+        <button type="button" id="collection-done-btn" class="btn btn--sm btn--primary">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CRACK EGG / OPEN POKÉBALL POPUP ==================== -->
   <div
     id="egg-crack-modal"
     class="modal-backdrop"
@@ -803,16 +952,17 @@
           type="button"
           id="egg-visual-btn"
           class="egg-visual egg-visual--common"
-          aria-label="Crack egg"
+          aria-label="Open item"
         >
-          <span class="egg-emoji" aria-hidden="true">🥚</span>
-          <span class="egg-tap-hint">Tap to Crack!</span>
+          <span id="egg-visual-icon" class="egg-emoji" aria-hidden="true">🥚</span>
+          <span id="egg-tap-hint" class="egg-tap-hint">Tap to Crack!</span>
         </button>
 
         <div id="egg-hatch-result" class="egg-hatch-result" hidden>
           <span id="hatch-new-badge" class="hatch-new-badge" hidden>NEW!</span>
           <img id="hatch-pokemon-img" class="hatch-pokemon-img" src="" alt="" />
           <p id="hatch-pokemon-name" class="hatch-pokemon-name"></p>
+          <div id="hatch-type-badges" class="type-badge-row"></div>
           <p id="hatch-pokemon-sub" class="hatch-pokemon-sub"></p>
         </div>
       </div>
@@ -822,7 +972,7 @@
           Crack Egg!
         </button>
         <button type="button" id="hatch-collect-btn" class="btn btn--easy btn--block" hidden>
-          Add to Collection &amp; Close
+          Awesome! Close
         </button>
       </div>
     </div>

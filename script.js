@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v1.5.0
+   Pokémon Shadow Challenge — v2.0.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -28,12 +28,11 @@
     brandHomeBtn: document.getElementById("brand-home-btn"),
     headerPcValue: document.getElementById("header-pc-value"),
     eggShopBtn: document.getElementById("egg-shop-btn"),
+    pokeballShopBtn: document.getElementById("pokeball-shop-btn"),
+    collectionBtn: document.getElementById("collection-btn"),
     profileBtn: document.getElementById("profile-btn"),
     profileBtnLabel: document.getElementById("profile-btn-label"),
     settingsBtn: document.getElementById("settings-btn"),
-    themeToggleBtn: document.getElementById("theme-toggle-btn"),
-    themeIcon: document.getElementById("theme-icon"),
-    themeLabel: document.getElementById("theme-label"),
 
     menuScreen: document.getElementById("menu-screen"),
     gameScreen: document.getElementById("game-screen"),
@@ -139,8 +138,10 @@
     tierProgressPct: document.getElementById("tier-progress-pct"),
     tierProgressFill: document.getElementById("tier-progress-fill"),
     tierBadgesGrid: document.getElementById("tier-badges-grid"),
-    collectionCountLabel: document.getElementById("collection-count-label"),
-    collectionGrid: document.getElementById("collection-grid"),
+    profileCollectionTotal: document.getElementById("profile-collection-total"),
+    profileRarityCounts: document.getElementById("profile-rarity-counts"),
+    profileEditShowcaseBtn: document.getElementById("profile-edit-showcase-btn"),
+    profileShowcaseGrid: document.getElementById("profile-showcase-grid"),
     profileLogoutBtn: document.getElementById("profile-logout-btn"),
 
     // Egg Shop Modal
@@ -152,15 +153,44 @@
     eggShopDoneBtn: document.getElementById("egg-shop-done-btn"),
     shopOpenCollectionBtn: document.getElementById("shop-open-collection-btn"),
 
-    // Egg Crack Modal
+    // Pokéball Shop Modal
+    pokeballShopModal: document.getElementById("pokeball-shop-modal"),
+    pokeballPcBalance: document.getElementById("pokeball-pc-balance"),
+    pokeballShopNotice: document.getElementById("pokeball-shop-notice"),
+    pokeballShopGrid: document.getElementById("pokeball-shop-grid"),
+    pokeballShopCloseBtn: document.getElementById("pokeball-shop-close-btn"),
+    pokeballShopDoneBtn: document.getElementById("pokeball-shop-done-btn"),
+    pokeballOpenCollectionBtn: document.getElementById("pokeball-open-collection-btn"),
+
+    // Dedicated Collection Modal
+    collectionModal: document.getElementById("collection-modal"),
+    collectionCountLabel: document.getElementById("collection-count-label"),
+    collectionFilterToggleBtn: document.getElementById("collection-filter-toggle-btn"),
+    collectionCloseBtn: document.getElementById("collection-close-btn"),
+    collectionDoneBtn: document.getElementById("collection-done-btn"),
+    collectionPickerBanner: document.getElementById("collection-picker-banner"),
+    collectionPickerText: document.getElementById("collection-picker-text"),
+    collectionPickerDoneBtn: document.getElementById("collection-picker-done-btn"),
+    collectionFilterPanel: document.getElementById("collection-filter-panel"),
+    collectionTypeFilter: document.getElementById("collection-type-filter"),
+    collectionGenFilter: document.getElementById("collection-gen-filter"),
+    collectionRarityFilter: document.getElementById("collection-rarity-filter"),
+    collectionClearFiltersBtn: document.getElementById("collection-clear-filters-btn"),
+    collectionGuestNotice: document.getElementById("collection-guest-notice"),
+    collectionGrid: document.getElementById("collection-grid"),
+
+    // Egg Crack / Pokéball Open Modal
     eggCrackModal: document.getElementById("egg-crack-modal"),
     eggCrackRarityBadge: document.getElementById("egg-crack-rarity-badge"),
     eggCrackTitle: document.getElementById("egg-crack-title"),
     eggVisualBtn: document.getElementById("egg-visual-btn"),
+    eggVisualIcon: document.getElementById("egg-visual-icon"),
+    eggTapHint: document.getElementById("egg-tap-hint"),
     eggHatchResult: document.getElementById("egg-hatch-result"),
     hatchNewBadge: document.getElementById("hatch-new-badge"),
     hatchPokemonImg: document.getElementById("hatch-pokemon-img"),
     hatchPokemonName: document.getElementById("hatch-pokemon-name"),
+    hatchTypeBadges: document.getElementById("hatch-type-badges"),
     hatchPokemonSub: document.getElementById("hatch-pokemon-sub"),
     crackEggBtn: document.getElementById("crack-egg-btn"),
     hatchCollectBtn: document.getElementById("hatch-collect-btn")
@@ -188,8 +218,15 @@
     activeSuggestionIndex: -1,
     selectedPokemonName: null,
 
-    pendingEggRarity: null,
-    eggCracking: false
+    pendingOpening: null, // { kind: "egg" | "pokeball", key: string }
+    eggCracking: false,
+
+    collectionFilters: {
+      type: "all",
+      gen: "all",
+      rarity: "all"
+    },
+    showcasePickerMode: false
   };
 
   function normalizeName(value) {
@@ -263,11 +300,6 @@
     safeWriteStorage(STORAGE_KEYS.theme, state.theme);
 
     const isDark = state.theme === "dark";
-    els.themeToggleBtn.setAttribute("aria-pressed", String(isDark));
-    els.themeToggleBtn.title = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
-    els.themeIcon.textContent = isDark ? "☀️" : "🌙";
-    els.themeLabel.textContent = isDark ? "Light" : "Dark";
-
     if (els.settingsThemeLight && els.settingsThemeDark) {
       els.settingsThemeLight.classList.toggle("is-active", !isDark);
       els.settingsThemeDark.classList.toggle("is-active", isDark);
@@ -283,6 +315,8 @@
       !els.settingsModal.hidden ||
       !els.profileModal.hidden ||
       !els.eggShopModal.hidden ||
+      !els.pokeballShopModal.hidden ||
+      !els.collectionModal.hidden ||
       !els.eggCrackModal.hidden;
 
     document.documentElement.classList.toggle("modal-open", anyOpen);
@@ -294,7 +328,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v1.5.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.0.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -350,6 +384,7 @@
 
     account.totalPoints = 0;
     account.collection = {};
+    account.featuredIds = [];
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
     updateHeaderAccountUI();
@@ -373,6 +408,26 @@
     return (hash >>> 0).toString(16);
   }
 
+  function getCatalogEntryForItem(item) {
+    if (!item) return null;
+    if (COLLECTIBLE_BY_ID[item.id]) return COLLECTIBLE_BY_ID[item.id];
+    // Fallback metadata for any legacy Pokémon not in the new chain specs
+    const fallbackTypes = Array.isArray(item.types) && item.types.length ? item.types : ["Normal"];
+    const fallbackRarity = item.rarity === "rare" ? "epic" : (item.rarity || "common");
+    return {
+      id: item.id,
+      name: item.name || `Pokémon #${item.id}`,
+      gen: Number(item.gen) || 1,
+      types: fallbackTypes,
+      rarity: fallbackRarity,
+      chainId: item.chainId || `legacy_${item.id}`,
+      stage: Number(item.stage) || 1,
+      maxStage: Number(item.maxStage) || 1,
+      isFinal: true,
+      evolvesTo: null
+    };
+  }
+
   function normalizeAccount(account) {
     if (!account) return null;
     account.totalPoints = Number(account.totalPoints) || 0;
@@ -380,6 +435,43 @@
     if (!account.collection || typeof account.collection !== "object") {
       account.collection = {};
     }
+
+    // Deduplicate & enrich collection by evolution chainId
+    const migrated = {};
+    Object.values(account.collection).forEach((raw) => {
+      if (!raw || !raw.id) return;
+      const meta = getCatalogEntryForItem(raw);
+      const chainKey = meta.chainId;
+      const obtainedAt = raw.obtainedAt || raw.firstHatchedAt || new Date(0).toISOString();
+      const entry = {
+        id: meta.id,
+        name: meta.name,
+        gen: meta.gen,
+        types: meta.types,
+        rarity: meta.rarity,
+        chainId: chainKey,
+        stage: meta.stage,
+        maxStage: meta.maxStage,
+        evolvesTo: meta.evolvesTo,
+        count: Math.max(1, Number(raw.count) || 1),
+        obtainedAt
+      };
+      const existing = migrated[chainKey];
+      if (!existing || entry.stage > existing.stage) {
+        migrated[chainKey] = entry;
+      }
+    });
+    account.collection = migrated;
+
+    if (!Array.isArray(account.featuredIds)) {
+      account.featuredIds = [];
+    }
+    const ownedIds = new Set(Object.values(account.collection).map((c) => c.id));
+    account.featuredIds = account.featuredIds
+      .map((id) => Number(id))
+      .filter((id, idx, arr) => ownedIds.has(id) && arr.indexOf(id) === idx)
+      .slice(0, 4);
+
     return account;
   }
 
@@ -517,41 +609,62 @@
       els.tierBadgesGrid.appendChild(card);
     });
 
-    // Collection Inventory
+    // Collection Summary by Rarity
     const entries = Object.values(account.collection);
-    const normalizeRarity = (r) => (r === "rare" ? "epic" : r || "common");
-    const rarityRank = { legendary: 0, epic: 1, common: 2 };
-    entries.sort((a, b) => {
-      const ra = normalizeRarity(a.rarity);
-      const rb = normalizeRarity(b.rarity);
-      const diff = (rarityRank[ra] ?? 3) - (rarityRank[rb] ?? 3);
-      return diff !== 0 ? diff : a.name.localeCompare(b.name);
-    });
-
-    const totalHatched = entries.reduce((sum, item) => sum + (item.count || 1), 0);
-    els.collectionCountLabel.textContent = `${entries.length} unique (${totalHatched} hatched)`;
-    els.collectionGrid.innerHTML = "";
-
-    if (entries.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "collection-empty";
-      empty.textContent = "No Pokémon hatched yet. Complete modes to earn PC and buy eggs in the Egg Shop!";
-      els.collectionGrid.appendChild(empty);
-      return;
-    }
-
+    const countsByRarity = { common: 0, epic: 0, rare: 0, legendary: 0, mythical: 0 };
     entries.forEach((item) => {
-      const displayRarity = normalizeRarity(item.rarity);
-      const tile = document.createElement("div");
-      tile.className = `collection-tile collection-tile--${displayRarity}`;
-      tile.innerHTML = `
-        <span class="collection-tile__count">x${item.count || 1}</span>
-        <img class="collection-tile__img" src="${getPokemonArtworkUrl(item.id)}" alt="${escapeHtml(item.name)}" loading="lazy" />
-        <span class="collection-tile__name">${escapeHtml(item.name)}</span>
-        <span class="collection-tile__rarity">${escapeHtml(displayRarity)}</span>
-      `;
-      els.collectionGrid.appendChild(tile);
+      const r = countsByRarity[item.rarity] !== undefined ? item.rarity : "common";
+      countsByRarity[r] += 1;
     });
+
+    els.profileCollectionTotal.textContent = `${entries.length} Total`;
+    els.profileRarityCounts.innerHTML = "";
+    ["common", "epic", "rare", "legendary", "mythical"].forEach((rarityKey) => {
+      const chip = document.createElement("span");
+      chip.className = `rarity-stat-chip rarity-pill--${rarityKey}`;
+      chip.textContent = `${RARITY_META[rarityKey].label}: ${countsByRarity[rarityKey]}`;
+      els.profileRarityCounts.appendChild(chip);
+    });
+
+    // 4-Slot Featured Pokémon Showcase
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    const featured = (account.featuredIds || [])
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .slice(0, 4);
+
+    els.profileEditShowcaseBtn.disabled = entries.length === 0;
+    els.profileShowcaseGrid.innerHTML = "";
+
+    for (let i = 0; i < 4; i += 1) {
+      const poke = featured[i];
+      const slot = document.createElement("button");
+      slot.type = "button";
+      if (poke) {
+        const primaryType = (poke.types && poke.types[0] ? poke.types[0] : "Normal").toLowerCase();
+        const typeClass = poke.rarity === "mythical" ? "type-bg--mythical" : `type-bg--${primaryType}`;
+        slot.className = `showcase-slot showcase-slot--filled ${typeClass}`;
+        slot.title = `Change featured Pokémon (${poke.name})`;
+        slot.innerHTML = `
+          <img class="showcase-slot__img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="lazy" />
+          <span class="showcase-slot__name">${escapeHtml(poke.name)}</span>
+          <span class="rarity-dot rarity-pill--${poke.rarity}">${escapeHtml(RARITY_META[poke.rarity]?.label || poke.rarity)}</span>
+        `;
+      } else {
+        slot.className = "showcase-slot showcase-slot--empty";
+        slot.title = entries.length > 0 ? "Pick a Pokémon from your collection" : "Collect Pokémon first";
+        slot.innerHTML = `
+          <span class="showcase-slot__plus">+</span>
+          <span class="showcase-slot__hint">${entries.length > 0 ? "Add" : "Empty"}</span>
+        `;
+      }
+      slot.addEventListener("click", () => {
+        if (entries.length === 0) return;
+        closeProfileModal();
+        openCollectionModal({ pickerMode: true });
+      });
+      els.profileShowcaseGrid.appendChild(slot);
+    }
   }
 
   function openProfileModal() {
@@ -669,8 +782,117 @@
   }
 
   /* ========================================================================
-     Egg Shop & Egg Cracking Flow
+     Egg Shop, Pokéball Shop, Auto-Evolution & Dedicated Collection Window
      ======================================================================== */
+
+  function rollWeightedPokemon(oddsList) {
+    const totalWeight = oddsList.reduce((sum, o) => sum + o.weight, 0);
+    let roll = Math.random() * totalWeight;
+    let chosenBucket = oddsList[oddsList.length - 1];
+    for (const bucket of oddsList) {
+      roll -= bucket.weight;
+      if (roll <= 0) {
+        chosenBucket = bucket;
+        break;
+      }
+    }
+    let pool = COLLECTIBLE_POKEMON.filter(chosenBucket.filter);
+    if (pool.length === 0) {
+      pool = COLLECTIBLE_POKEMON.filter((p) => p.rarity === "common" && p.stage === 1);
+    }
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /**
+   * Grants a Pokémon to the player's account following v2.0.0 Evolution Rules:
+   * - No duplicates across the same evolution chain (higher stage replaces lower stage).
+   * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
+   * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
+   */
+  function grantPokemonToAccount(account, pokemon) {
+    const now = new Date().toISOString();
+    const chainKey = pokemon.chainId;
+    const existing = account.collection[chainKey];
+
+    const replaceFeaturedId = (oldId, newId) => {
+      if (!Array.isArray(account.featuredIds)) return;
+      const idx = account.featuredIds.indexOf(oldId);
+      if (idx !== -1) {
+        account.featuredIds[idx] = newId;
+      }
+    };
+
+    const makeRecord = (p, count = 1) => ({
+      id: p.id,
+      name: p.name,
+      gen: p.gen,
+      types: p.types,
+      rarity: p.rarity,
+      chainId: p.chainId,
+      stage: p.stage,
+      maxStage: p.maxStage,
+      evolvesTo: p.evolvesTo,
+      count,
+      obtainedAt: now
+    });
+
+    // 1. Brand new evolution chain
+    if (!existing) {
+      account.collection[chainKey] = makeRecord(pokemon, 1);
+      return { outcome: "new", pokemon, count: 1 };
+    }
+
+    // 2. Obtained a HIGHER stage of an existing chain -> replace lower stage!
+    if (pokemon.stage > existing.stage) {
+      const oldName = existing.name;
+      const oldId = existing.id;
+      account.collection[chainKey] = makeRecord(pokemon, 1);
+      replaceFeaturedId(oldId, pokemon.id);
+      return {
+        outcome: "upgraded",
+        pokemon,
+        fromName: oldName,
+        count: 1
+      };
+    }
+
+    // 3. Obtained a LOWER stage when player already owns a higher stage -> keep higher stage!
+    if (pokemon.stage < existing.stage) {
+      existing.obtainedAt = now;
+      return {
+        outcome: "already_higher",
+        pokemon,
+        ownedPokemon: COLLECTIBLE_BY_ID[existing.id] || existing,
+        count: existing.count
+      };
+    }
+
+    // 4. Obtained the EXACT SAME stage -> increment count & check 3-duplicate auto-evolution!
+    existing.count = (existing.count || 1) + 1;
+    existing.obtainedAt = now;
+
+    if (pokemon.evolvesTo && existing.count >= 3) {
+      const evolved = COLLECTIBLE_BY_ID[pokemon.evolvesTo];
+      if (evolved) {
+        const oldId = existing.id;
+        account.collection[chainKey] = makeRecord(evolved, 1);
+        replaceFeaturedId(oldId, evolved.id);
+        return {
+          outcome: "evolved",
+          fromName: pokemon.name,
+          pokemon: evolved,
+          count: 1
+        };
+      }
+    }
+
+    return {
+      outcome: "duplicate",
+      pokemon,
+      count: existing.count,
+      needsForEvo: pokemon.evolvesTo ? Math.max(0, 3 - existing.count) : 0
+    };
+  }
 
   function renderEggShop() {
     const account = getActiveAccount();
@@ -687,8 +909,8 @@
 
     els.eggShopGrid.innerHTML = "";
 
-    ["common", "mystery", "epic", "legendary"].forEach((rarityKey) => {
-      const egg = EGG_SHOP_CONFIG[rarityKey];
+    ["common", "mystery"].forEach((eggKey) => {
+      const egg = EGG_SHOP_CONFIG[eggKey];
       const canAfford = Boolean(account && balance >= egg.cost);
 
       const card = document.createElement("div");
@@ -712,7 +934,7 @@
       `;
 
       const buyBtn = card.querySelector(`[data-buy-egg="${egg.key}"]`);
-      buyBtn.addEventListener("click", () => handleBuyEgg(egg.key));
+      buyBtn.addEventListener("click", () => handleBuyShopItem("egg", egg.key));
       els.eggShopGrid.appendChild(card);
     });
   }
@@ -728,36 +950,111 @@
     syncBodyScrollLock();
   }
 
-  function handleBuyEgg(rarityKey) {
-    const egg = EGG_SHOP_CONFIG[rarityKey];
-    if (!egg || !state.currentUser) return;
+  function renderPokeballShop() {
+    const account = getActiveAccount();
+    const balance = account ? account.pokeCoins : 0;
+    els.pokeballPcBalance.textContent = `🪙 ${balance} PC`;
+
+    if (!account) {
+      els.pokeballShopNotice.textContent =
+        "Sign in or create an account in Profile to earn Poké Coins and buy Pokéballs.";
+      els.pokeballShopNotice.hidden = false;
+    } else {
+      els.pokeballShopNotice.hidden = true;
+    }
+
+    els.pokeballShopGrid.innerHTML = "";
+
+    // Mystery Pokéball placed at the end of the list
+    ["common", "epic", "legendary", "mystery"].forEach((ballKey) => {
+      const ball = POKEBALL_SHOP_CONFIG[ballKey];
+      const canAfford = Boolean(account && balance >= ball.cost);
+
+      const card = document.createElement("div");
+      card.className = `egg-card egg-card--${ball.key}`;
+      card.innerHTML = `
+        <div class="egg-card__art egg-card__art--${ball.key}" aria-hidden="true">
+          <span class="shop-pokeball shop-pokeball--${ball.key}"></span>
+        </div>
+        <span class="rarity-pill rarity-pill--${ball.key}">${escapeHtml(ball.rarityLabel)}</span>
+        <h3 class="egg-card__title">${escapeHtml(ball.name)}</h3>
+        <p class="egg-card__desc">${escapeHtml(ball.description)}</p>
+        <div class="egg-card__price">🪙 ${ball.cost} PC</div>
+        <button
+          type="button"
+          class="btn btn--sm btn--block btn--egg-${ball.key}"
+          data-buy-ball="${ball.key}"
+          ${canAfford ? "" : "disabled"}
+        >
+          ${!account ? "Sign In to Buy" : canAfford ? `Buy (${ball.cost} PC)` : `Need ${ball.cost} PC`}
+        </button>
+      `;
+
+      const buyBtn = card.querySelector(`[data-buy-ball="${ball.key}"]`);
+      buyBtn.addEventListener("click", () => handleBuyShopItem("pokeball", ball.key));
+      els.pokeballShopGrid.appendChild(card);
+    });
+  }
+
+  function openPokeballShopModal() {
+    renderPokeballShop();
+    els.pokeballShopModal.hidden = false;
+    syncBodyScrollLock();
+  }
+
+  function closePokeballShopModal() {
+    els.pokeballShopModal.hidden = true;
+    syncBodyScrollLock();
+  }
+
+  function handleBuyShopItem(kind, itemKey) {
+    const config = kind === "pokeball" ? POKEBALL_SHOP_CONFIG[itemKey] : EGG_SHOP_CONFIG[itemKey];
+    if (!config || !state.currentUser) return;
 
     const accounts = loadAccounts();
     const account = normalizeAccount(accounts[state.currentUser]);
-    if (!account || account.pokeCoins < egg.cost) return;
+    if (!account || account.pokeCoins < config.cost) return;
 
-    account.pokeCoins -= egg.cost;
+    account.pokeCoins -= config.cost;
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
     updateHeaderAccountUI();
 
-    closeEggShopModal();
-    openEggCrackModal(rarityKey);
+    if (kind === "pokeball") {
+      closePokeballShopModal();
+    } else {
+      closeEggShopModal();
+    }
+    openCrackModal(kind, itemKey);
   }
 
-  function openEggCrackModal(rarityKey) {
-    const egg = EGG_SHOP_CONFIG[rarityKey];
-    state.pendingEggRarity = rarityKey;
+  function openCrackModal(kind, itemKey) {
+    const config = kind === "pokeball" ? POKEBALL_SHOP_CONFIG[itemKey] : EGG_SHOP_CONFIG[itemKey];
+    state.pendingOpening = { kind, key: itemKey };
     state.eggCracking = false;
 
-    els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${egg.key}`;
-    els.eggCrackRarityBadge.textContent = egg.name;
-    els.eggCrackTitle.textContent = "Tap to Crack Your Egg!";
+    const isBall = kind === "pokeball";
+    els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${config.key}`;
+    els.eggCrackRarityBadge.textContent = config.name;
+    els.eggCrackTitle.textContent = isBall
+      ? "Tap to Open Your Pokéball!"
+      : "Tap to Crack Your Egg!";
 
-    els.eggVisualBtn.className = `egg-visual egg-visual--${egg.key}`;
+    els.eggVisualBtn.className = `egg-visual egg-visual--${config.key}`;
+    if (isBall) {
+      els.eggVisualIcon.className = `shop-pokeball shop-pokeball--lg shop-pokeball--${config.key}`;
+      els.eggVisualIcon.textContent = "";
+      els.eggTapHint.textContent = "Tap to Open!";
+      els.crackEggBtn.textContent = "Open Pokéball!";
+    } else {
+      els.eggVisualIcon.className = "egg-emoji";
+      els.eggVisualIcon.textContent = "🥚";
+      els.eggTapHint.textContent = "Tap to Crack!";
+      els.crackEggBtn.textContent = "Crack Egg!";
+    }
+
     els.eggVisualBtn.hidden = false;
     els.eggVisualBtn.disabled = false;
-
     els.eggHatchResult.hidden = true;
     els.crackEggBtn.hidden = false;
     els.crackEggBtn.disabled = false;
@@ -768,88 +1065,272 @@
   }
 
   function handleCrackEgg() {
-    if (!state.pendingEggRarity || state.eggCracking) return;
+    if (!state.pendingOpening || state.eggCracking) return;
     state.eggCracking = true;
 
-    const egg = EGG_SHOP_CONFIG[state.pendingEggRarity];
+    const { kind, key } = state.pendingOpening;
+    const isBall = kind === "pokeball";
+    const config = isBall ? POKEBALL_SHOP_CONFIG[key] : EGG_SHOP_CONFIG[key];
+
     els.eggVisualBtn.classList.add("is-cracking");
     els.eggVisualBtn.disabled = true;
     els.crackEggBtn.disabled = true;
-    els.eggCrackTitle.textContent = "Cracking...";
+    els.eggCrackTitle.textContent = isBall ? "Catching..." : "Cracking...";
 
     setTimeout(() => {
-      let resolvedRarityKey = egg.key;
-      if (egg.isMystery && Array.isArray(egg.odds)) {
-        const totalWeight = egg.odds.reduce((sum, o) => sum + o.weight, 0);
-        let roll = Math.random() * totalWeight;
-        resolvedRarityKey = egg.odds[0].rarity;
-        for (const entry of egg.odds) {
-          roll -= entry.weight;
-          if (roll <= 0) {
-            resolvedRarityKey = entry.rarity;
-            break;
-          }
-        }
-      }
+      const rolled = rollWeightedPokemon(config.odds);
 
-      const resolvedEgg = EGG_SHOP_CONFIG[resolvedRarityKey] || egg;
-      const pool = resolvedEgg.pool;
-      const hatched = pool[Math.floor(Math.random() * pool.length)];
-
-      // Save to player's collection inventory
-      let isNew = true;
-      let totalOwned = 1;
+      let grantResult = { outcome: "new", pokemon: rolled, count: 1 };
       if (state.currentUser) {
         const accounts = loadAccounts();
         const account = normalizeAccount(accounts[state.currentUser]);
         if (account) {
-          const existing = account.collection[hatched.id];
-          if (existing) {
-            isNew = false;
-            existing.count = (existing.count || 1) + 1;
-            if (existing.rarity === "rare") existing.rarity = "epic";
-            totalOwned = existing.count;
-          } else {
-            account.collection[hatched.id] = {
-              id: hatched.id,
-              name: hatched.name,
-              rarity: resolvedRarityKey,
-              count: 1,
-              firstHatchedAt: new Date().toISOString()
-            };
-          }
+          grantResult = grantPokemonToAccount(account, rolled);
           accounts[state.currentUser] = account;
           saveAccounts(accounts);
         }
       }
 
-      if (egg.isMystery) {
-        els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${resolvedRarityKey}`;
-        els.eggCrackRarityBadge.textContent = `Mystery → ${resolvedEgg.rarityLabel}!`;
-      }
+      const displayPokemon = grantResult.pokemon;
+      const rarityLabel = RARITY_META[displayPokemon.rarity]?.label || displayPokemon.rarity;
+
+      els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${displayPokemon.rarity}`;
+      els.eggCrackRarityBadge.textContent = rarityLabel;
 
       els.eggVisualBtn.hidden = true;
-      els.eggCrackTitle.textContent = `You hatched ${hatched.name}!`;
-      els.hatchPokemonImg.src = getPokemonArtworkUrl(hatched.id);
-      els.hatchPokemonImg.alt = hatched.name;
-      els.hatchPokemonName.textContent = hatched.name;
-      els.hatchPokemonSub.textContent = isNew
-        ? `Added to your collection (${resolvedEgg.rarityLabel})`
-        : `Duplicate added! You now own x${totalOwned} (${resolvedEgg.rarityLabel})`;
-      els.hatchNewBadge.hidden = !isNew;
+      els.hatchPokemonImg.src = getPokemonArtworkUrl(displayPokemon.id);
+      els.hatchPokemonImg.alt = displayPokemon.name;
+      els.hatchPokemonName.textContent = displayPokemon.name;
+
+      // Render colored type pills
+      els.hatchTypeBadges.innerHTML = "";
+      (displayPokemon.types || []).forEach((t) => {
+        const pill = document.createElement("span");
+        pill.className = `type-pill type-pill--${t.toLowerCase()}`;
+        pill.textContent = t;
+        els.hatchTypeBadges.appendChild(pill);
+      });
+
+      if (grantResult.outcome === "evolved") {
+        els.eggCrackTitle.textContent = `✨ Evolved into ${displayPokemon.name}!`;
+        els.hatchNewBadge.textContent = "✨ EVOLVED!";
+        els.hatchNewBadge.className = "hatch-new-badge hatch-new-badge--evolved";
+        els.hatchNewBadge.hidden = false;
+        els.hatchPokemonSub.textContent = `3× ${grantResult.fromName} evolved into ${displayPokemon.name}!`;
+      } else if (grantResult.outcome === "upgraded") {
+        els.eggCrackTitle.textContent = `⬆️ Upgraded to ${displayPokemon.name}!`;
+        els.hatchNewBadge.textContent = "⬆️ UPGRADED!";
+        els.hatchNewBadge.className = "hatch-new-badge hatch-new-badge--evolved";
+        els.hatchNewBadge.hidden = false;
+        els.hatchPokemonSub.textContent = `Replaced ${grantResult.fromName} in your collection!`;
+      } else if (grantResult.outcome === "already_higher") {
+        els.eggCrackTitle.textContent = isBall
+          ? `You caught ${rolled.name}!`
+          : `You hatched ${rolled.name}!`;
+        els.hatchNewBadge.hidden = true;
+        els.hatchPokemonSub.textContent = `Kept your evolved ${grantResult.ownedPokemon.name} (no chain duplicates).`;
+      } else if (grantResult.outcome === "duplicate") {
+        els.eggCrackTitle.textContent = isBall
+          ? `You caught ${displayPokemon.name}!`
+          : `You hatched ${displayPokemon.name}!`;
+        els.hatchNewBadge.hidden = true;
+        els.hatchPokemonSub.textContent =
+          grantResult.needsForEvo > 0
+            ? `Duplicate (${grantResult.count}/3) — ${grantResult.needsForEvo} more to evolve!`
+            : `Duplicate added! You now own x${grantResult.count}.`;
+      } else {
+        els.eggCrackTitle.textContent = isBall
+          ? `You caught ${displayPokemon.name}!`
+          : `You hatched ${displayPokemon.name}!`;
+        els.hatchNewBadge.textContent = "NEW!";
+        els.hatchNewBadge.className = "hatch-new-badge";
+        els.hatchNewBadge.hidden = false;
+        els.hatchPokemonSub.textContent = displayPokemon.evolvesTo
+          ? `Added to collection! Collect 3 to evolve (1/3).`
+          : `Added to your collection (${rarityLabel})!`;
+      }
 
       els.eggHatchResult.hidden = false;
       els.crackEggBtn.hidden = true;
       els.hatchCollectBtn.hidden = false;
-      state.pendingEggRarity = null;
+      state.pendingOpening = null;
       state.eggCracking = false;
     }, 650);
   }
 
   function closeEggCrackModal() {
-    if (state.pendingEggRarity) return;
+    if (state.pendingOpening) return;
     els.eggCrackModal.hidden = true;
     syncBodyScrollLock();
+  }
+
+  /* ---- Dedicated Collection Modal ---- */
+
+  function populateCollectionFilterDropdowns() {
+    if (els.collectionTypeFilter.options.length <= 1) {
+      POKEMON_TYPES.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.toLowerCase();
+        opt.textContent = t;
+        els.collectionTypeFilter.appendChild(opt);
+      });
+    }
+    if (els.collectionGenFilter.options.length <= 1) {
+      GENERATIONS.filter((g) => g.key !== "all").forEach((g) => {
+        const opt = document.createElement("option");
+        opt.value = g.key;
+        opt.textContent = g.label;
+        els.collectionGenFilter.appendChild(opt);
+      });
+    }
+  }
+
+  function toggleFeaturedPokemon(pokemonId) {
+    if (!state.currentUser) return;
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account) return;
+
+    const list = [...(account.featuredIds || [])];
+    const idx = list.indexOf(pokemonId);
+    if (idx !== -1) {
+      list.splice(idx, 1);
+    } else {
+      if (list.length >= 4) {
+        list.shift(); // keep latest 4 selections smoothly
+      }
+      list.push(pokemonId);
+    }
+    account.featuredIds = list;
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    renderCollectionModal();
+  }
+
+  function renderCollectionModal() {
+    populateCollectionFilterDropdowns();
+    const account = getActiveAccount();
+
+    if (!account) {
+      els.collectionCountLabel.textContent = "0 Pokémon";
+      els.collectionGuestNotice.textContent =
+        "Sign in or create an account in Profile to save and view your Pokémon Collection.";
+      els.collectionGuestNotice.hidden = false;
+      els.collectionPickerBanner.hidden = true;
+      els.collectionGrid.innerHTML = "";
+      return;
+    }
+
+    els.collectionGuestNotice.hidden = true;
+
+    const allEntries = Object.values(account.collection);
+    // Default sort: newest obtained first
+    allEntries.sort((a, b) => {
+      const ta = Date.parse(a.obtainedAt || 0) || 0;
+      const tb = Date.parse(b.obtainedAt || 0) || 0;
+      return tb - ta || a.name.localeCompare(b.name);
+    });
+
+    const filtered = allEntries.filter((item) => {
+      if (state.collectionFilters.type !== "all") {
+        const typesLower = (item.types || []).map((t) => t.toLowerCase());
+        if (!typesLower.includes(state.collectionFilters.type)) return false;
+      }
+      if (state.collectionFilters.gen !== "all") {
+        if (String(item.gen) !== String(state.collectionFilters.gen)) return false;
+      }
+      if (state.collectionFilters.rarity !== "all") {
+        if (item.rarity !== state.collectionFilters.rarity) return false;
+      }
+      return true;
+    });
+
+    const hasActiveFilter =
+      state.collectionFilters.type !== "all" ||
+      state.collectionFilters.gen !== "all" ||
+      state.collectionFilters.rarity !== "all";
+
+    els.collectionCountLabel.textContent = hasActiveFilter
+      ? `Showing ${filtered.length} of ${allEntries.length} Pokémon`
+      : `${allEntries.length} Pokémon`;
+
+    const featuredSet = new Set(account.featuredIds || []);
+    if (state.showcasePickerMode) {
+      els.collectionPickerBanner.hidden = false;
+      els.collectionPickerText.textContent = `Tap Pokémon to feature on your Profile (${featuredSet.size}/4 selected)`;
+    } else {
+      els.collectionPickerBanner.hidden = true;
+    }
+
+    els.collectionGrid.innerHTML = "";
+
+    if (allEntries.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "collection-empty";
+      empty.textContent =
+        "No Pokémon collected yet. Earn Poké Coins and open Eggs or Pokéballs to build your collection!";
+      els.collectionGrid.appendChild(empty);
+      return;
+    }
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "collection-empty";
+      empty.textContent = "No Pokémon match your current filters.";
+      els.collectionGrid.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((item) => {
+      const primaryType = (item.types && item.types[0] ? item.types[0] : "Normal").toLowerCase();
+      const bgClass =
+        item.rarity === "mythical" ? "type-bg--mythical" : `type-bg--${primaryType}`;
+      const isSelected = featuredSet.has(item.id);
+      const countText = item.evolvesTo ? `${item.count}/3` : `x${item.count || 1}`;
+
+      const tile = document.createElement("div");
+      tile.className = `collection-tile ${bgClass} collection-tile--${item.rarity}${
+        state.showcasePickerMode ? " is-selectable" : ""
+      }${isSelected && state.showcasePickerMode ? " is-selected" : ""}`;
+
+      const typePillsHtml = (item.types || [])
+        .map((t) => `<span class="type-pill type-pill--xs type-pill--${t.toLowerCase()}">${escapeHtml(t)}</span>`)
+        .join("");
+
+      tile.innerHTML = `
+        <span class="collection-tile__count" title="${item.evolvesTo ? "Duplicates toward evolution" : "Owned count"}">${countText}</span>
+        ${isSelected ? `<span class="collection-tile__star" title="Featured on Profile">★</span>` : ""}
+        <img class="collection-tile__img" src="${getPokemonArtworkUrl(item.id)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+        <span class="collection-tile__name">${escapeHtml(item.name)}</span>
+        <div class="collection-tile__types">${typePillsHtml}</div>
+        <span class="collection-tile__meta">Gen ${item.gen} • ${escapeHtml(RARITY_META[item.rarity]?.label || item.rarity)}</span>
+      `;
+
+      if (state.showcasePickerMode) {
+        tile.setAttribute("role", "button");
+        tile.tabIndex = 0;
+        tile.addEventListener("click", () => toggleFeaturedPokemon(item.id));
+      }
+
+      els.collectionGrid.appendChild(tile);
+    });
+  }
+
+  function openCollectionModal(options = {}) {
+    state.showcasePickerMode = Boolean(options.pickerMode);
+    renderCollectionModal();
+    els.collectionModal.hidden = false;
+    syncBodyScrollLock();
+  }
+
+  function closeCollectionModal() {
+    const wasPicker = state.showcasePickerMode;
+    state.showcasePickerMode = false;
+    els.collectionModal.hidden = true;
+    syncBodyScrollLock();
+    if (wasPicker) {
+      openProfileModal();
+    }
   }
 
   /* ========================================================================
@@ -1497,10 +1978,6 @@
      Event Listeners
      ======================================================================== */
 
-  els.themeToggleBtn.addEventListener("click", () => {
-    applyTheme(state.theme === "dark" ? "light" : "dark");
-  });
-
   // Settings Modal
   els.settingsBtn.addEventListener("click", openSettingsModal);
   els.settingsCloseBtn.addEventListener("click", closeSettingsModal);
@@ -1523,22 +2000,72 @@
   els.authTabRegister.addEventListener("click", () => setAuthMode("register"));
   els.profileAuthForm.addEventListener("submit", handleAuthSubmit);
   els.profileLogoutBtn.addEventListener("click", handleLogout);
+  els.profileEditShowcaseBtn.addEventListener("click", () => {
+    closeProfileModal();
+    openCollectionModal({ pickerMode: true });
+  });
   els.profileModal.addEventListener("click", (event) => {
     if (event.target === els.profileModal) closeProfileModal();
   });
 
-  // Egg Shop & Egg Crack Modals
+  // Egg Shop Modal
   els.eggShopBtn.addEventListener("click", openEggShopModal);
   els.eggShopCloseBtn.addEventListener("click", closeEggShopModal);
   els.eggShopDoneBtn.addEventListener("click", closeEggShopModal);
   els.shopOpenCollectionBtn.addEventListener("click", () => {
     closeEggShopModal();
-    openProfileModal();
+    openCollectionModal();
   });
   els.eggShopModal.addEventListener("click", (event) => {
     if (event.target === els.eggShopModal) closeEggShopModal();
   });
 
+  // Pokéball Shop Modal
+  els.pokeballShopBtn.addEventListener("click", openPokeballShopModal);
+  els.pokeballShopCloseBtn.addEventListener("click", closePokeballShopModal);
+  els.pokeballShopDoneBtn.addEventListener("click", closePokeballShopModal);
+  els.pokeballOpenCollectionBtn.addEventListener("click", () => {
+    closePokeballShopModal();
+    openCollectionModal();
+  });
+  els.pokeballShopModal.addEventListener("click", (event) => {
+    if (event.target === els.pokeballShopModal) closePokeballShopModal();
+  });
+
+  // Dedicated Collection Modal
+  els.collectionBtn.addEventListener("click", () => openCollectionModal());
+  els.collectionCloseBtn.addEventListener("click", closeCollectionModal);
+  els.collectionDoneBtn.addEventListener("click", closeCollectionModal);
+  els.collectionPickerDoneBtn.addEventListener("click", closeCollectionModal);
+  els.collectionFilterToggleBtn.addEventListener("click", () => {
+    const willOpen = els.collectionFilterPanel.hidden;
+    els.collectionFilterPanel.hidden = !willOpen;
+    els.collectionFilterToggleBtn.setAttribute("aria-expanded", String(willOpen));
+  });
+  els.collectionTypeFilter.addEventListener("change", (event) => {
+    state.collectionFilters.type = event.target.value;
+    renderCollectionModal();
+  });
+  els.collectionGenFilter.addEventListener("change", (event) => {
+    state.collectionFilters.gen = event.target.value;
+    renderCollectionModal();
+  });
+  els.collectionRarityFilter.addEventListener("change", (event) => {
+    state.collectionFilters.rarity = event.target.value;
+    renderCollectionModal();
+  });
+  els.collectionClearFiltersBtn.addEventListener("click", () => {
+    state.collectionFilters = { type: "all", gen: "all", rarity: "all" };
+    els.collectionTypeFilter.value = "all";
+    els.collectionGenFilter.value = "all";
+    els.collectionRarityFilter.value = "all";
+    renderCollectionModal();
+  });
+  els.collectionModal.addEventListener("click", (event) => {
+    if (event.target === els.collectionModal) closeCollectionModal();
+  });
+
+  // Egg Crack / Pokéball Open Modal
   els.eggVisualBtn.addEventListener("click", handleCrackEgg);
   els.crackEggBtn.addEventListener("click", handleCrackEgg);
   els.hatchCollectBtn.addEventListener("click", closeEggCrackModal);
@@ -1548,7 +2075,9 @@
       if (!els.settingsModal.hidden) closeSettingsModal();
       if (!els.profileModal.hidden) closeProfileModal();
       if (!els.eggShopModal.hidden) closeEggShopModal();
-      if (!els.eggCrackModal.hidden && !state.pendingEggRarity) closeEggCrackModal();
+      if (!els.pokeballShopModal.hidden) closePokeballShopModal();
+      if (!els.collectionModal.hidden) closeCollectionModal();
+      if (!els.eggCrackModal.hidden && !state.pendingOpening) closeEggCrackModal();
     }
   });
 

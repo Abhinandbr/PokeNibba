@@ -1,10 +1,7 @@
-const APP_VERSION = "v1.5.0";
+const APP_VERSION = "v2.0.0";
 
 /* ==========================================================================
-   Pokémon Shadow Challenge — Dataset, Tiers, Eggs & Autocomplete Registry
-   ==========================================================================
-   405 curated challenge Pokémon (90 Easy, 135 Medium, 180 Hard; 45 per gen) spanning
-   Generations 1–9, Elite 4 body-part mode, Poké Coin rewards, and Egg pools.
+   Pokémon Shadow Challenge — Dataset, Tiers, Evolution Catalog & Shops (v2.0.0)
    ========================================================================== */
 
 const ARTWORK_BASE_URL =
@@ -24,112 +21,547 @@ const TIER_BADGES = [
   { key: "master", name: "Master", minPoints: 2000, icon: "👑" }
 ];
 
+const RARITY_ORDER = ["mythical", "legendary", "rare", "epic", "common"];
+
+const RARITY_META = {
+  common: { key: "common", label: "Common" },
+  epic: { key: "epic", label: "Epic" },
+  rare: { key: "rare", label: "Rare" },
+  legendary: { key: "legendary", label: "Legendary" },
+  mythical: { key: "mythical", label: "Mythical" }
+};
+
+const POKEMON_TYPES = [
+  "Fire", "Water", "Grass", "Electric", "Psychic", "Ghost",
+  "Dragon", "Dark", "Fairy", "Steel", "Fighting", "Ice",
+  "Rock", "Ground", "Poison", "Bug", "Flying", "Normal"
+];
+
+/**
+ * Collectible Pokémon Evolution Chains (100% verified PokeAPI IDs, Gen 1–9).
+ * Each chain array is ordered [stage1, stage2?, stage3?].
+ */
+const EVOLUTION_CHAIN_SPECS = [
+  // ================= COMMON CHAINS (Starters & Classics) =================
+  { chainId: "bulbasaur", rarity: "common", gen: 1, stages: [
+    { id: 1, name: "Bulbasaur", types: ["Grass", "Poison"] },
+    { id: 2, name: "Ivysaur", types: ["Grass", "Poison"] },
+    { id: 3, name: "Venusaur", types: ["Grass", "Poison"] }
+  ]},
+  { chainId: "charmander", rarity: "common", gen: 1, stages: [
+    { id: 4, name: "Charmander", types: ["Fire"] },
+    { id: 5, name: "Charmeleon", types: ["Fire"] },
+    { id: 6, name: "Charizard", types: ["Fire", "Flying"] }
+  ]},
+  { chainId: "squirtle", rarity: "common", gen: 1, stages: [
+    { id: 7, name: "Squirtle", types: ["Water"] },
+    { id: 8, name: "Wartortle", types: ["Water"] },
+    { id: 9, name: "Blastoise", types: ["Water"] }
+  ]},
+  { chainId: "pikachu", rarity: "common", gen: 1, stages: [
+    { id: 172, name: "Pichu", types: ["Electric"] },
+    { id: 25, name: "Pikachu", types: ["Electric"] },
+    { id: 26, name: "Raichu", types: ["Electric"] }
+  ]},
+  { chainId: "jigglypuff", rarity: "common", gen: 1, stages: [
+    { id: 174, name: "Igglybuff", types: ["Normal", "Fairy"] },
+    { id: 39, name: "Jigglypuff", types: ["Normal", "Fairy"] },
+    { id: 40, name: "Wigglytuff", types: ["Normal", "Fairy"] }
+  ]},
+  { chainId: "meowth", rarity: "common", gen: 1, stages: [
+    { id: 52, name: "Meowth", types: ["Normal"] },
+    { id: 53, name: "Persian", types: ["Normal"] }
+  ]},
+  { chainId: "psyduck", rarity: "common", gen: 1, stages: [
+    { id: 54, name: "Psyduck", types: ["Water"] },
+    { id: 55, name: "Golduck", types: ["Water"] }
+  ]},
+  { chainId: "growlithe", rarity: "common", gen: 1, stages: [
+    { id: 58, name: "Growlithe", types: ["Fire"] },
+    { id: 59, name: "Arcanine", types: ["Fire"] }
+  ]},
+  { chainId: "abra", rarity: "common", gen: 1, stages: [
+    { id: 63, name: "Abra", types: ["Psychic"] },
+    { id: 64, name: "Kadabra", types: ["Psychic"] },
+    { id: 65, name: "Alakazam", types: ["Psychic"] }
+  ]},
+  { chainId: "machop", rarity: "common", gen: 1, stages: [
+    { id: 66, name: "Machop", types: ["Fighting"] },
+    { id: 67, name: "Machoke", types: ["Fighting"] },
+    { id: 68, name: "Machamp", types: ["Fighting"] }
+  ]},
+  { chainId: "gastly", rarity: "common", gen: 1, stages: [
+    { id: 92, name: "Gastly", types: ["Ghost", "Poison"] },
+    { id: 93, name: "Haunter", types: ["Ghost", "Poison"] },
+    { id: 94, name: "Gengar", types: ["Ghost", "Poison"] }
+  ]},
+  { chainId: "magikarp", rarity: "common", gen: 1, stages: [
+    { id: 129, name: "Magikarp", types: ["Water"] },
+    { id: 130, name: "Gyarados", types: ["Water", "Flying"] }
+  ]},
+  { chainId: "eevee", rarity: "common", gen: 1, stages: [
+    { id: 133, name: "Eevee", types: ["Normal"] },
+    { id: 197, name: "Umbreon", types: ["Dark"] }
+  ]},
+  { chainId: "chikorita", rarity: "common", gen: 2, stages: [
+    { id: 152, name: "Chikorita", types: ["Grass"] },
+    { id: 153, name: "Bayleef", types: ["Grass"] },
+    { id: 154, name: "Meganium", types: ["Grass"] }
+  ]},
+  { chainId: "cyndaquil", rarity: "common", gen: 2, stages: [
+    { id: 155, name: "Cyndaquil", types: ["Fire"] },
+    { id: 156, name: "Quilava", types: ["Fire"] },
+    { id: 157, name: "Typhlosion", types: ["Fire"] }
+  ]},
+  { chainId: "totodile", rarity: "common", gen: 2, stages: [
+    { id: 158, name: "Totodile", types: ["Water"] },
+    { id: 159, name: "Croconaw", types: ["Water"] },
+    { id: 160, name: "Feraligatr", types: ["Water"] }
+  ]},
+  { chainId: "togepi", rarity: "common", gen: 2, stages: [
+    { id: 175, name: "Togepi", types: ["Fairy"] },
+    { id: 176, name: "Togetic", types: ["Fairy", "Flying"] },
+    { id: 468, name: "Togekiss", types: ["Fairy", "Flying"] }
+  ]},
+  { chainId: "scyther", rarity: "common", gen: 2, stages: [
+    { id: 123, name: "Scyther", types: ["Bug", "Flying"] },
+    { id: 212, name: "Scizor", types: ["Bug", "Steel"] }
+  ]},
+  { chainId: "treecko", rarity: "common", gen: 3, stages: [
+    { id: 252, name: "Treecko", types: ["Grass"] },
+    { id: 253, name: "Grovyle", types: ["Grass"] },
+    { id: 254, name: "Sceptile", types: ["Grass"] }
+  ]},
+  { chainId: "torchic", rarity: "common", gen: 3, stages: [
+    { id: 255, name: "Torchic", types: ["Fire"] },
+    { id: 256, name: "Combusken", types: ["Fire", "Fighting"] },
+    { id: 257, name: "Blaziken", types: ["Fire", "Fighting"] }
+  ]},
+  { chainId: "mudkip", rarity: "common", gen: 3, stages: [
+    { id: 258, name: "Mudkip", types: ["Water"] },
+    { id: 259, name: "Marshtomp", types: ["Water", "Ground"] },
+    { id: 260, name: "Swampert", types: ["Water", "Ground"] }
+  ]},
+  { chainId: "ralts", rarity: "common", gen: 3, stages: [
+    { id: 280, name: "Ralts", types: ["Psychic", "Fairy"] },
+    { id: 281, name: "Kirlia", types: ["Psychic", "Fairy"] },
+    { id: 282, name: "Gardevoir", types: ["Psychic", "Fairy"] }
+  ]},
+  { chainId: "turtwig", rarity: "common", gen: 4, stages: [
+    { id: 387, name: "Turtwig", types: ["Grass"] },
+    { id: 388, name: "Grotle", types: ["Grass"] },
+    { id: 389, name: "Torterra", types: ["Grass", "Ground"] }
+  ]},
+  { chainId: "chimchar", rarity: "common", gen: 4, stages: [
+    { id: 390, name: "Chimchar", types: ["Fire"] },
+    { id: 391, name: "Monferno", types: ["Fire", "Fighting"] },
+    { id: 392, name: "Infernape", types: ["Fire", "Fighting"] }
+  ]},
+  { chainId: "piplup", rarity: "common", gen: 4, stages: [
+    { id: 393, name: "Piplup", types: ["Water"] },
+    { id: 394, name: "Prinplup", types: ["Water"] },
+    { id: 395, name: "Empoleon", types: ["Water", "Steel"] }
+  ]},
+  { chainId: "shinx", rarity: "common", gen: 4, stages: [
+    { id: 403, name: "Shinx", types: ["Electric"] },
+    { id: 404, name: "Luxio", types: ["Electric"] },
+    { id: 405, name: "Luxray", types: ["Electric"] }
+  ]},
+  { chainId: "snivy", rarity: "common", gen: 5, stages: [
+    { id: 495, name: "Snivy", types: ["Grass"] },
+    { id: 496, name: "Servine", types: ["Grass"] },
+    { id: 497, name: "Serperior", types: ["Grass"] }
+  ]},
+  { chainId: "tepig", rarity: "common", gen: 5, stages: [
+    { id: 498, name: "Tepig", types: ["Fire"] },
+    { id: 499, name: "Pignite", types: ["Fire", "Fighting"] },
+    { id: 500, name: "Emboar", types: ["Fire", "Fighting"] }
+  ]},
+  { chainId: "oshawott", rarity: "common", gen: 5, stages: [
+    { id: 501, name: "Oshawott", types: ["Water"] },
+    { id: 502, name: "Dewott", types: ["Water"] },
+    { id: 503, name: "Samurott", types: ["Water"] }
+  ]},
+  { chainId: "zorua", rarity: "common", gen: 5, stages: [
+    { id: 570, name: "Zorua", types: ["Dark"] },
+    { id: 571, name: "Zoroark", types: ["Dark"] }
+  ]},
+  { chainId: "litwick", rarity: "common", gen: 5, stages: [
+    { id: 607, name: "Litwick", types: ["Ghost", "Fire"] },
+    { id: 608, name: "Lampent", types: ["Ghost", "Fire"] },
+    { id: 609, name: "Chandelure", types: ["Ghost", "Fire"] }
+  ]},
+  { chainId: "chespin", rarity: "common", gen: 6, stages: [
+    { id: 650, name: "Chespin", types: ["Grass"] },
+    { id: 651, name: "Quilladin", types: ["Grass"] },
+    { id: 652, name: "Chesnaught", types: ["Grass", "Fighting"] }
+  ]},
+  { chainId: "fennekin", rarity: "common", gen: 6, stages: [
+    { id: 653, name: "Fennekin", types: ["Fire"] },
+    { id: 654, name: "Braixen", types: ["Fire"] },
+    { id: 655, name: "Delphox", types: ["Fire", "Psychic"] }
+  ]},
+  { chainId: "froakie", rarity: "common", gen: 6, stages: [
+    { id: 656, name: "Froakie", types: ["Water"] },
+    { id: 657, name: "Frogadier", types: ["Water"] },
+    { id: 658, name: "Greninja", types: ["Water", "Dark"] }
+  ]},
+  { chainId: "honedge", rarity: "common", gen: 6, stages: [
+    { id: 679, name: "Honedge", types: ["Steel", "Ghost"] },
+    { id: 680, name: "Doublade", types: ["Steel", "Ghost"] },
+    { id: 681, name: "Aegislash", types: ["Steel", "Ghost"] }
+  ]},
+  { chainId: "rowlet", rarity: "common", gen: 7, stages: [
+    { id: 722, name: "Rowlet", types: ["Grass", "Flying"] },
+    { id: 723, name: "Dartrix", types: ["Grass", "Flying"] },
+    { id: 724, name: "Decidueye", types: ["Grass", "Ghost"] }
+  ]},
+  { chainId: "litten", rarity: "common", gen: 7, stages: [
+    { id: 725, name: "Litten", types: ["Fire"] },
+    { id: 726, name: "Torracat", types: ["Fire"] },
+    { id: 727, name: "Incineroar", types: ["Fire", "Dark"] }
+  ]},
+  { chainId: "popplio", rarity: "common", gen: 7, stages: [
+    { id: 728, name: "Popplio", types: ["Water"] },
+    { id: 729, name: "Brionne", types: ["Water"] },
+    { id: 730, name: "Primarina", types: ["Water", "Fairy"] }
+  ]},
+  { chainId: "rockruff", rarity: "common", gen: 7, stages: [
+    { id: 744, name: "Rockruff", types: ["Rock"] },
+    { id: 745, name: "Lycanroc", types: ["Rock"] }
+  ]},
+  { chainId: "grookey", rarity: "common", gen: 8, stages: [
+    { id: 810, name: "Grookey", types: ["Grass"] },
+    { id: 811, name: "Thwackey", types: ["Grass"] },
+    { id: 812, name: "Rillaboom", types: ["Grass"] }
+  ]},
+  { chainId: "scorbunny", rarity: "common", gen: 8, stages: [
+    { id: 813, name: "Scorbunny", types: ["Fire"] },
+    { id: 814, name: "Raboot", types: ["Fire"] },
+    { id: 815, name: "Cinderace", types: ["Fire"] }
+  ]},
+  { chainId: "sobble", rarity: "common", gen: 8, stages: [
+    { id: 816, name: "Sobble", types: ["Water"] },
+    { id: 817, name: "Drizzile", types: ["Water"] },
+    { id: 818, name: "Inteleon", types: ["Water"] }
+  ]},
+  { chainId: "rookidee", rarity: "common", gen: 8, stages: [
+    { id: 821, name: "Rookidee", types: ["Flying"] },
+    { id: 822, name: "Corvisquire", types: ["Flying"] },
+    { id: 823, name: "Corviknight", types: ["Flying", "Steel"] }
+  ]},
+  { chainId: "sprigatito", rarity: "common", gen: 9, stages: [
+    { id: 906, name: "Sprigatito", types: ["Grass"] },
+    { id: 907, name: "Floragato", types: ["Grass"] },
+    { id: 908, name: "Meowscarada", types: ["Grass", "Dark"] }
+  ]},
+  { chainId: "fuecoco", rarity: "common", gen: 9, stages: [
+    { id: 909, name: "Fuecoco", types: ["Fire"] },
+    { id: 910, name: "Crocalor", types: ["Fire"] },
+    { id: 911, name: "Skeledirge", types: ["Fire", "Ghost"] }
+  ]},
+  { chainId: "quaxly", rarity: "common", gen: 9, stages: [
+    { id: 912, name: "Quaxly", types: ["Water"] },
+    { id: 913, name: "Quaxwell", types: ["Water"] },
+    { id: 914, name: "Quaquaval", types: ["Water", "Fighting"] }
+  ]},
+  { chainId: "tinkatink", rarity: "common", gen: 9, stages: [
+    { id: 957, name: "Tinkatink", types: ["Fairy", "Steel"] },
+    { id: 958, name: "Tinkatuff", types: ["Fairy", "Steel"] },
+    { id: 959, name: "Tinkaton", types: ["Fairy", "Steel"] }
+  ]},
+  { chainId: "charcadet", rarity: "common", gen: 9, stages: [
+    { id: 935, name: "Charcadet", types: ["Fire"] },
+    { id: 937, name: "Ceruledge", types: ["Fire", "Ghost"] }
+  ]},
+
+  // ================= EPIC CHAINS (Pseudo-Legendaries & Powerhouses) =================
+  { chainId: "dratini", rarity: "epic", gen: 1, stages: [
+    { id: 147, name: "Dratini", types: ["Dragon"] },
+    { id: 148, name: "Dragonair", types: ["Dragon"] },
+    { id: 149, name: "Dragonite", types: ["Dragon", "Flying"] }
+  ]},
+  { chainId: "larvitar", rarity: "epic", gen: 2, stages: [
+    { id: 246, name: "Larvitar", types: ["Rock", "Ground"] },
+    { id: 247, name: "Pupitar", types: ["Rock", "Ground"] },
+    { id: 248, name: "Tyranitar", types: ["Rock", "Dark"] }
+  ]},
+  { chainId: "bagon", rarity: "epic", gen: 3, stages: [
+    { id: 371, name: "Bagon", types: ["Dragon"] },
+    { id: 372, name: "Shelgon", types: ["Dragon"] },
+    { id: 373, name: "Salamence", types: ["Dragon", "Flying"] }
+  ]},
+  { chainId: "beldum", rarity: "epic", gen: 3, stages: [
+    { id: 374, name: "Beldum", types: ["Steel", "Psychic"] },
+    { id: 375, name: "Metang", types: ["Steel", "Psychic"] },
+    { id: 376, name: "Metagross", types: ["Steel", "Psychic"] }
+  ]},
+  { chainId: "gible", rarity: "epic", gen: 4, stages: [
+    { id: 443, name: "Gible", types: ["Dragon", "Ground"] },
+    { id: 444, name: "Gabite", types: ["Dragon", "Ground"] },
+    { id: 445, name: "Garchomp", types: ["Dragon", "Ground"] }
+  ]},
+  { chainId: "riolu", rarity: "epic", gen: 4, stages: [
+    { id: 447, name: "Riolu", types: ["Fighting"] },
+    { id: 448, name: "Lucario", types: ["Fighting", "Steel"] }
+  ]},
+  { chainId: "axew", rarity: "epic", gen: 5, stages: [
+    { id: 610, name: "Axew", types: ["Dragon"] },
+    { id: 611, name: "Fraxure", types: ["Dragon"] },
+    { id: 612, name: "Haxorus", types: ["Dragon"] }
+  ]},
+  { chainId: "deino", rarity: "epic", gen: 5, stages: [
+    { id: 633, name: "Deino", types: ["Dark", "Dragon"] },
+    { id: 634, name: "Zweilous", types: ["Dark", "Dragon"] },
+    { id: 635, name: "Hydreigon", types: ["Dark", "Dragon"] }
+  ]},
+  { chainId: "goomy", rarity: "epic", gen: 6, stages: [
+    { id: 704, name: "Goomy", types: ["Dragon"] },
+    { id: 705, name: "Sliggoo", types: ["Dragon"] },
+    { id: 706, name: "Goodra", types: ["Dragon"] }
+  ]},
+  { chainId: "dreepy", rarity: "epic", gen: 8, stages: [
+    { id: 885, name: "Dreepy", types: ["Dragon", "Ghost"] },
+    { id: 886, name: "Drakloak", types: ["Dragon", "Ghost"] },
+    { id: 887, name: "Dragapult", types: ["Dragon", "Ghost"] }
+  ]},
+  { chainId: "frigibax", rarity: "epic", gen: 9, stages: [
+    { id: 996, name: "Frigibax", types: ["Dragon", "Ice"] },
+    { id: 997, name: "Arctibax", types: ["Dragon", "Ice"] },
+    { id: 998, name: "Baxcalibur", types: ["Dragon", "Ice"] }
+  ]},
+
+  // ================= RARE (Iconic Rare & Single-Stage) =================
+  { chainId: "lapras", rarity: "rare", gen: 1, stages: [
+    { id: 131, name: "Lapras", types: ["Water", "Ice"] }
+  ]},
+  { chainId: "snorlax", rarity: "rare", gen: 1, stages: [
+    { id: 446, name: "Munchlax", types: ["Normal"] },
+    { id: 143, name: "Snorlax", types: ["Normal"] }
+  ]},
+  { chainId: "aerodactyl", rarity: "rare", gen: 1, stages: [
+    { id: 142, name: "Aerodactyl", types: ["Rock", "Flying"] }
+  ]},
+  { chainId: "absol", rarity: "rare", gen: 3, stages: [
+    { id: 359, name: "Absol", types: ["Dark"] }
+  ]},
+  { chainId: "rotom", rarity: "rare", gen: 4, stages: [
+    { id: 479, name: "Rotom", types: ["Electric", "Ghost"] }
+  ]},
+  { chainId: "volcarona", rarity: "rare", gen: 5, stages: [
+    { id: 636, name: "Larvesta", types: ["Bug", "Fire"] },
+    { id: 637, name: "Volcarona", types: ["Bug", "Fire"] }
+  ]},
+  { chainId: "mimikyu", rarity: "rare", gen: 7, stages: [
+    { id: 778, name: "Mimikyu", types: ["Ghost", "Fairy"] }
+  ]},
+  { chainId: "gholdengo", rarity: "rare", gen: 9, stages: [
+    { id: 999, name: "Gimmighoul", types: ["Ghost"] },
+    { id: 1000, name: "Gholdengo", types: ["Steel", "Ghost"] }
+  ]},
+
+  // ================= LEGENDARY (First-Form Evolving + Iconic) =================
+  { chainId: "cosmog", rarity: "legendary", gen: 7, stages: [
+    { id: 789, name: "Cosmog", types: ["Psychic"] },
+    { id: 790, name: "Cosmoem", types: ["Psychic"] },
+    { id: 791, name: "Solgaleo", types: ["Psychic", "Steel"] }
+  ]},
+  { chainId: "poipole", rarity: "legendary", gen: 7, stages: [
+    { id: 803, name: "Poipole", types: ["Poison"] },
+    { id: 804, name: "Naganadel", types: ["Poison", "Dragon"] }
+  ]},
+  { chainId: "typenull", rarity: "legendary", gen: 7, stages: [
+    { id: 772, name: "Type: Null", types: ["Normal"] },
+    { id: 773, name: "Silvally", types: ["Normal"] }
+  ]},
+  { chainId: "kubfu", rarity: "legendary", gen: 8, stages: [
+    { id: 891, name: "Kubfu", types: ["Fighting"] },
+    { id: 892, name: "Urshifu", types: ["Fighting", "Dark"] }
+  ]},
+  { chainId: "meltan", rarity: "legendary", gen: 7, stages: [
+    { id: 808, name: "Meltan", types: ["Steel"] },
+    { id: 809, name: "Melmetal", types: ["Steel"] }
+  ]},
+  { chainId: "articuno", rarity: "legendary", gen: 1, stages: [
+    { id: 144, name: "Articuno", types: ["Ice", "Flying"] }
+  ]},
+  { chainId: "zapdos", rarity: "legendary", gen: 1, stages: [
+    { id: 145, name: "Zapdos", types: ["Electric", "Flying"] }
+  ]},
+  { chainId: "moltres", rarity: "legendary", gen: 1, stages: [
+    { id: 146, name: "Moltres", types: ["Fire", "Flying"] }
+  ]},
+  { chainId: "mewtwo", rarity: "legendary", gen: 1, stages: [
+    { id: 150, name: "Mewtwo", types: ["Psychic"] }
+  ]},
+  { chainId: "lugia", rarity: "legendary", gen: 2, stages: [
+    { id: 249, name: "Lugia", types: ["Psychic", "Flying"] }
+  ]},
+  { chainId: "hooh", rarity: "legendary", gen: 2, stages: [
+    { id: 250, name: "Ho-Oh", types: ["Fire", "Flying"] }
+  ]},
+  { chainId: "rayquaza", rarity: "legendary", gen: 3, stages: [
+    { id: 384, name: "Rayquaza", types: ["Dragon", "Flying"] }
+  ]},
+  { chainId: "dialga", rarity: "legendary", gen: 4, stages: [
+    { id: 483, name: "Dialga", types: ["Steel", "Dragon"] }
+  ]},
+  { chainId: "palkia", rarity: "legendary", gen: 4, stages: [
+    { id: 484, name: "Palkia", types: ["Water", "Dragon"] }
+  ]},
+  { chainId: "giratina", rarity: "legendary", gen: 4, stages: [
+    { id: 487, name: "Giratina", types: ["Ghost", "Dragon"] }
+  ]},
+  { chainId: "zacian", rarity: "legendary", gen: 8, stages: [
+    { id: 888, name: "Zacian", types: ["Fairy"] }
+  ]},
+  { chainId: "koraidon", rarity: "legendary", gen: 9, stages: [
+    { id: 1007, name: "Koraidon", types: ["Fighting", "Dragon"] }
+  ]},
+  { chainId: "miraidon", rarity: "legendary", gen: 9, stages: [
+    { id: 1008, name: "Miraidon", types: ["Electric", "Dragon"] }
+  ]},
+
+  // ================= MYTHICAL (Ultra-Rare 1% / <1%) =================
+  { chainId: "mew", rarity: "mythical", gen: 1, stages: [
+    { id: 151, name: "Mew", types: ["Psychic"] }
+  ]},
+  { chainId: "celebi", rarity: "mythical", gen: 2, stages: [
+    { id: 251, name: "Celebi", types: ["Psychic", "Grass"] }
+  ]},
+  { chainId: "jirachi", rarity: "mythical", gen: 3, stages: [
+    { id: 385, name: "Jirachi", types: ["Steel", "Psychic"] }
+  ]},
+  { chainId: "darkrai", rarity: "mythical", gen: 4, stages: [
+    { id: 491, name: "Darkrai", types: ["Dark"] }
+  ]},
+  { chainId: "arceus", rarity: "mythical", gen: 4, stages: [
+    { id: 493, name: "Arceus", types: ["Normal"] }
+  ]},
+  { chainId: "victini", rarity: "mythical", gen: 5, stages: [
+    { id: 494, name: "Victini", types: ["Psychic", "Fire"] }
+  ]},
+  { chainId: "marshadow", rarity: "mythical", gen: 7, stages: [
+    { id: 802, name: "Marshadow", types: ["Fighting", "Ghost"] }
+  ]},
+  { chainId: "zeraora", rarity: "mythical", gen: 7, stages: [
+    { id: 807, name: "Zeraora", types: ["Electric"] }
+  ]}
+];
+
+const COLLECTIBLE_POKEMON = [];
+const COLLECTIBLE_BY_ID = {};
+const COLLECTIBLE_BY_CHAIN = {};
+
+EVOLUTION_CHAIN_SPECS.forEach((chain) => {
+  const maxStage = chain.stages.length;
+  COLLECTIBLE_BY_CHAIN[chain.chainId] = [];
+  chain.stages.forEach((st, idx) => {
+    const nextStage = chain.stages[idx + 1] || null;
+    const entry = {
+      id: st.id,
+      name: st.name,
+      gen: chain.gen,
+      types: st.types,
+      rarity: chain.rarity,
+      chainId: chain.chainId,
+      stage: idx + 1,
+      maxStage,
+      isFinal: idx === maxStage - 1,
+      evolvesTo: nextStage ? nextStage.id : null
+    };
+    COLLECTIBLE_POKEMON.push(entry);
+    COLLECTIBLE_BY_ID[entry.id] = entry;
+    COLLECTIBLE_BY_CHAIN[chain.chainId].push(entry);
+  });
+});
+
+/**
+ * Egg Shop — 2 Eggs: Common Egg (30 PC, base forms) & Mystery Egg (200 PC, all rarities)
+ */
 const EGG_SHOP_CONFIG = {
   common: {
     key: "common",
     name: "Common Egg",
-    rarityLabel: "Common",
+    rarityLabel: "Base Forms",
     cost: 30,
     icon: "🥚",
-    description: "Hatches an iconic starter or fan-favourite partner Pokémon.",
-    pool: [
-      { id: 25, name: "Pikachu" },
-      { id: 1, name: "Bulbasaur" },
-      { id: 4, name: "Charmander" },
-      { id: 7, name: "Squirtle" },
-      { id: 133, name: "Eevee" },
-      { id: 39, name: "Jigglypuff" },
-      { id: 52, name: "Meowth" },
-      { id: 54, name: "Psyduck" },
-      { id: 175, name: "Togepi" },
-      { id: 152, name: "Chikorita" },
-      { id: 155, name: "Cyndaquil" },
-      { id: 252, name: "Treecko" },
-      { id: 255, name: "Torchic" },
-      { id: 258, name: "Mudkip" },
-      { id: 393, name: "Piplup" },
-      { id: 390, name: "Chimchar" },
-      { id: 387, name: "Turtwig" },
-      { id: 722, name: "Rowlet" },
-      { id: 906, name: "Sprigatito" },
-      { id: 909, name: "Fuecoco" }
+    description: "Hatches a base-form Pokémon. Collect 3 duplicates to evolve it!",
+    odds: [
+      { label: "Common Base", weight: 100, filter: (p) => p.rarity === "common" && p.stage === 1 }
     ]
   },
   mystery: {
     key: "mystery",
     name: "Mystery Egg",
     rarityLabel: "All Rarities",
-    cost: 100,
+    cost: 200,
     icon: "🥚",
-    isMystery: true,
-    description: "Can hatch any rarity: 50% Common, 40% Epic, or 10% Legendary!",
+    description: "First-form Legendaries (5%), Rare (10%), Mythical (1%), Epic (24%), or Common (60%).",
     odds: [
-      { rarity: "common", weight: 50 },
-      { rarity: "epic", weight: 40 },
-      { rarity: "legendary", weight: 10 }
-    ],
-    pool: []
+      { label: "Mythical", weight: 1, filter: (p) => p.rarity === "mythical" && p.stage === 1 },
+      { label: "Legendary", weight: 5, filter: (p) => p.rarity === "legendary" && p.stage === 1 },
+      { label: "Rare", weight: 10, filter: (p) => p.rarity === "rare" && p.stage === 1 },
+      { label: "Epic", weight: 24, filter: (p) => p.rarity === "epic" && p.stage === 1 },
+      { label: "Common", weight: 60, filter: (p) => p.rarity === "common" && p.stage === 1 }
+    ]
+  }
+};
+
+/**
+ * Pokéball Shop — 4 Pokéballs (Mystery Pokéball placed at the end).
+ * Rare + Legendary + Mythical appear ONLY in Legendary & Mystery Pokéballs (< 5% combined).
+ */
+const POKEBALL_SHOP_CONFIG = {
+  common: {
+    key: "common",
+    name: "Common Pokéball",
+    rarityLabel: "Common",
+    cost: 50,
+    description: "Mostly first-form Pokémon (80% Base, 20% 2nd Stage).",
+    odds: [
+      { weight: 80, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 1 },
+      { weight: 20, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 2 && !p.isFinal }
+    ]
   },
   epic: {
     key: "epic",
-    name: "Epic Egg",
+    name: "Epic Pokéball",
     rarityLabel: "Epic",
     cost: 100,
-    icon: "🥚",
-    description: "Hatches a powerful evolved or pseudo-legendary Pokémon.",
-    pool: [
-      { id: 6, name: "Charizard" },
-      { id: 9, name: "Blastoise" },
-      { id: 94, name: "Gengar" },
-      { id: 143, name: "Snorlax" },
-      { id: 130, name: "Gyarados" },
-      { id: 131, name: "Lapras" },
-      { id: 149, name: "Dragonite" },
-      { id: 65, name: "Alakazam" },
-      { id: 197, name: "Umbreon" },
-      { id: 212, name: "Scizor" },
-      { id: 248, name: "Tyranitar" },
-      { id: 282, name: "Gardevoir" },
-      { id: 257, name: "Blaziken" },
-      { id: 376, name: "Metagross" },
-      { id: 448, name: "Lucario" },
-      { id: 445, name: "Garchomp" },
-      { id: 658, name: "Greninja" },
-      { id: 700, name: "Sylveon" },
-      { id: 887, name: "Dragapult" },
-      { id: 1000, name: "Gholdengo" }
+    description: "Equal chance of 1st-form (50%) and 2nd-form (50%) Pokémon.",
+    odds: [
+      { weight: 50, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 1 },
+      { weight: 50, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 2 && !p.isFinal }
     ]
   },
   legendary: {
     key: "legendary",
-    name: "Legendary Egg",
+    name: "Legendary Pokéball",
     rarityLabel: "Legendary",
     cost: 200,
-    icon: "🥚",
-    description: "Hatches a mythic or legendary Pokémon for your collection.",
-    pool: [
-      { id: 144, name: "Articuno" },
-      { id: 145, name: "Zapdos" },
-      { id: 146, name: "Moltres" },
-      { id: 150, name: "Mewtwo" },
-      { id: 151, name: "Mew" },
-      { id: 249, name: "Lugia" },
-      { id: 250, name: "Ho-Oh" },
-      { id: 251, name: "Celebi" },
-      { id: 382, name: "Kyogre" },
-      { id: 383, name: "Groudon" },
-      { id: 384, name: "Rayquaza" },
-      { id: 385, name: "Jirachi" },
-      { id: 483, name: "Dialga" },
-      { id: 484, name: "Palkia" },
-      { id: 487, name: "Giratina" },
-      { id: 491, name: "Darkrai" },
-      { id: 493, name: "Arceus" },
-      { id: 716, name: "Xerneas" },
-      { id: 717, name: "Yveltal" },
-      { id: 888, name: "Zacian" },
-      { id: 1007, name: "Koraidon" },
-      { id: 1008, name: "Miraidon" }
+    description: "Equal 2nd & Final forms, plus Rare/Legendary/Mythical (< 5% chance).",
+    odds: [
+      { weight: 0.5, filter: (p) => p.rarity === "mythical" },
+      { weight: 1.5, filter: (p) => p.rarity === "legendary" },
+      { weight: 2.5, filter: (p) => p.rarity === "rare" },
+      { weight: 47.75, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 2 && !p.isFinal },
+      { weight: 47.75, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.isFinal && p.maxStage >= 2 }
+    ]
+  },
+  mystery: {
+    key: "mystery",
+    name: "Mystery Pokéball",
+    rarityLabel: "Any Form",
+    cost: 200,
+    description: "Any evolution stage (Final forms rare) + Rare/Legendary/Mythical (< 5%).",
+    odds: [
+      { weight: 0.5, filter: (p) => p.rarity === "mythical" },
+      { weight: 1.5, filter: (p) => p.rarity === "legendary" },
+      { weight: 2.5, filter: (p) => p.rarity === "rare" },
+      { weight: 15.5, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.isFinal && p.maxStage >= 2 },
+      { weight: 35, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 2 && !p.isFinal },
+      { weight: 45, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 1 }
     ]
   }
 };
