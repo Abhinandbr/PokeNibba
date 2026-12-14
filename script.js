@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.0.0
+   Pokémon Shadow Challenge — v2.1.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -140,6 +140,7 @@
     tierBadgesGrid: document.getElementById("tier-badges-grid"),
     profileCollectionTotal: document.getElementById("profile-collection-total"),
     profileRarityCounts: document.getElementById("profile-rarity-counts"),
+    profileShowcaseHeading: document.getElementById("profile-showcase-heading"),
     profileEditShowcaseBtn: document.getElementById("profile-edit-showcase-btn"),
     profileShowcaseGrid: document.getElementById("profile-showcase-grid"),
     profileLogoutBtn: document.getElementById("profile-logout-btn"),
@@ -226,7 +227,8 @@
       gen: "all",
       rarity: "all"
     },
-    showcasePickerMode: false
+    showcasePickerMode: false,
+    lastCollectionSignature: null
   };
 
   function normalizeName(value) {
@@ -328,7 +330,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.0.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.1.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -408,6 +410,13 @@
     return (hash >>> 0).toString(16);
   }
 
+  function getMaxShowcaseSlots(totalPoints) {
+    const pts = Number(totalPoints) || 0;
+    if (pts >= 2000) return 4; // Master unlocks 4th slot
+    if (pts >= 1000) return 3; // Diamond unlocks 3rd slot
+    return 2; // Normal players get 2 slots
+  }
+
   function getCatalogEntryForItem(item) {
     if (!item) return null;
     if (COLLECTIBLE_BY_ID[item.id]) return COLLECTIBLE_BY_ID[item.id];
@@ -431,9 +440,7 @@
   function normalizeAccount(account) {
     if (!account) return null;
     account.totalPoints = Number(account.totalPoints) || 0;
-        if (account.totalPoints < 2000) account.totalPoints = 2000; // TEMP TEST — remove later
     account.pokeCoins = Number(account.pokeCoins) || 0;
-        if (account.pokeCoins < 50000) account.pokeCoins = 50000; // TEMP TEST — remove later
     if (!account.collection || typeof account.collection !== "object") {
       account.collection = {};
     }
@@ -469,10 +476,11 @@
       account.featuredIds = [];
     }
     const ownedIds = new Set(Object.values(account.collection).map((c) => c.id));
+    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
     account.featuredIds = account.featuredIds
       .map((id) => Number(id))
       .filter((id, idx, arr) => ownedIds.has(id) && arr.indexOf(id) === idx)
-      .slice(0, 4);
+      .slice(0, maxSlots);
 
     return account;
   }
@@ -628,27 +636,56 @@
       els.profileRarityCounts.appendChild(chip);
     });
 
-    // 4-Slot Featured Pokémon Showcase
+    // Tier-Gated 4-Slot Featured Pokémon Showcase (2 base, 3 Diamond, 4 Master)
+    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
     const byId = new Map(entries.map((e) => [e.id, e]));
     const featured = (account.featuredIds || [])
       .map((id) => byId.get(id))
       .filter(Boolean)
-      .slice(0, 4);
+      .slice(0, maxSlots);
 
+    if (els.profileShowcaseHeading) {
+      els.profileShowcaseHeading.textContent = `Featured Pokémon (${maxSlots}/4)`;
+    }
+    els.profileEditShowcaseBtn.textContent = `Choose (${maxSlots})`;
     els.profileEditShowcaseBtn.disabled = entries.length === 0;
     els.profileShowcaseGrid.innerHTML = "";
 
+    const lockLabels = {
+      2: { tier: "Diamond", req: "1000 pts" },
+      3: { tier: "Master", req: "2000 pts" }
+    };
+
     for (let i = 0; i < 4; i += 1) {
-      const poke = featured[i];
       const slot = document.createElement("button");
       slot.type = "button";
+
+      if (i >= maxSlots) {
+        const lockInfo = lockLabels[i] || { tier: "Higher Tier", req: "" };
+        slot.className = "showcase-slot showcase-slot--locked";
+        slot.disabled = true;
+        slot.title = `Reach ${lockInfo.tier} (${lockInfo.req}) to unlock this slot`;
+        slot.innerHTML = `
+          <span class="showcase-slot__lock" aria-hidden="true">🔒</span>
+          <span class="showcase-slot__lock-tier">${lockInfo.tier}</span>
+          <span class="showcase-slot__hint">${lockInfo.req}</span>
+        `;
+        els.profileShowcaseGrid.appendChild(slot);
+        continue;
+      }
+
+      const poke = featured[i];
       if (poke) {
         const primaryType = (poke.types && poke.types[0] ? poke.types[0] : "Normal").toLowerCase();
         const typeClass = poke.rarity === "mythical" ? "type-bg--mythical" : `type-bg--${primaryType}`;
-        slot.className = `showcase-slot showcase-slot--filled ${typeClass}`;
+        const sheenClass =
+          poke.rarity === "legendary" || poke.rarity === "mythical"
+            ? " surface-sheen"
+            : "";
+        slot.className = `showcase-slot showcase-slot--filled ${typeClass} showcase-slot--${poke.rarity}${sheenClass}`;
         slot.title = `Change featured Pokémon (${poke.name})`;
         slot.innerHTML = `
-          <img class="showcase-slot__img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="lazy" />
+          <img class="showcase-slot__img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" decoding="async" />
           <span class="showcase-slot__name">${escapeHtml(poke.name)}</span>
           <span class="rarity-dot rarity-pill--${poke.rarity}">${escapeHtml(RARITY_META[poke.rarity]?.label || poke.rarity)}</span>
         `;
@@ -806,7 +843,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.0.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.1.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -1193,27 +1230,29 @@
     const account = normalizeAccount(accounts[state.currentUser]);
     if (!account) return;
 
-    const list = [...(account.featuredIds || [])];
+    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
+    const list = [...(account.featuredIds || [])].slice(0, maxSlots);
     const idx = list.indexOf(pokemonId);
     if (idx !== -1) {
       list.splice(idx, 1);
     } else {
-      if (list.length >= 4) {
-        list.shift(); // keep latest 4 selections smoothly
+      if (list.length >= maxSlots) {
+        list.shift();
       }
       list.push(pokemonId);
     }
     account.featuredIds = list;
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
-    renderCollectionModal();
+    renderCollectionModal(true);
   }
 
-  function renderCollectionModal() {
+  function renderCollectionModal(forceRebuild = false) {
     populateCollectionFilterDropdowns();
     const account = getActiveAccount();
 
     if (!account) {
+      state.lastCollectionSignature = null;
       els.collectionCountLabel.textContent = "0 Pokémon";
       els.collectionGuestNotice.textContent =
         "Sign in or create an account in Profile to save and view your Pokémon Collection.";
@@ -1226,6 +1265,20 @@
     els.collectionGuestNotice.hidden = true;
 
     const allEntries = Object.values(account.collection);
+    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
+    const signature = JSON.stringify({
+      user: state.currentUser,
+      picker: state.showcasePickerMode,
+      maxSlots,
+      filters: state.collectionFilters,
+      featured: account.featuredIds || [],
+      items: allEntries.map((e) => `${e.id}:${e.count}:${e.obtainedAt}`).sort()
+    });
+
+    if (!forceRebuild && state.lastCollectionSignature === signature && els.collectionGrid.childElementCount > 0) {
+      return;
+    }
+    state.lastCollectionSignature = signature;
     // Default sort: newest obtained first
     allEntries.sort((a, b) => {
       const ta = Date.parse(a.obtainedAt || 0) || 0;
@@ -1259,7 +1312,7 @@
     const featuredSet = new Set(account.featuredIds || []);
     if (state.showcasePickerMode) {
       els.collectionPickerBanner.hidden = false;
-      els.collectionPickerText.textContent = `Tap Pokémon to feature on your Profile (${featuredSet.size}/4 selected)`;
+      els.collectionPickerText.textContent = `Tap Pokémon to feature on your Profile (${featuredSet.size}/${maxSlots} selected)`;
     } else {
       els.collectionPickerBanner.hidden = true;
     }
@@ -1291,7 +1344,11 @@
       const countText = item.evolvesTo ? `${item.count}/3` : `x${item.count || 1}`;
 
       const tile = document.createElement("div");
-      tile.className = `collection-tile ${bgClass} collection-tile--${item.rarity}${
+      const sheenClass =
+        item.rarity === "legendary" || item.rarity === "mythical"
+          ? " surface-sheen"
+          : "";
+      tile.className = `collection-tile ${bgClass} collection-tile--${item.rarity}${sheenClass}${
         state.showcasePickerMode ? " is-selectable" : ""
       }${isSelected && state.showcasePickerMode ? " is-selected" : ""}`;
 
@@ -1302,7 +1359,7 @@
       tile.innerHTML = `
         <span class="collection-tile__count" title="${item.evolvesTo ? "Duplicates toward evolution" : "Owned count"}">${countText}</span>
         ${isSelected ? `<span class="collection-tile__star" title="Featured on Profile">★</span>` : ""}
-        <img class="collection-tile__img" src="${getPokemonArtworkUrl(item.id)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+        <img class="collection-tile__img" src="${getPokemonArtworkUrl(item.id)}" alt="${escapeHtml(item.name)}" decoding="async" />
         <span class="collection-tile__name">${escapeHtml(item.name)}</span>
         <div class="collection-tile__types">${typePillsHtml}</div>
         <span class="collection-tile__meta">Gen ${item.gen} • ${escapeHtml(RARITY_META[item.rarity]?.label || item.rarity)}</span>
@@ -2169,6 +2226,11 @@
     if (!els.autocompleteContainer.contains(event.target)) {
       closeSuggestions();
     }
+  });
+
+  // Prevent pinch-zoom gestures on iOS Safari
+  document.addEventListener("gesturestart", (event) => {
+    event.preventDefault();
   });
 
   initTheme();

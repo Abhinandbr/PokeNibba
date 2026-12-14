@@ -2023,17 +2023,39 @@ body {
 }
 
 .tier-badge--master.is-unlocked {
+  position: relative;
+  overflow: hidden;
   border-color: #c084fc;
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.2));
-  animation: masterGlow 2s ease-in-out infinite;
 }
 
-@keyframes masterGlow {
-  0%, 100% {
-    box-shadow: 0 0 8px rgba(168, 85, 247, 0.45), 0 0 18px rgba(236, 72, 153, 0.25);
+.tier-badge--master.is-unlocked::after,
+.surface-sheen::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  left: -120%;
+  width: 65%;
+  height: 160%;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.55) 48%,
+    rgba(255, 255, 255, 0.85) 52%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+  z-index: 2;
+  animation: surfaceLightSweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes surfaceLightSweep {
+  0% {
+    left: -120%;
   }
-  50% {
-    box-shadow: 0 0 16px rgba(168, 85, 247, 0.85), 0 0 28px rgba(236, 72, 153, 0.55);
+  42%, 100% {
+    left: 165%;
   }
 }
 
@@ -3338,4 +3360,44 @@ a:focus:not(:focus-visible),
     border-top: 1px solid var(--border-color);
     z-index: 2;
   }
+}
+
+
+/* ==========================================================================
+   v2.1.0 — Zoom Restriction, Surface Light Reflection & Locked Showcase Slots
+   ========================================================================== */
+
+html,
+body {
+  touch-action: pan-x pan-y;
+}
+
+.surface-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.showcase-slot--locked {
+  border-style: dashed;
+  border-color: var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.showcase-slot--locked:hover {
+  transform: none;
+}
+
+.showcase-slot__lock {
+  font-size: 1.35rem;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.showcase-slot__lock-tier {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-primary);
 }

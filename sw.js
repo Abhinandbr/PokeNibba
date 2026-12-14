@@ -1,4 +1,5 @@
-const CACHE_NAME = "pokemon-shadow-challenge-v2.0.0";
+const CACHE_NAME = "pokemon-shadow-challenge-v2.1.0";
+const ARTWORK_CACHE_NAME = "pokemon-artwork-cache-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -24,7 +25,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== ARTWORK_CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )
@@ -35,9 +36,31 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
+
+  // Cache-first for Pokémon official artwork so Collection & game images never reload
+  if (
+    url.hostname === "raw.githubusercontent.com" &&
+    url.pathname.includes("/PokeAPI/sprites/")
+  ) {
+    event.respondWith(
+      caches.open(ARTWORK_CACHE_NAME).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          if (cached) return cached;
+          return fetch(event.request).then((response) => {
+            if (response && (response.status === 200 || response.type === "opaque")) {
+              cache.put(event.request, response.clone());
+            }
+            return response;
+          });
+        })
+      )
+    );
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so GitHub Pages updates appear immediately, with cache fallback
+  // Network-first for app shell so GitHub Pages updates appear immediately
   event.respondWith(
     fetch(event.request)
       .then((response) => {
