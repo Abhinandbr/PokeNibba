@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.1.1
+   Pokémon Shadow Challenge — v2.1.2
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -330,7 +330,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.1.1";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.1.2";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -843,7 +843,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.1.1 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.1.2 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.

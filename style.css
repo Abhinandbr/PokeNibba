@@ -2029,6 +2029,71 @@ body {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.2));
 }
 
+@property --chase-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.tier-badge--master.is-unlocked {
+  --chase-color-1: rgba(192, 132, 252, 0.98);
+  --chase-color-2: rgba(244, 114, 182, 0.98);
+}
+
+.collection-tile--legendary.surface-sheen,
+.showcase-slot--legendary.surface-sheen {
+  --chase-color-1: rgba(251, 191, 36, 0.98);
+  --chase-color-2: rgba(245, 158, 11, 0.95);
+}
+
+.collection-tile--mythical.surface-sheen,
+.showcase-slot--mythical.surface-sheen {
+  --chase-color-1: rgba(251, 113, 133, 0.98);
+  --chase-color-2: rgba(192, 132, 252, 0.98);
+}
+
+.tier-badge--master.is-unlocked::before,
+.surface-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--chase-angle),
+    transparent 0deg,
+    transparent 15deg,
+    var(--chase-color-1, rgba(192, 132, 252, 0.98)) 58deg,
+    rgba(255, 255, 255, 1) 74deg,
+    transparent 86deg,
+    transparent 195deg,
+    var(--chase-color-2, rgba(244, 114, 182, 0.98)) 238deg,
+    rgba(255, 255, 255, 1) 254deg,
+    transparent 266deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+  animation: dualLightChase 3.6s linear infinite;
+}
+
+@keyframes dualLightChase {
+  from {
+    --chase-angle: 0deg;
+  }
+  to {
+    --chase-angle: 360deg;
+  }
+}
+
 .tier-badge--master.is-unlocked::after,
 .surface-sheen::after {
   content: "";

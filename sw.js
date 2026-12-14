@@ -1,4 +1,4 @@
-const CACHE_NAME = "pokemon-shadow-challenge-v2.1.1";
+const CACHE_NAME = "pokemon-shadow-challenge-v2.1.2";
 const ARTWORK_CACHE_NAME = "pokemon-artwork-cache-v1";
 const APP_SHELL = [
   "./",
