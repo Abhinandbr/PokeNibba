@@ -1,4 +1,4 @@
-const APP_VERSION = "v1.3.2";
+const APP_VERSION = "v1.3.3";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Eggs & Autocomplete Registry
