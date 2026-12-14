@@ -1,4 +1,4 @@
-const APP_VERSION = "v2.1.0";
+const APP_VERSION = "v2.1.1";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Evolution Catalog & Shops (v2.0.0)
@@ -497,20 +497,20 @@ const EGG_SHOP_CONFIG = {
     rarityLabel: "All Rarities",
     cost: 200,
     icon: "🥚",
-    description: "First-form Legendaries (5%), Rare (10%), Mythical (1%), Epic (24%), or Common (60%).",
+    description: "Mythical (1%), Legendary (2%), Rare (7%), Epic (15%), or Common (75%) base forms.",
     odds: [
       { label: "Mythical", weight: 1, filter: (p) => p.rarity === "mythical" && p.stage === 1 },
-      { label: "Legendary", weight: 5, filter: (p) => p.rarity === "legendary" && p.stage === 1 },
-      { label: "Rare", weight: 10, filter: (p) => p.rarity === "rare" && p.stage === 1 },
-      { label: "Epic", weight: 24, filter: (p) => p.rarity === "epic" && p.stage === 1 },
-      { label: "Common", weight: 60, filter: (p) => p.rarity === "common" && p.stage === 1 }
+      { label: "Legendary", weight: 2, filter: (p) => p.rarity === "legendary" && p.stage === 1 },
+      { label: "Rare", weight: 7, filter: (p) => p.rarity === "rare" && p.stage === 1 },
+      { label: "Epic", weight: 15, filter: (p) => p.rarity === "epic" && p.stage === 1 },
+      { label: "Common", weight: 75, filter: (p) => p.rarity === "common" && p.stage === 1 }
     ]
   }
 };
 
 /**
  * Pokéball Shop — 4 Pokéballs (Mystery Pokéball placed at the end).
- * Rare + Legendary + Mythical appear ONLY in Legendary & Mystery Pokéballs (< 5% combined).
+ * Rare + Legendary + Mythical appear ONLY in Legendary (< 5%) & Mystery (10%) Pokéballs.
  */
 const POKEBALL_SHOP_CONFIG = {
   common: {
@@ -553,15 +553,15 @@ const POKEBALL_SHOP_CONFIG = {
     key: "mystery",
     name: "Mystery Pokéball",
     rarityLabel: "Any Form",
-    cost: 200,
-    description: "Any evolution stage (Final forms rare) + Rare/Legendary/Mythical (< 5%).",
+    cost: 300,
+    description: "Base (20%), 2nd (50%), Final (30%) forms + Rare/Legendary/Mythical (10%).",
     odds: [
-      { weight: 0.5, filter: (p) => p.rarity === "mythical" },
-      { weight: 1.5, filter: (p) => p.rarity === "legendary" },
-      { weight: 2.5, filter: (p) => p.rarity === "rare" },
-      { weight: 15.5, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.isFinal && p.maxStage >= 2 },
-      { weight: 35, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 2 && !p.isFinal },
-      { weight: 45, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 1 }
+      { weight: 1, filter: (p) => p.rarity === "mythical" },
+      { weight: 2, filter: (p) => p.rarity === "legendary" },
+      { weight: 7, filter: (p) => p.rarity === "rare" },
+      { weight: 27, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.isFinal && p.maxStage >= 2 },
+      { weight: 45, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 2 && !p.isFinal },
+      { weight: 18, filter: (p) => (p.rarity === "common" || p.rarity === "epic") && p.stage === 1 }
     ]
   }
 };
