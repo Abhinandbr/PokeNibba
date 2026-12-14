@@ -254,7 +254,7 @@
   }
 
   /* ========================================================================
-     Theme, Scroll Lock & Settings
+     Theme & Settings
      ======================================================================== */
 
   function applyTheme(theme) {
@@ -1025,8 +1025,13 @@
 
       li.innerHTML = `<span>${highlightMatch(entry.name, query)}</span>`;
 
-      li.addEventListener("pointerdown", (event) => {
+      li.addEventListener("mousedown", (event) => {
         event.preventDefault();
+      });
+
+      li.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
         selectSuggestion(entry.name);
       });
 
