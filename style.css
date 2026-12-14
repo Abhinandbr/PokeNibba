@@ -3142,6 +3142,7 @@ a:focus:not(:focus-visible),
 .profile-stats-section,
 .showcase-section {
   margin-top: 14px;
+  margin-bottom: 14px;
 }
 
 .profile-rarity-counts {
