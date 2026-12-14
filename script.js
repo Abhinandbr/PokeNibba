@@ -144,32 +144,7 @@
     playAgainBtn: document.getElementById("play-again-btn"),
     backMenuBtn: document.getElementById("back-menu-btn"),
 
-    // Color Match Mode Listeners
-  if (els.startColorMatchBtn) {
-    els.startColorMatchBtn.addEventListener("click", startColorMatchGame);
-  }
-  if (els.sliderHue && els.sliderSat && els.sliderBri) {
-    [els.sliderHue, els.sliderSat, els.sliderBri].forEach((slider) => {
-      slider.addEventListener("input", updateColorPreview);
-    });
-  }
-  if (els.colorSubmitBtn) {
-    els.colorSubmitBtn.addEventListener("click", handleColorSubmit);
-  }
-  if (els.colorNextBtn) {
-    els.colorNextBtn.addEventListener("click", handleColorNext);
-  }
-  if (els.colorQuitBtn) {
-    els.colorQuitBtn.addEventListener("click", () => showScreen("menu"));
-  }
-  if (els.colorPlayAgainBtn) {
-    els.colorPlayAgainBtn.addEventListener("click", startColorMatchGame);
-  }
-  if (els.colorBackMenuBtn) {
-    els.colorBackMenuBtn.addEventListener("click", () => showScreen("menu"));
-  }
-
-  // Settings Modal
+    // Settings Modal
     settingsModal: document.getElementById("settings-modal"),
     appVersionBadge: document.getElementById("app-version-badge"),
     settingsCloseBtn: document.getElementById("settings-close-btn"),
@@ -2325,6 +2300,31 @@
       content.hidden = !willOpen;
     });
   });
+
+  // Color Match Mode Listeners
+  if (els.startColorMatchBtn) {
+    els.startColorMatchBtn.addEventListener("click", startColorMatchGame);
+  }
+  if (els.sliderHue && els.sliderSat && els.sliderBri) {
+    [els.sliderHue, els.sliderSat, els.sliderBri].forEach((slider) => {
+      slider.addEventListener("input", updateColorPreview);
+    });
+  }
+  if (els.colorSubmitBtn) {
+    els.colorSubmitBtn.addEventListener("click", handleColorSubmit);
+  }
+  if (els.colorNextBtn) {
+    els.colorNextBtn.addEventListener("click", handleColorNext);
+  }
+  if (els.colorQuitBtn) {
+    els.colorQuitBtn.addEventListener("click", () => showScreen("menu"));
+  }
+  if (els.colorPlayAgainBtn) {
+    els.colorPlayAgainBtn.addEventListener("click", startColorMatchGame);
+  }
+  if (els.colorBackMenuBtn) {
+    els.colorBackMenuBtn.addEventListener("click", () => showScreen("menu"));
+  }
 
   // Settings Modal
   els.settingsBtn.addEventListener("click", openSettingsModal);
