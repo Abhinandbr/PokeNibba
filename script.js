@@ -431,6 +431,7 @@
   function normalizeAccount(account) {
     if (!account) return null;
     account.totalPoints = Number(account.totalPoints) || 0;
+        if (account.totalPoints < 2000) account.totalPoints = 2000; // TEMP TEST — remove later
     account.pokeCoins = Number(account.pokeCoins) || 0;
         if (account.pokeCoins < 50000) account.pokeCoins = 50000; // TEMP TEST — remove later
     if (!account.collection || typeof account.collection !== "object") {
