@@ -1,4 +1,4 @@
-const CACHE_NAME = "pokemon-shadow-challenge-v2.8.1";
+const CACHE_NAME = "pokemon-shadow-challenge-v2.8.2";
 const ARTWORK_CACHE_NAME = "pokemon-artwork-cache-v1";
 const APP_SHELL = [
   "./",
@@ -45,7 +45,9 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(ARTWORK_CACHE_NAME).then((cache) =>
         cache.match(event.request).then((cached) => {
-          if (cached) return cached;
+          if (cached && !(event.request.mode === "cors" && cached.type === "opaque")) {
+            return cached;
+          }
           return fetch(event.request).then((response) => {
             if (response && (response.status === 200 || response.type === "opaque")) {
               cache.put(event.request, response.clone());

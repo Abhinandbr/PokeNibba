@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.8.1
+   Pokémon Shadow Challenge — v2.8.2
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -484,7 +484,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.8.1";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.8.2";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -992,7 +992,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.8.1 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.8.2 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -2185,7 +2185,7 @@
 
 
   /* ========================================================================
-     Fun times — Color Match Mode (v2.8.1)
+     Fun times — Color Match Mode (v2.8.2)
      ======================================================================== */
 
   const colorState = {
@@ -2396,7 +2396,7 @@
 
 
   /* ========================================================================
-     Fun times — Pixel Reveal Mode (v2.8.1)
+     Fun times — Pixel Reveal Mode (v2.8.2)
      ======================================================================== */
 
   const PIXEL_STAGES = [
@@ -2755,7 +2755,7 @@
 
 
   /* ========================================================================
-     Fun times — Heavier or Taller Mixed Mode (v2.8.1)
+     Fun times — Heavier or Taller Mixed Mode (v2.8.2)
      ======================================================================== */
 
   const sizeState = {
@@ -2970,7 +2970,7 @@
 
 
   /* ========================================================================
-     Fun times — Odd One Out Mode (v2.8.1)
+     Fun times — Odd One Out Mode (v2.8.2)
      ======================================================================== */
 
   const oddState = {
@@ -3283,7 +3283,7 @@
 
 
   /* ========================================================================
-     Fun times — 4x4 Image Tile Puzzle Mode (v2.8.1)
+     Fun times — 4x4 Image Tile Puzzle Mode (v2.8.2)
      ======================================================================== */
 
   const PUZZLE_GRID_SIZE = 4;
@@ -3374,12 +3374,23 @@
           }
         }
         puzzleState.blankTileSet = blanks;
+        if (!puzzleState.solved && countPlacedTiles(puzzleState.tiles) === PUZZLE_TILE_COUNT) {
+          puzzleState.solved = true;
+          stopPuzzleTimer();
+          els.puzzleBoard.classList.add("is-solved");
+          els.puzzlePeekBtn.disabled = true;
+          els.puzzlePokeLabel.textContent = `✨ ${puzzleState.pokemon.name}!`;
+          els.puzzleSolvedTitle.textContent = `Solved — It's ${puzzleState.pokemon.name}!`;
+          els.puzzleSolvedDetail.textContent = `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}).`;
+          els.puzzleSolvedBanner.hidden = false;
+        }
         renderPuzzleBoard();
       } catch {
         // Ignore if canvas pixel inspection is unavailable
       }
     };
-    img.src = artworkUrl;
+    const sep = artworkUrl.includes("?") ? "&" : "?";
+    img.src = `${artworkUrl}${sep}cors=1`;
   }
 
   function generateScrambledTiles() {
