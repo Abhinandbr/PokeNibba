@@ -2022,13 +2022,6 @@ body {
   background: rgba(56, 189, 248, 0.16);
 }
 
-.tier-badge--master.is-unlocked {
-  position: relative;
-  overflow: hidden;
-  border-color: #c084fc;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.2));
-}
-
 @property --chase-angle {
   syntax: "<angle>";
   initial-value: 0deg;
@@ -2036,20 +2029,41 @@ body {
 }
 
 .tier-badge--master.is-unlocked {
-  --chase-color-1: rgba(192, 132, 252, 0.98);
-  --chase-color-2: rgba(244, 114, 182, 0.98);
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(192, 132, 252, 0.32);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(236, 72, 153, 0.16));
+  box-shadow:
+    0 2px 12px rgba(168, 85, 247, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --chase-tail-1: rgba(192, 132, 252, 0.22);
+  --chase-core-1: rgba(192, 132, 252, 0.92);
+  --chase-tail-2: rgba(244, 114, 182, 0.22);
+  --chase-core-2: rgba(244, 114, 182, 0.92);
 }
 
 .collection-tile--legendary.surface-sheen,
 .showcase-slot--legendary.surface-sheen {
-  --chase-color-1: rgba(251, 191, 36, 0.98);
-  --chase-color-2: rgba(245, 158, 11, 0.95);
+  border-color: rgba(245, 158, 11, 0.34);
+  box-shadow:
+    0 2px 10px rgba(245, 158, 11, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --chase-tail-1: rgba(251, 191, 36, 0.22);
+  --chase-core-1: rgba(251, 191, 36, 0.94);
+  --chase-tail-2: rgba(253, 224, 71, 0.2);
+  --chase-core-2: rgba(245, 158, 11, 0.9);
 }
 
 .collection-tile--mythical.surface-sheen,
 .showcase-slot--mythical.surface-sheen {
-  --chase-color-1: rgba(251, 113, 133, 0.98);
-  --chase-color-2: rgba(192, 132, 252, 0.98);
+  border-color: rgba(244, 63, 94, 0.32);
+  box-shadow:
+    0 2px 10px rgba(244, 63, 94, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  --chase-tail-1: rgba(251, 113, 133, 0.22);
+  --chase-core-1: rgba(251, 113, 133, 0.92);
+  --chase-tail-2: rgba(196, 181, 253, 0.22);
+  --chase-core-2: rgba(192, 132, 252, 0.92);
 }
 
 .tier-badge--master.is-unlocked::before,
@@ -2057,19 +2071,21 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  padding: 2.5px;
+  padding: 1.75px;
   border-radius: inherit;
   background: conic-gradient(
     from var(--chase-angle),
     transparent 0deg,
-    transparent 15deg,
-    var(--chase-color-1, rgba(192, 132, 252, 0.98)) 58deg,
-    rgba(255, 255, 255, 1) 74deg,
-    transparent 86deg,
-    transparent 195deg,
-    var(--chase-color-2, rgba(244, 114, 182, 0.98)) 238deg,
-    rgba(255, 255, 255, 1) 254deg,
-    transparent 266deg,
+    transparent 12deg,
+    var(--chase-tail-1, rgba(192, 132, 252, 0.22)) 38deg,
+    var(--chase-core-1, rgba(192, 132, 252, 0.92)) 66deg,
+    rgba(255, 255, 255, 0.96) 76deg,
+    transparent 84deg,
+    transparent 192deg,
+    var(--chase-tail-2, rgba(244, 114, 182, 0.22)) 218deg,
+    var(--chase-core-2, rgba(244, 114, 182, 0.92)) 246deg,
+    rgba(255, 255, 255, 0.96) 256deg,
+    transparent 264deg,
     transparent 360deg
   );
   -webkit-mask:
@@ -2082,7 +2098,7 @@ body {
   mask-composite: exclude;
   pointer-events: none;
   z-index: 3;
-  animation: dualLightChase 3.6s linear infinite;
+  animation: dualLightChase 5.5s linear infinite;
 }
 
 @keyframes dualLightChase {
@@ -2098,29 +2114,41 @@ body {
 .surface-sheen::after {
   content: "";
   position: absolute;
-  top: -30%;
-  left: -120%;
-  width: 65%;
-  height: 160%;
+  top: -35%;
+  left: -130%;
+  width: 58%;
+  height: 170%;
   background: linear-gradient(
-    115deg,
+    112deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.55) 48%,
-    rgba(255, 255, 255, 0.85) 52%,
+    rgba(255, 255, 255, 0.08) 32%,
+    rgba(255, 255, 255, 0.28) 47%,
+    rgba(255, 255, 255, 0.44) 50%,
+    rgba(255, 255, 255, 0.24) 54%,
+    rgba(255, 255, 255, 0) 76%,
     rgba(255, 255, 255, 0) 100%
   );
-  transform: skewX(-20deg);
+  transform: skewX(-22deg);
   pointer-events: none;
   z-index: 2;
-  animation: surfaceLightSweep 3.4s ease-in-out infinite;
+  animation: surfaceLightSweep 4.6s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
 }
 
 @keyframes surfaceLightSweep {
   0% {
-    left: -120%;
+    left: -130%;
   }
-  68%, 100% {
+  62%, 100% {
     left: 165%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tier-badge--master.is-unlocked::before,
+  .surface-sheen::before,
+  .tier-badge--master.is-unlocked::after,
+  .surface-sheen::after {
+    animation: none;
   }
 }
 
