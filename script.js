@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.5.0
+   Pokémon Shadow Challenge — v2.5.1
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -86,6 +86,9 @@
     pixelQuitBtn: document.getElementById("pixel-quit-btn"),
     pixelProgressFill: document.getElementById("pixel-progress-fill"),
     pixelStagePill: document.getElementById("pixel-stage-pill"),
+    pixelStageDots: document.getElementById("pixel-stage-dots"),
+    pixelTryToast: document.getElementById("pixel-try-toast"),
+    pixelFeedbackIcon: document.getElementById("pixel-feedback-icon"),
     pixelEnhanceBtn: document.getElementById("pixel-enhance-btn"),
     pixelCanvas: document.getElementById("pixel-canvas"),
     pixelFallbackImg: document.getElementById("pixel-fallback-img"),
@@ -403,7 +406,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.5.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.5.1";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -911,7 +914,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.5.0 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.5.1 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -2096,7 +2099,7 @@
 
 
   /* ========================================================================
-     Fun times — Color Match Mode (v2.5.0)
+     Fun times — Color Match Mode (v2.5.1)
      ======================================================================== */
 
   const colorState = {
@@ -2307,7 +2310,7 @@
 
 
   /* ========================================================================
-     Fun times — Pixel Reveal Mode (v2.5.0)
+     Fun times — Pixel Reveal Mode (v2.5.1)
      ======================================================================== */
 
   const PIXEL_STAGES = [
@@ -2393,7 +2396,13 @@
     els.pixelStagePill.textContent = `Stage ${pixelState.stageIndex + 1} / ${totalStages} · ${stage.points} pts`;
     els.pixelEnhanceBtn.disabled = pixelState.answered || pixelState.stageIndex >= totalStages - 1;
     els.pixelEnhanceBtn.textContent =
-      pixelState.stageIndex >= totalStages - 1 ? "Max Clarity" : "🔍 Enhance (-20 pts)";
+      pixelState.stageIndex >= totalStages - 1 ? "Max Clarity" : "🔍 Enhance (-20)";
+    if (els.pixelStageDots) {
+      const dots = els.pixelStageDots.querySelectorAll(".pixel-stage-dot");
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle("is-active", idx <= pixelState.stageIndex);
+      });
+    }
   }
 
   function clearPixelSuggestions() {
@@ -2401,6 +2410,7 @@
     pixelState.activeSuggestionIndex = -1;
     els.pixelSuggestionsList.innerHTML = "";
     els.pixelSuggestionsList.hidden = true;
+    if (els.pixelGuessInput) els.pixelGuessInput.setAttribute("aria-expanded", "false");
   }
 
   function renderPixelSuggestions(query) {
@@ -2439,6 +2449,7 @@
       els.pixelSuggestionsList.appendChild(li);
     });
     els.pixelSuggestionsList.hidden = false;
+    if (els.pixelGuessInput) els.pixelGuessInput.setAttribute("aria-expanded", "true");
   }
 
   function startPixelRevealGame() {
@@ -2468,6 +2479,7 @@
     els.pixelHudQuestion.textContent = `${pixelState.currentIndex + 1} / ${total}`;
     els.pixelProgressFill.style.width = `${((pixelState.currentIndex + 1) / total) * 100}%`;
     els.pixelFeedback.hidden = true;
+    if (els.pixelTryToast) els.pixelTryToast.hidden = true;
     els.pixelInputHint.hidden = true;
     els.pixelGuessForm.hidden = false;
     els.pixelGuessInput.disabled = false;
@@ -2531,7 +2543,12 @@
       points: pointsEarned
     });
 
-    els.pixelFeedback.className = `feedback-banner feedback-banner--${status}`;
+    if (els.pixelTryToast) els.pixelTryToast.hidden = true;
+    const iconMap = { correct: "✅", incorrect: "❌", skipped: "⏭️" };
+    if (els.pixelFeedbackIcon) {
+      els.pixelFeedbackIcon.textContent = iconMap[status] || "✨";
+    }
+    els.pixelFeedback.className = `feedback-box feedback-box--${status}`;
     els.pixelFeedbackTitle.textContent = title;
     els.pixelFeedbackDetail.textContent = detail;
     els.pixelFeedback.hidden = false;
@@ -2581,10 +2598,10 @@
       renderPixelStageVisual(false);
       els.pixelGuessInput.value = "";
       clearPixelSuggestions();
-      els.pixelFeedback.className = "feedback-banner feedback-banner--incorrect";
-      els.pixelFeedbackTitle.textContent = `Not ${resolved}! Clarity enhanced.`;
-      els.pixelFeedbackDetail.textContent = `Now at Stage ${pixelState.stageIndex + 1} (${PIXEL_STAGES[pixelState.stageIndex].points} pts remaining). Try again!`;
-      els.pixelFeedback.hidden = false;
+      if (els.pixelTryToast) {
+        els.pixelTryToast.textContent = `Not ${resolved} — clarity enhanced to Stage ${pixelState.stageIndex + 1} (${PIXEL_STAGES[pixelState.stageIndex].points} pts remaining).`;
+        els.pixelTryToast.hidden = false;
+      }
       els.pixelGuessInput.focus();
     } else {
       finishPixelQuestion(

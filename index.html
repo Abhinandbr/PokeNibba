@@ -1018,12 +1018,17 @@
 
           <div class="pixel-stage-meta">
             <span id="pixel-stage-pill" class="pixel-stage-pill">Stage 1 / 5 · 100 pts</span>
-            <button type="button" id="pixel-enhance-btn" class="btn btn--secondary btn--sm">
-              🔍 Enhance (-20 pts)
-            </button>
+            <div id="pixel-stage-dots" class="pixel-stage-dots" aria-hidden="true">
+              <span class="pixel-stage-dot is-active"></span>
+              <span class="pixel-stage-dot"></span>
+              <span class="pixel-stage-dot"></span>
+              <span class="pixel-stage-dot"></span>
+              <span class="pixel-stage-dot"></span>
+            </div>
           </div>
 
           <div class="pokemon-stage pixel-stage">
+            <div class="stage-ring" aria-hidden="true"></div>
             <canvas
               id="pixel-canvas"
               class="pixel-canvas"
@@ -1040,47 +1045,62 @@
             />
           </div>
 
-          <div id="pixel-feedback" class="feedback-banner" hidden>
-            <div id="pixel-feedback-title" class="feedback-banner__title"></div>
-            <div id="pixel-feedback-detail" class="feedback-banner__detail"></div>
-          </div>
+          <div id="pixel-try-toast" class="pixel-try-toast" role="status" hidden></div>
 
-          <form id="pixel-guess-form" class="guess-form" autocomplete="off" novalidate>
-            <div class="autocomplete-wrapper">
+          <form id="pixel-guess-form" class="answer-form" autocomplete="off" novalidate>
+            <label for="pixel-guess-input" class="sr-only">Type a Pokémon name</label>
+            <div class="autocomplete">
               <input
                 type="text"
                 id="pixel-guess-input"
-                class="guess-input"
-                placeholder="Type Pokémon name..."
+                class="answer-input"
+                placeholder="Type a Pokémon name (e.g. Char...)"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="pixel-suggestions-list"
+                aria-haspopup="listbox"
                 autocomplete="off"
                 autocorrect="off"
                 autocapitalize="off"
                 spellcheck="false"
-                aria-label="Pokémon name"
-                aria-autocomplete="list"
-                aria-controls="pixel-suggestions-list"
               />
               <ul
                 id="pixel-suggestions-list"
                 class="suggestions-list"
                 role="listbox"
+                aria-label="Pokémon suggestions"
                 hidden
               ></ul>
             </div>
-            <p id="pixel-input-hint" class="input-hint" hidden></p>
-            <div class="guess-actions">
+
+            <p id="pixel-input-hint" class="input-hint" role="alert" hidden></p>
+
+            <div class="action-row">
               <button type="submit" id="pixel-submit-btn" class="btn btn--pixel">
-                Guess
+                Submit Answer
               </button>
-              <button type="button" id="pixel-skip-btn" class="btn btn--ghost">
+              <button type="button" id="pixel-enhance-btn" class="btn btn--hint">
+                🔍 Enhance (-20)
+              </button>
+              <button type="button" id="pixel-skip-btn" class="btn btn--secondary">
                 Skip
               </button>
             </div>
           </form>
 
-          <button type="button" id="pixel-next-btn" class="btn btn--primary btn--block" hidden>
-            Next Pokémon →
-          </button>
+          <div id="pixel-feedback" class="feedback-box" aria-live="polite" hidden>
+            <div class="feedback-content">
+              <span id="pixel-feedback-icon" class="feedback-icon" aria-hidden="true"></span>
+              <div class="feedback-text">
+                <p id="pixel-feedback-title" class="feedback-title"></p>
+                <p id="pixel-feedback-detail" class="feedback-detail"></p>
+              </div>
+            </div>
+            <button type="button" id="pixel-next-btn" class="btn btn--next">
+              Next Pokémon →
+            </button>
+          </div>
         </div>
       </section>
 
@@ -1164,7 +1184,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.5.0</span>
+            <span id="app-version-badge" class="version-badge">v2.5.1</span>
           </p>
         </div>
         <button

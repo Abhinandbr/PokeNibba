@@ -4198,3 +4198,39 @@ body {
   object-fit: contain;
   transition: filter 0.25s ease;
 }
+
+
+/* v2.5.1 — Pixel Reveal Polished Stage Dots & Try-Again Toast */
+.pixel-stage-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pixel-stage-dot {
+  width: 22px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-color);
+  transition: background 0.22s ease, transform 0.22s ease;
+}
+
+.pixel-stage-dot.is-active {
+  background: linear-gradient(90deg, #06b6d4, #6366f1);
+}
+
+.pixel-try-toast {
+  margin: 0 0 12px;
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+}
+
+[data-theme="dark"] .pixel-try-toast {
+  color: #fbbf24;
+}
