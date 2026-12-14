@@ -530,7 +530,7 @@
               <div class="mode-packet__info">
                 <div class="mode-packet__title-row">
                   <h2 id="pack-fun-title" class="mode-packet__title">Fun times</h2>
-                  <span class="mode-pack__pill mode-pack__pill--open">2 Modes</span>
+                  <span class="mode-pack__pill mode-pack__pill--open">3 Modes</span>
                 </div>
                 <p class="mode-packet__desc">
                   Special mini-games, party modes, and quirky Pokémon challenges.
@@ -603,6 +603,39 @@
                       class="btn btn--pixel btn--block"
                     >
                       Start Pixel Reveal
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Heavier or Taller Card -->
+                <article class="difficulty-card difficulty-card--size" role="listitem">
+                  <div class="card-visual card-visual--size" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--size">Fun Mode</span>
+                      <span class="points-tag">Weight &amp; Height</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Heavier or Taller</h3>
+                    <p class="difficulty-card__desc">
+                      Two Pokémon face off! Tap which one is heavier or taller to keep your streak alive.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">⚖️ Weight &amp; 📏 Height</span>
+                      <span class="meta-pill">🔥 Endless Streak</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="start-size-game-btn"
+                      class="btn btn--size btn--block"
+                    >
+                      Start Heavier or Taller
                     </button>
                   </div>
                 </article>
@@ -1159,6 +1192,116 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== HEAVIER OR TALLER GAMEPLAY SCREEN ==================== -->
+      <section
+        id="size-game-screen"
+        class="screen"
+        aria-label="Heavier or Taller Gameplay"
+        hidden
+      >
+        <div class="game-card size-game-card">
+          <div class="hud">
+            <div class="hud-left">
+              <span class="mode-badge mode-badge--size">Heavier / Taller</span>
+              <span id="size-hud-gen" class="gen-pill">All Gens</span>
+            </div>
+            <div class="hud-right">
+              <div class="score-pill">
+                <span class="score-pill__label">🔥 Streak</span>
+                <span id="size-hud-streak" class="score-pill__value">0</span>
+              </div>
+              <div class="score-pill">
+                <span class="score-pill__label">🏆 Best</span>
+                <span id="size-hud-best" class="score-pill__value">0</span>
+              </div>
+              <button
+                type="button"
+                id="size-quit-btn"
+                class="btn btn--ghost btn--sm"
+                title="Back to Main Menu"
+              >
+                Menu
+              </button>
+            </div>
+          </div>
+
+          <div id="size-prompt-banner" class="size-prompt-banner size-prompt-banner--weight">
+            <span id="size-prompt-icon" class="size-prompt-icon" aria-hidden="true">⚖️</span>
+            <span id="size-prompt-text" class="size-prompt-text">Which Pokémon is HEAVIER?</span>
+          </div>
+
+          <div class="size-arena">
+            <button type="button" id="size-card-left" class="size-choice-card">
+              <img id="size-img-left" class="size-choice-card__img" src="" alt="" decoding="async" />
+              <span id="size-name-left" class="size-choice-card__name">Pikachu</span>
+              <span id="size-stat-left" class="size-choice-card__stat">??? kg</span>
+            </button>
+
+            <span class="size-vs-badge" aria-hidden="true">VS</span>
+
+            <button type="button" id="size-card-right" class="size-choice-card">
+              <img id="size-img-right" class="size-choice-card__img" src="" alt="" decoding="async" />
+              <span id="size-name-right" class="size-choice-card__name">Snorlax</span>
+              <span id="size-stat-right" class="size-choice-card__stat">??? kg</span>
+            </button>
+          </div>
+
+          <div id="size-feedback" class="feedback-box" aria-live="polite" hidden>
+            <div class="feedback-content">
+              <span id="size-feedback-icon" class="feedback-icon" aria-hidden="true"></span>
+              <div class="feedback-text">
+                <p id="size-feedback-title" class="feedback-title"></p>
+                <p id="size-feedback-detail" class="feedback-detail"></p>
+              </div>
+            </div>
+            <button type="button" id="size-next-btn" class="btn btn--next">
+              Next Matchup →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== HEAVIER OR TALLER RESULTS SCREEN ==================== -->
+      <section
+        id="size-results-screen"
+        class="screen"
+        aria-label="Heavier or Taller Results"
+        hidden
+      >
+        <div class="results-card">
+          <div class="results-header">
+            <div class="results-badges">
+              <span class="mode-badge mode-badge--size">Heavier or Taller</span>
+              <span id="size-results-gen" class="gen-pill">All Gens</span>
+            </div>
+            <h2 class="results-title">Streak Ended!</h2>
+            <p id="size-results-msg" class="results-rank"></p>
+          </div>
+
+          <div class="results-score-hero">
+            <span class="results-score-label">Final Streak</span>
+            <div class="results-score-value">
+              <span id="size-results-streak">0</span>
+            </div>
+            <p id="size-results-best-note" class="results-account-note" hidden></p>
+          </div>
+
+          <div class="recap-section">
+            <h3 class="recap-heading">Matchup History</h3>
+            <ul id="size-results-recap" class="recap-list"></ul>
+          </div>
+
+          <div class="results-actions">
+            <button type="button" id="size-play-again-btn" class="btn btn--size">
+              Play Again
+            </button>
+            <button type="button" id="size-back-menu-btn" class="btn btn--secondary">
+              Back to Main Menu
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -1184,7 +1327,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.5.1</span>
+            <span id="app-version-badge" class="version-badge">v2.6.0</span>
           </p>
         </div>
         <button

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.5.1
+   Pokémon Shadow Challenge — v2.6.0
    Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
    ========================================================================== */
 
@@ -10,7 +10,8 @@
     bestScores: "pokemon_shadow_challenge_best_scores_v2",
     theme: "pokemon_shadow_challenge_theme_v1",
     accounts: "pokemon_shadow_challenge_accounts_v1",
-    activeUser: "pokemon_shadow_challenge_active_user_v1"
+    activeUser: "pokemon_shadow_challenge_active_user_v1",
+    sizeBestStreak: "pokemon_shadow_challenge_size_best_v1"
   };
 
   const MAX_SUGGESTIONS = 8;
@@ -112,6 +113,38 @@
     pixelResultsRecap: document.getElementById("pixel-results-recap"),
     pixelPlayAgainBtn: document.getElementById("pixel-play-again-btn"),
     pixelBackMenuBtn: document.getElementById("pixel-back-menu-btn"),
+
+    // Heavier or Taller Mode (Fun times)
+    sizeGameScreen: document.getElementById("size-game-screen"),
+    sizeResultsScreen: document.getElementById("size-results-screen"),
+    startSizeGameBtn: document.getElementById("start-size-game-btn"),
+    sizeHudGen: document.getElementById("size-hud-gen"),
+    sizeHudStreak: document.getElementById("size-hud-streak"),
+    sizeHudBest: document.getElementById("size-hud-best"),
+    sizeQuitBtn: document.getElementById("size-quit-btn"),
+    sizePromptBanner: document.getElementById("size-prompt-banner"),
+    sizePromptIcon: document.getElementById("size-prompt-icon"),
+    sizePromptText: document.getElementById("size-prompt-text"),
+    sizeCardLeft: document.getElementById("size-card-left"),
+    sizeImgLeft: document.getElementById("size-img-left"),
+    sizeNameLeft: document.getElementById("size-name-left"),
+    sizeStatLeft: document.getElementById("size-stat-left"),
+    sizeCardRight: document.getElementById("size-card-right"),
+    sizeImgRight: document.getElementById("size-img-right"),
+    sizeNameRight: document.getElementById("size-name-right"),
+    sizeStatRight: document.getElementById("size-stat-right"),
+    sizeFeedback: document.getElementById("size-feedback"),
+    sizeFeedbackIcon: document.getElementById("size-feedback-icon"),
+    sizeFeedbackTitle: document.getElementById("size-feedback-title"),
+    sizeFeedbackDetail: document.getElementById("size-feedback-detail"),
+    sizeNextBtn: document.getElementById("size-next-btn"),
+    sizeResultsGen: document.getElementById("size-results-gen"),
+    sizeResultsMsg: document.getElementById("size-results-msg"),
+    sizeResultsStreak: document.getElementById("size-results-streak"),
+    sizeResultsBestNote: document.getElementById("size-results-best-note"),
+    sizeResultsRecap: document.getElementById("size-results-recap"),
+    sizePlayAgainBtn: document.getElementById("size-play-again-btn"),
+    sizeBackMenuBtn: document.getElementById("size-back-menu-btn"),
 
     genFilterChips: document.getElementById("gen-filter-chips"),
     filterSummary: document.getElementById("filter-summary"),
@@ -406,7 +439,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.5.1";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.6.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -914,7 +947,7 @@
   }
 
   /**
-   * Grants a Pokémon to the player's account following v2.5.1 Evolution Rules:
+   * Grants a Pokémon to the player's account following v2.6.0 Evolution Rules:
    * - No duplicates across the same evolution chain (higher stage replaces lower stage).
    * - Collecting 3 duplicates of a baby/stage-1 Pokémon evolves it to stage 2 (or final if 2-stage).
    * - Collecting 3 duplicates of a stage-2 Pokémon evolves it to its final stage.
@@ -1750,6 +1783,8 @@
     if (els.colorResultsScreen) els.colorResultsScreen.hidden = screenName !== "color-results";
     if (els.pixelGameScreen) els.pixelGameScreen.hidden = screenName !== "pixel-game";
     if (els.pixelResultsScreen) els.pixelResultsScreen.hidden = screenName !== "pixel-results";
+    if (els.sizeGameScreen) els.sizeGameScreen.hidden = screenName !== "size-game";
+    if (els.sizeResultsScreen) els.sizeResultsScreen.hidden = screenName !== "size-results";
 
     if (screenName === "menu") {
       updateDifficultyCards();
@@ -2099,7 +2134,7 @@
 
 
   /* ========================================================================
-     Fun times — Color Match Mode (v2.5.1)
+     Fun times — Color Match Mode (v2.6.0)
      ======================================================================== */
 
   const colorState = {
@@ -2310,7 +2345,7 @@
 
 
   /* ========================================================================
-     Fun times — Pixel Reveal Mode (v2.5.1)
+     Fun times — Pixel Reveal Mode (v2.6.0)
      ======================================================================== */
 
   const PIXEL_STAGES = [
@@ -2667,6 +2702,221 @@
     showScreen("pixel-results");
   }
 
+
+  /* ========================================================================
+     Fun times — Heavier or Taller Mixed Mode (v2.6.0)
+     ======================================================================== */
+
+  const sizeState = {
+    pool: [],
+    streak: 0,
+    bestStreak: 0,
+    newBest: false,
+    answered: false,
+    lost: false,
+    metric: "weight", // "weight" | "height"
+    left: null,
+    right: null,
+    history: []
+  };
+
+  function getSizeBestStreak() {
+    return Math.max(0, Number(safeReadStorage(STORAGE_KEYS.sizeBestStreak, "0")) || 0);
+  }
+
+  function saveSizeBestStreak(val) {
+    safeWriteStorage(STORAGE_KEYS.sizeBestStreak, String(Math.max(0, Number(val) || 0)));
+  }
+
+  function getPokemonMeasure(poke) {
+    if (typeof POKEMON_MEASUREMENTS === "undefined" || !poke) return null;
+    const pair = POKEMON_MEASUREMENTS[poke.id];
+    if (!pair) return null;
+    return { height: pair[0], weight: pair[1] };
+  }
+
+  function formatMeasure(val, metric) {
+    return metric === "weight" ? `${val} kg` : `${val} m`;
+  }
+
+  function startSizeGame() {
+    const rawPool = getFilteredPool("elite4", state.selectedGen);
+    const validPool = rawPool.filter((p) => Boolean(getPokemonMeasure(p)));
+    if (validPool.length < 2) return;
+
+    sizeState.pool = validPool;
+    sizeState.streak = 0;
+    sizeState.bestStreak = getSizeBestStreak();
+    sizeState.newBest = false;
+    sizeState.answered = false;
+    sizeState.lost = false;
+    sizeState.history = [];
+
+    els.sizeHudGen.textContent = getGenLabel(state.selectedGen);
+    els.sizeHudStreak.textContent = "0";
+    els.sizeHudBest.textContent = String(sizeState.bestStreak);
+
+    showScreen("size-game");
+    renderNextSizeMatchup();
+  }
+
+  function pickNonTyingPair(pool, metric) {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const idxA = Math.floor(Math.random() * pool.length);
+      let idxB = Math.floor(Math.random() * pool.length);
+      if (idxB === idxA) idxB = (idxA + 1) % pool.length;
+      const a = pool[idxA];
+      const b = pool[idxB];
+      const mA = getPokemonMeasure(a);
+      const mB = getPokemonMeasure(b);
+      if (mA && mB && mA[metric] !== mB[metric]) {
+        return [a, b];
+      }
+    }
+    return [pool[0], pool[1]];
+  }
+
+  function renderNextSizeMatchup() {
+    sizeState.answered = false;
+    sizeState.lost = false;
+    sizeState.metric = Math.random() < 0.5 ? "weight" : "height";
+
+    const [leftPoke, rightPoke] = pickNonTyingPair(sizeState.pool, sizeState.metric);
+    sizeState.left = leftPoke;
+    sizeState.right = rightPoke;
+
+    const isWeight = sizeState.metric === "weight";
+    els.sizePromptBanner.className = `size-prompt-banner size-prompt-banner--${sizeState.metric}`;
+    els.sizePromptIcon.textContent = isWeight ? "⚖️" : "📏";
+    els.sizePromptText.textContent = isWeight
+      ? "Which Pokémon is HEAVIER?"
+      : "Which Pokémon is TALLER?";
+
+    const placeholder = isWeight ? "??? kg" : "??? m";
+
+    els.sizeImgLeft.src = getPokemonArtworkUrl(leftPoke.id);
+    els.sizeImgLeft.alt = leftPoke.name;
+    els.sizeNameLeft.textContent = leftPoke.name;
+    els.sizeStatLeft.textContent = placeholder;
+
+    els.sizeImgRight.src = getPokemonArtworkUrl(rightPoke.id);
+    els.sizeImgRight.alt = rightPoke.name;
+    els.sizeNameRight.textContent = rightPoke.name;
+    els.sizeStatRight.textContent = placeholder;
+
+    els.sizeCardLeft.className = "size-choice-card";
+    els.sizeCardRight.className = "size-choice-card";
+    els.sizeCardLeft.disabled = false;
+    els.sizeCardRight.disabled = false;
+    els.sizeFeedback.hidden = true;
+  }
+
+  function handleSizeChoice(side) {
+    if (sizeState.answered) return;
+    sizeState.answered = true;
+
+    const metric = sizeState.metric;
+    const leftVal = getPokemonMeasure(sizeState.left)[metric];
+    const rightVal = getPokemonMeasure(sizeState.right)[metric];
+    const winnerSide = leftVal >= rightVal ? "left" : "right";
+    const isCorrect = side === winnerSide;
+
+    els.sizeStatLeft.textContent = formatMeasure(leftVal, metric);
+    els.sizeStatRight.textContent = formatMeasure(rightVal, metric);
+    els.sizeCardLeft.disabled = true;
+    els.sizeCardRight.disabled = true;
+
+    if (winnerSide === "left") {
+      els.sizeCardLeft.classList.add("is-winner");
+      if (!isCorrect) els.sizeCardRight.classList.add("is-wrong");
+    } else {
+      els.sizeCardRight.classList.add("is-winner");
+      if (!isCorrect) els.sizeCardLeft.classList.add("is-wrong");
+    }
+
+    const winnerPoke = winnerSide === "left" ? sizeState.left : sizeState.right;
+    const loserPoke = winnerSide === "left" ? sizeState.right : sizeState.left;
+    const winnerVal = winnerSide === "left" ? leftVal : rightVal;
+    const loserVal = winnerSide === "left" ? rightVal : leftVal;
+
+    sizeState.history.push({
+      metric,
+      leftName: sizeState.left.name,
+      rightName: sizeState.right.name,
+      leftVal,
+      rightVal,
+      winnerId: winnerPoke.id,
+      winnerName: winnerPoke.name,
+      correct: isCorrect
+    });
+
+    if (isCorrect) {
+      sizeState.streak += 1;
+      if (sizeState.streak > sizeState.bestStreak) {
+        sizeState.bestStreak = sizeState.streak;
+        sizeState.newBest = true;
+        saveSizeBestStreak(sizeState.bestStreak);
+      }
+      els.sizeHudStreak.textContent = String(sizeState.streak);
+      els.sizeHudBest.textContent = String(sizeState.bestStreak);
+
+      els.sizeFeedback.className = "feedback-box feedback-box--correct";
+      els.sizeFeedbackIcon.textContent = "✅";
+      els.sizeFeedbackTitle.textContent = `Correct! Streak: ${sizeState.streak}`;
+      els.sizeFeedbackDetail.textContent = `${winnerPoke.name} (${formatMeasure(winnerVal, metric)}) beats ${loserPoke.name} (${formatMeasure(loserVal, metric)}).`;
+      els.sizeNextBtn.textContent = "Next Matchup →";
+    } else {
+      sizeState.lost = true;
+      els.sizeFeedback.className = "feedback-box feedback-box--incorrect";
+      els.sizeFeedbackIcon.textContent = "❌";
+      els.sizeFeedbackTitle.textContent = "Streak Over!";
+      els.sizeFeedbackDetail.textContent = `${winnerPoke.name} (${formatMeasure(winnerVal, metric)}) was ${metric === "weight" ? "heavier" : "taller"} than ${loserPoke.name} (${formatMeasure(loserVal, metric)}).`;
+      els.sizeNextBtn.textContent = "View Summary →";
+    }
+    els.sizeFeedback.hidden = false;
+  }
+
+  function handleSizeNext() {
+    if (sizeState.lost) {
+      showSizeResults();
+    } else {
+      renderNextSizeMatchup();
+    }
+  }
+
+  function showSizeResults() {
+    els.sizeResultsGen.textContent = getGenLabel(state.selectedGen);
+    els.sizeResultsStreak.textContent = String(sizeState.streak);
+
+    let msg = "Nice warm-up — Pokédex sizes can be wild!";
+    if (sizeState.streak >= 15) msg = "Unstoppable Pokédex encyclopedia!";
+    else if (sizeState.streak >= 8) msg = "Impressive eye for Pokémon sizes!";
+    else if (sizeState.streak >= 4) msg = "Solid streak! Keep pushing it higher.";
+    els.sizeResultsMsg.textContent = msg;
+
+    els.sizeResultsBestNote.textContent = sizeState.newBest
+      ? `🏆 New Personal Best Streak: ${sizeState.bestStreak}!`
+      : `🏆 Best Streak: ${sizeState.bestStreak}`;
+    els.sizeResultsBestNote.hidden = false;
+
+    els.sizeResultsRecap.innerHTML = "";
+    sizeState.history.forEach((item, idx) => {
+      const li = document.createElement("li");
+      li.className = `recap-item recap-item--${item.correct ? "correct" : "incorrect"}`;
+      const icon = item.metric === "weight" ? "⚖️" : "📏";
+      li.innerHTML = `
+        <span class="recap-item__left">
+          <img class="recap-thumb" src="${getPokemonArtworkUrl(item.winnerId)}" alt="" loading="lazy" />
+          <span>${idx + 1}. ${icon} ${escapeHtml(item.leftName)} (${formatMeasure(item.leftVal, item.metric)}) vs ${escapeHtml(item.rightName)} (${formatMeasure(item.rightVal, item.metric)})</span>
+        </span>
+        <span class="recap-status">${item.correct ? "✓" : "✕"}</span>
+      `;
+      els.sizeResultsRecap.appendChild(li);
+    });
+
+    showScreen("size-results");
+  }
+
   /* ========================================================================
      Event Listeners
      ======================================================================== */
@@ -2756,6 +3006,29 @@
   }
   if (els.pixelBackMenuBtn) {
     els.pixelBackMenuBtn.addEventListener("click", () => showScreen("menu"));
+  }
+
+  // Heavier or Taller Mode Listeners
+  if (els.startSizeGameBtn) {
+    els.startSizeGameBtn.addEventListener("click", startSizeGame);
+  }
+  if (els.sizeCardLeft) {
+    els.sizeCardLeft.addEventListener("click", () => handleSizeChoice("left"));
+  }
+  if (els.sizeCardRight) {
+    els.sizeCardRight.addEventListener("click", () => handleSizeChoice("right"));
+  }
+  if (els.sizeNextBtn) {
+    els.sizeNextBtn.addEventListener("click", handleSizeNext);
+  }
+  if (els.sizeQuitBtn) {
+    els.sizeQuitBtn.addEventListener("click", () => showScreen("menu"));
+  }
+  if (els.sizePlayAgainBtn) {
+    els.sizePlayAgainBtn.addEventListener("click", startSizeGame);
+  }
+  if (els.sizeBackMenuBtn) {
+    els.sizeBackMenuBtn.addEventListener("click", () => showScreen("menu"));
   }
 
   // Settings Modal

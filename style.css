@@ -2082,28 +2082,34 @@ body {
 }
 
 .collection-tile--legendary.surface-sheen,
-.showcase-slot--legendary.surface-sheen {
-  border-color: rgba(245, 158, 11, 0.34);
-  box-shadow:
-    0 2px 10px rgba(245, 158, 11, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  --chase-tail-1: rgba(251, 191, 36, 0.22);
-  --chase-core-1: rgba(251, 191, 36, 0.94);
-  --chase-tail-2: rgba(253, 224, 71, 0.2);
-  --chase-core-2: rgba(245, 158, 11, 0.9);
-}
-
+.showcase-slot--legendary.surface-sheen,
 .collection-tile--mythical.surface-sheen,
 .showcase-slot--mythical.surface-sheen {
-  border-color: rgba(244, 63, 94, 0.32);
   box-shadow:
-    0 2px 10px rgba(244, 63, 94, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  --chase-tail-1: rgba(251, 113, 133, 0.22);
-  --chase-core-1: rgba(251, 113, 133, 0.92);
-  --chase-tail-2: rgba(196, 181, 253, 0.22);
-  --chase-core-2: rgba(192, 132, 252, 0.92);
+    0 2px 10px var(--chase-shadow, rgba(148, 163, 184, 0.18)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
+
+/* v2.6.0 — Theme-Matched Dual Chasing Light Colors (matches each card's type background) */
+.type-bg--water.surface-sheen    { --chase-tail-1: rgba(56, 189, 248, 0.24); --chase-core-1: rgba(14, 165, 233, 0.96); --chase-tail-2: rgba(125, 211, 252, 0.24); --chase-core-2: rgba(56, 189, 248, 0.96); --chase-shadow: rgba(14, 165, 233, 0.22); }
+.type-bg--fire.surface-sheen     { --chase-tail-1: rgba(251, 146, 60, 0.24); --chase-core-1: rgba(249, 115, 22, 0.96); --chase-tail-2: rgba(248, 113, 113, 0.24); --chase-core-2: rgba(239, 68, 68, 0.95); --chase-shadow: rgba(249, 115, 22, 0.22); }
+.type-bg--grass.surface-sheen    { --chase-tail-1: rgba(74, 222, 128, 0.24); --chase-core-1: rgba(34, 197, 94, 0.96); --chase-tail-2: rgba(134, 239, 172, 0.24); --chase-core-2: rgba(16, 185, 129, 0.95); --chase-shadow: rgba(34, 197, 94, 0.22); }
+.type-bg--electric.surface-sheen { --chase-tail-1: rgba(250, 204, 21, 0.26); --chase-core-1: rgba(234, 179, 8, 0.98); --chase-tail-2: rgba(254, 240, 138, 0.26); --chase-core-2: rgba(245, 158, 11, 0.96); --chase-shadow: rgba(234, 179, 8, 0.24); }
+.type-bg--psychic.surface-sheen  { --chase-tail-1: rgba(244, 114, 182, 0.24); --chase-core-1: rgba(236, 72, 153, 0.96); --chase-tail-2: rgba(249, 168, 212, 0.24); --chase-core-2: rgba(219, 39, 119, 0.95); --chase-shadow: rgba(236, 72, 153, 0.22); }
+.type-bg--ghost.surface-sheen    { --chase-tail-1: rgba(167, 139, 250, 0.26); --chase-core-1: rgba(124, 58, 237, 0.96); --chase-tail-2: rgba(196, 181, 253, 0.24); --chase-core-2: rgba(139, 92, 246, 0.96); --chase-shadow: rgba(124, 58, 237, 0.24); }
+.type-bg--dragon.surface-sheen   { --chase-tail-1: rgba(129, 140, 248, 0.26); --chase-core-1: rgba(79, 70, 229, 0.96); --chase-tail-2: rgba(165, 180, 252, 0.24); --chase-core-2: rgba(99, 102, 241, 0.96); --chase-shadow: rgba(79, 70, 229, 0.24); }
+.type-bg--dark.surface-sheen     { --chase-tail-1: rgba(100, 116, 139, 0.28); --chase-core-1: rgba(71, 85, 105, 0.96); --chase-tail-2: rgba(148, 163, 184, 0.28); --chase-core-2: rgba(100, 116, 139, 0.95); --chase-shadow: rgba(51, 65, 85, 0.26); }
+.type-bg--fairy.surface-sheen    { --chase-tail-1: rgba(249, 168, 212, 0.26); --chase-core-1: rgba(244, 114, 182, 0.96); --chase-tail-2: rgba(251, 207, 232, 0.26); --chase-core-2: rgba(236, 72, 153, 0.94); --chase-shadow: rgba(244, 114, 182, 0.22); }
+.type-bg--steel.surface-sheen    { --chase-tail-1: rgba(148, 163, 184, 0.26); --chase-core-1: rgba(100, 116, 139, 0.96); --chase-tail-2: rgba(203, 213, 225, 0.28); --chase-core-2: rgba(148, 163, 184, 0.96); --chase-shadow: rgba(100, 116, 139, 0.22); }
+.type-bg--fighting.surface-sheen { --chase-tail-1: rgba(248, 113, 113, 0.26); --chase-core-1: rgba(220, 38, 38, 0.96); --chase-tail-2: rgba(252, 165, 165, 0.24); --chase-core-2: rgba(239, 68, 68, 0.95); --chase-shadow: rgba(220, 38, 38, 0.22); }
+.type-bg--ice.surface-sheen      { --chase-tail-1: rgba(34, 211, 238, 0.26); --chase-core-1: rgba(6, 182, 212, 0.96); --chase-tail-2: rgba(165, 243, 252, 0.26); --chase-core-2: rgba(34, 211, 238, 0.96); --chase-shadow: rgba(6, 182, 212, 0.22); }
+.type-bg--rock.surface-sheen     { --chase-tail-1: rgba(202, 138, 4, 0.26); --chase-core-1: rgba(161, 98, 7, 0.96); --chase-tail-2: rgba(234, 179, 8, 0.26); --chase-core-2: rgba(202, 138, 4, 0.95); --chase-shadow: rgba(161, 98, 7, 0.22); }
+.type-bg--ground.surface-sheen   { --chase-tail-1: rgba(245, 158, 11, 0.26); --chase-core-1: rgba(217, 119, 6, 0.96); --chase-tail-2: rgba(252, 211, 77, 0.24); --chase-core-2: rgba(245, 158, 11, 0.95); --chase-shadow: rgba(217, 119, 6, 0.22); }
+.type-bg--poison.surface-sheen   { --chase-tail-1: rgba(192, 132, 252, 0.26); --chase-core-1: rgba(147, 51, 234, 0.96); --chase-tail-2: rgba(216, 180, 254, 0.24); --chase-core-2: rgba(168, 85, 247, 0.96); --chase-shadow: rgba(147, 51, 234, 0.24); }
+.type-bg--bug.surface-sheen      { --chase-tail-1: rgba(132, 204, 22, 0.26); --chase-core-1: rgba(101, 163, 13, 0.96); --chase-tail-2: rgba(190, 242, 100, 0.24); --chase-core-2: rgba(132, 204, 22, 0.95); --chase-shadow: rgba(101, 163, 13, 0.22); }
+.type-bg--flying.surface-sheen   { --chase-tail-1: rgba(129, 140, 248, 0.24); --chase-core-1: rgba(99, 102, 241, 0.95); --chase-tail-2: rgba(199, 210, 254, 0.24); --chase-core-2: rgba(129, 140, 248, 0.95); --chase-shadow: rgba(99, 102, 241, 0.22); }
+.type-bg--normal.surface-sheen   { --chase-tail-1: rgba(148, 163, 184, 0.24); --chase-core-1: rgba(148, 163, 184, 0.95); --chase-tail-2: rgba(226, 232, 240, 0.26); --chase-core-2: rgba(148, 163, 184, 0.92); --chase-shadow: rgba(148, 163, 184, 0.2); }
+.type-bg--mythical.surface-sheen { --chase-tail-1: rgba(251, 113, 133, 0.26); --chase-core-1: rgba(244, 63, 94, 0.96); --chase-tail-2: rgba(253, 164, 175, 0.26); --chase-core-2: rgba(225, 29, 72, 0.95); --chase-shadow: rgba(244, 63, 94, 0.24); }
 
 .tier-badge--conqueror.is-unlocked::before,
 .tier-badge--ranked-master.is-unlocked::before,
@@ -4234,3 +4240,165 @@ body {
 [data-theme="dark"] .pixel-try-toast {
   color: #fbbf24;
 }
+
+
+/* ==========================================================================
+   v2.6.0 — Fun times: Heavier or Taller Mixed Mode
+   ========================================================================== */
+
+.card-visual--size {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(16, 185, 129, 0.24));
+}
+
+.mode-badge--size {
+  background: linear-gradient(135deg, #f59e0b, #10b981);
+  color: #ffffff;
+}
+
+.btn--size {
+  background: linear-gradient(135deg, #f59e0b, #10b981);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.26);
+}
+
+.btn--size:hover {
+  filter: brightness(1.06);
+}
+
+.size-prompt-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  margin: 14px 0 16px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  text-align: center;
+  border: 1.5px solid transparent;
+}
+
+.size-prompt-banner--weight {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.36);
+  color: #b45309;
+}
+
+.size-prompt-banner--height {
+  background: rgba(14, 165, 233, 0.14);
+  border-color: rgba(14, 165, 233, 0.36);
+  color: #0369a1;
+}
+
+[data-theme="dark"] .size-prompt-banner--weight { color: #fbbf24; }
+[data-theme="dark"] .size-prompt-banner--height { color: #38bdf8; }
+
+.size-arena {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+
+.size-vs-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 2px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.size-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 10px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--border-color);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.size-choice-card:not(:disabled):hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary);
+  box-shadow: var(--shadow-md);
+}
+
+.size-choice-card:disabled {
+  cursor: default;
+}
+
+.size-choice-card.is-winner {
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.size-choice-card.is-wrong {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.size-choice-card__img {
+  width: 128px;
+  height: 128px;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+}
+
+.size-choice-card__name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.size-choice-card__stat {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.size-choice-card.is-winner .size-choice-card__stat {
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.size-choice-card.is-wrong .size-choice-card__stat {
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+[data-theme="dark"] .size-choice-card.is-winner .size-choice-card__stat { color: #34d399; }
+[data-theme="dark"] .size-choice-card.is-wrong .size-choice-card__stat { color: #f87171; }
