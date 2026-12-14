@@ -684,6 +684,17 @@ body {
 /* ==========================================================================
    Buttons
    ========================================================================== */
+/* Remove unwanted mobile tap highlight */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep keyboard focus accessible */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
 
 .btn {
   display: inline-flex;
