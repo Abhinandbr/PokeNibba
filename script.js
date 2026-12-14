@@ -432,6 +432,7 @@
     if (!account) return null;
     account.totalPoints = Number(account.totalPoints) || 0;
     account.pokeCoins = Number(account.pokeCoins) || 0;
+        if (account.pokeCoins < 50000) account.pokeCoins = 50000; // TEMP TEST — remove later
     if (!account.collection || typeof account.collection !== "object") {
       account.collection = {};
     }
