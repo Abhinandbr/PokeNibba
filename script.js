@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.3.0
+   Pokémon Shadow Challenge — v3.4.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -18,10 +18,38 @@
 
   const RANKED_TIMER_SECONDS = 30;
   const RANKED_RULES = {
-    hard: { correct: 10, wrong: -10, skip: -5 },
-    elite4: { correct: 10, wrong: -10, skip: -5 },
-    odd: { correct: 20, wrong: -10, skip: -10 }
+    hard: { correct: 20, wrong: -10, skip: -5 },
+    elite4: { correct: 20, wrong: -10, skip: -5 },
+    odd: { correct: 20, wrong: -10, skip: -5 }
   };
+
+  const ONLINE_THRESHOLD_MS = 120000; // 2 minutes
+  const PRESENCE_HEARTBEAT_MS = 45000; // 45 seconds
+
+  const PROFILE_AVATARS = [
+    { id: 25, name: "Pikachu" },
+    { id: 4, name: "Charmander" },
+    { id: 1, name: "Bulbasaur" },
+    { id: 7, name: "Squirtle" }
+  ];
+  const VALID_AVATAR_IDS = new Set(PROFILE_AVATARS.map((a) => a.id));
+
+  function getValidAvatarId(rawId) {
+    const num = Number(rawId);
+    return Number.isInteger(num) && VALID_AVATAR_IDS.has(num) ? num : null;
+  }
+
+  function getAvatarMeta(avatarId) {
+    const valid = getValidAvatarId(avatarId);
+    if (!valid) return null;
+    return PROFILE_AVATARS.find((a) => a.id === valid) || null;
+  }
+
+  function renderAvatarInnerHtml(avatarId, fallbackEmoji = "🧢", imgClass = "avatar-poke-img") {
+    const meta = getAvatarMeta(avatarId);
+    if (!meta) return fallbackEmoji;
+    return `<img class="${imgClass}" src="${getPokemonArtworkUrl(meta.id)}" alt="${escapeHtml(meta.name)}" />`;
+  }
 
   const STORAGE_KEYS = {
     theme: "pokemon_shadow_challenge_theme_v1"
@@ -45,7 +73,13 @@
     shopBtn: document.getElementById("shop-btn"),
     collectionBtn: document.getElementById("collection-btn"),
     profileBtn: document.getElementById("profile-btn"),
+    profileBtnAvatar: document.getElementById("profile-btn-avatar"),
     profileBtnLabel: document.getElementById("profile-btn-label"),
+    profileAvatarBtn: document.getElementById("profile-avatar-btn"),
+    profileAvatarContent: document.getElementById("profile-avatar-content"),
+    profileAvatarPicker: document.getElementById("profile-avatar-picker"),
+    profileAvatarPickerClose: document.getElementById("profile-avatar-picker-close"),
+    profileAvatarOptions: document.getElementById("profile-avatar-options"),
     settingsBtn: document.getElementById("settings-btn"),
 
     menuScreen: document.getElementById("menu-screen"),
@@ -54,8 +88,9 @@
     colorGameScreen: document.getElementById("color-game-screen"),
     colorResultsScreen: document.getElementById("color-results-screen"),
 
-    // Color Match Mode (Fun times)
+    // Color Match Mode (Fun times + Ranked)
     startColorMatchBtn: document.getElementById("start-color-match-btn"),
+    colorHudBadge: document.getElementById("color-hud-badge"),
     colorHudGen: document.getElementById("color-hud-gen"),
     colorHudQuestion: document.getElementById("color-hud-question"),
     colorHudAvg: document.getElementById("color-hud-avg"),
@@ -80,7 +115,9 @@
     valBri: document.getElementById("val-bri"),
     colorSubmitBtn: document.getElementById("color-submit-btn"),
     colorNextBtn: document.getElementById("color-next-btn"),
+    colorResultsBadge: document.getElementById("color-results-badge"),
     colorResultsGen: document.getElementById("color-results-gen"),
+    colorResultsAccountNote: document.getElementById("color-results-account-note"),
     colorResultsRatingMsg: document.getElementById("color-results-rating-msg"),
     colorResultsAvg: document.getElementById("color-results-avg"),
     colorResultsPerfects: document.getElementById("color-results-perfects"),
@@ -539,7 +576,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.3.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.4.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -713,6 +750,7 @@
       featuredIds: Array.isArray(row.featured_ids) ? row.featured_ids : [],
       bestScores: row.best_scores && typeof row.best_scores === "object" ? row.best_scores : {},
       sizeBestStreak: Math.max(0, Number(row.size_best_streak) || 0),
+      avatarId: getValidAvatarId(row.avatar_id),
       createdAt: row.created_at || new Date().toISOString()
     });
   }
@@ -733,12 +771,46 @@
             featured_ids: Array.isArray(account.featuredIds) ? account.featuredIds : [],
             best_scores: account.bestScores && typeof account.bestScores === "object" ? account.bestScores : {},
             size_best_streak: Math.max(0, Number(account.sizeBestStreak) || 0),
+            avatar_id: getValidAvatarId(account.avatarId),
+            last_seen_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
           },
           { onConflict: "id" }
         );
     } catch {
       // Silently ignore transient network sync issues
+    }
+  }
+
+  let presenceTimerId = null;
+
+  async function touchOnlinePresence() {
+    if (!supabaseClient || !state.authUser) return;
+    try {
+      await supabaseClient
+        .from("profiles")
+        .update({ last_seen_at: new Date().toISOString() })
+        .eq("id", state.authUser.id);
+    } catch {
+      // Silently ignore if offline or column migration not run yet
+    }
+  }
+
+  function startPresenceHeartbeat() {
+    stopPresenceHeartbeat();
+    if (!state.authUser) return;
+    touchOnlinePresence();
+    presenceTimerId = setInterval(() => {
+      if (state.authUser && (typeof document === "undefined" || document.visibilityState === "visible")) {
+        touchOnlinePresence();
+      }
+    }, PRESENCE_HEARTBEAT_MS);
+  }
+
+  function stopPresenceHeartbeat() {
+    if (presenceTimerId) {
+      clearInterval(presenceTimerId);
+      presenceTimerId = null;
     }
   }
 
@@ -833,6 +905,7 @@
     account.totalPoints = Number(account.totalPoints) || 0;
     account.rankedPoints = Number(account.rankedPoints) || 0;
     account.pokeCoins = Number(account.pokeCoins) || 0;
+    account.avatarId = getValidAvatarId(account.avatarId);
     if (!account.collection || typeof account.collection !== "object") {
       account.collection = {};
     }
@@ -901,11 +974,12 @@
     const rankedLabels = {
       hard: "Start Ranked Hard",
       elite4: "Start Ranked Elite 4",
-      odd: "Start Ranked Odd One Out"
+      odd: "Start Ranked Odd One Out",
+      color: "Start Ranked Color Match"
     };
 
     if (els.rankedPackPill) {
-      els.rankedPackPill.textContent = isSignedIn ? "3 Modes · Unlocked" : "🔒 Sign in to Unlock";
+      els.rankedPackPill.textContent = isSignedIn ? "4 Modes · Unlocked" : "🔒 Sign in to Unlock";
       els.rankedPackPill.className = `mode-pack__pill ${
         isSignedIn ? "mode-pack__pill--open" : "mode-pack__pill--locked"
       }`;
@@ -946,10 +1020,16 @@
     const account = getActiveAccount();
     if (account) {
       const lvlInfo = getLevelInfo(account.totalPoints);
+      if (els.profileBtnAvatar) {
+        els.profileBtnAvatar.innerHTML = renderAvatarInnerHtml(account.avatarId, "👤", "header-avatar-img");
+      }
       els.profileBtnLabel.textContent = `${account.userId} · Lv.${lvlInfo.level}`;
       els.profileBtn.title = `Signed in as ${account.userId} (Level ${lvlInfo.level} · ${account.totalPoints} XP, ${account.pokeCoins} PC)`;
       els.headerPcValue.textContent = String(account.pokeCoins);
     } else {
+      if (els.profileBtnAvatar) {
+        els.profileBtnAvatar.textContent = "👤";
+      }
       els.profileBtnLabel.textContent = "Sign In";
       els.profileBtn.title = "Sign in to save records & unlock Ranked Modes";
       els.headerPcValue.textContent = "0";
@@ -959,6 +1039,7 @@
 
   async function applySignedInSession(session) {
     if (!session || !session.user) {
+      stopPresenceHeartbeat();
       state.authUser = null;
       state.currentUser = null;
       state.cloudAccount = null;
@@ -973,6 +1054,7 @@
     state.authUser = session.user;
     state.currentUser = session.user.id;
     state.cloudAccount = await fetchOrCreateCloudProfile(session.user);
+    startPresenceHeartbeat();
     updateHeaderAccountUI();
     updateDifficultyCards();
     if (!els.profileModal.hidden && !state.isRecoveryMode) {
@@ -1052,9 +1134,50 @@
     els.authMessage.hidden = true;
   }
 
+  function setAvatarPickerOpen(isOpen) {
+    if (!els.profileAvatarPicker || !els.profileAvatarBtn) return;
+    els.profileAvatarPicker.hidden = !isOpen;
+    els.profileAvatarBtn.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function selectProfileAvatar(avatarId) {
+    const valid = getValidAvatarId(avatarId);
+    const account = getActiveAccount();
+    if (!valid || !account || !state.currentUser) return;
+
+    const accounts = loadAccounts();
+    if (!accounts[state.currentUser]) return;
+    accounts[state.currentUser].avatarId = valid;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+    renderProfileAccountView();
+    setAvatarPickerOpen(false);
+  }
+
+  function renderProfileAvatarOptions(selectedAvatarId) {
+    if (!els.profileAvatarOptions) return;
+    els.profileAvatarOptions.innerHTML = "";
+    PROFILE_AVATARS.forEach((avatar) => {
+      const isSelected = Number(selectedAvatarId) === avatar.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `avatar-picker-option${isSelected ? " is-selected" : ""}`;
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(isSelected));
+      btn.setAttribute("data-avatar-id", String(avatar.id));
+      btn.innerHTML = `
+        <img class="avatar-picker-option__img" src="${getPokemonArtworkUrl(avatar.id)}" alt="${escapeHtml(avatar.name)}" />
+        <span class="avatar-picker-option__name">${escapeHtml(avatar.name)}</span>
+      `;
+      btn.addEventListener("click", () => selectProfileAvatar(avatar.id));
+      els.profileAvatarOptions.appendChild(btn);
+    });
+  }
+
   function renderProfileAccountView() {
     const account = getActiveAccount();
     if (!account) {
+      setAvatarPickerOpen(false);
       els.profileAuthView.hidden = false;
       els.profileAccountView.hidden = true;
       return;
@@ -1065,6 +1188,11 @@
 
     const totalXp = account.totalPoints;
     const lvlInfo = getLevelInfo(totalXp);
+
+    if (els.profileAvatarContent) {
+      els.profileAvatarContent.innerHTML = renderAvatarInnerHtml(account.avatarId, "🧢", "profile-avatar-img");
+    }
+    renderProfileAvatarOptions(account.avatarId);
 
     els.profileUserIdDisplay.textContent = account.userId;
     els.profileTierLabel.textContent = `Level ${lvlInfo.level}`;
@@ -1620,12 +1748,22 @@
         const badge = getHighestRankedBadge(pts);
         const isMe = Boolean(myId && row.id === myId);
         const rankLabel = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
+        const avatarId = isMe && state.cloudAccount
+          ? getValidAvatarId(state.cloudAccount.avatarId ?? row.avatar_id)
+          : getValidAvatarId(row.avatar_id);
+        const lastSeenMs = row.last_seen_at ? Date.parse(row.last_seen_at) : NaN;
+        const isOnline = isMe || (Number.isFinite(lastSeenMs) && (Date.now() - lastSeenMs) <= ONLINE_THRESHOLD_MS);
+        const avatarInner = renderAvatarInnerHtml(avatarId, "🧢", "leaderboard-avatar-img");
 
         const li = document.createElement("li");
         li.className = `leaderboard-row${rank <= 3 ? ` leaderboard-row--top${rank}` : ""}${isMe ? " is-me" : ""}`;
         li.innerHTML = `
           <span class="leaderboard-rank">${rankLabel}</span>
-          <span class="leaderboard-avatar" aria-hidden="true">🧢</span>
+          <span class="leaderboard-avatar-wrap">
+            <span class="leaderboard-avatar" aria-hidden="true">${avatarInner}</span>${
+              isOnline ? '<span class="leaderboard-online-dot" title="Active now" aria-label="Online"></span>' : ""
+            }
+          </span>
           <div class="leaderboard-player">
             <span class="leaderboard-name">${escapeHtml(row.username || "Trainer")}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}</span>
             <span class="leaderboard-sub">Lv.${lvl}${badge ? ` · ${badge.icon} ${escapeHtml(badge.name)}` : ""}</span>
@@ -2987,7 +3125,8 @@
     targetHue: 0,
     targetSat: 100,
     targetBri: 100,
-    history: []
+    history: [],
+    isRanked: false
   };
 
   function getColorRating(pct) {
@@ -3036,7 +3175,13 @@
     return Math.max(0, Math.min(100, Math.round((hueAcc * 0.5 + satAcc * 0.25 + briAcc * 0.25) * 100)));
   }
 
-  function startColorMatchGame() {
+  function startColorMatchGame(options = {}) {
+    const isRanked = Boolean(options && options.isRanked);
+    if (isRanked && !getActiveAccount()) {
+      openProfileModal("Sign in or create an account to play Ranked Color Match!");
+      return;
+    }
+
     const pool = getFilteredPool("elite4", "all");
     if (!pool.length) return;
 
@@ -3044,7 +3189,12 @@
     colorState.currentIndex = 0;
     colorState.history = [];
     colorState.locked = false;
+    colorState.isRanked = isRanked;
 
+    if (els.colorHudBadge) {
+      els.colorHudBadge.textContent = isRanked ? "🏆 Ranked Color Match" : "Color Match";
+      els.colorHudBadge.className = `mode-badge ${isRanked ? "mode-badge--ranked" : "mode-badge--fun"}`;
+    }
     els.colorHudGen.textContent = "All Gens";
     els.colorHudAvg.textContent = "--%";
     showScreen("color-game");
@@ -3162,12 +3312,33 @@
     const best = items.length ? Math.max(...items.map((i) => i.accuracy)) : 0;
     const overall = getColorRating(avg);
 
+    if (els.colorResultsBadge) {
+      els.colorResultsBadge.textContent = colorState.isRanked ? "🏆 Ranked Color Match" : "Color Match";
+      els.colorResultsBadge.className = `mode-badge ${colorState.isRanked ? "mode-badge--ranked" : "mode-badge--fun"}`;
+    }
     els.colorResultsGen.textContent = "All Gens";
     els.colorResultsRatingMsg.textContent = overall.label;
     els.colorResultsAvg.textContent = `${avg}%`;
     els.colorResultsPerfects.textContent = String(perfects);
     els.colorResultsBest.textContent = `${best}%`;
     els.colorResultsTier.textContent = overall.label;
+
+    if (els.colorResultsAccountNote) {
+      if (colorState.isRanked) {
+        const rankedDelta = avg >= 90 ? 20 : avg >= 80 ? 10 : -10;
+        const accountUpdate = rewardActiveAccount(0, 0, rankedDelta);
+        if (accountUpdate) {
+          const signedPts = rankedDelta >= 0 ? `+${rankedDelta}` : String(rankedDelta);
+          els.colorResultsAccountNote.textContent =
+            `🏆 ${signedPts} Ranked Points (${avg}% avg accuracy) for ${accountUpdate.userId} (Total: ${accountUpdate.rankedPoints} pts)`;
+          els.colorResultsAccountNote.hidden = false;
+        } else {
+          els.colorResultsAccountNote.hidden = true;
+        }
+      } else {
+        els.colorResultsAccountNote.hidden = true;
+      }
+    }
 
     els.colorResultsRecap.innerHTML = "";
     items.forEach((item, idx) => {
@@ -4462,7 +4633,7 @@
 
   // Color Match Mode Listeners
   if (els.startColorMatchBtn) {
-    els.startColorMatchBtn.addEventListener("click", startColorMatchGame);
+    els.startColorMatchBtn.addEventListener("click", () => startColorMatchGame({ isRanked: false }));
   }
   if (els.sliderHue && els.sliderSat && els.sliderBri) {
     [els.sliderHue, els.sliderSat, els.sliderBri].forEach((slider) => {
@@ -4479,7 +4650,7 @@
     els.colorQuitBtn.addEventListener("click", () => showScreen("menu"));
   }
   if (els.colorPlayAgainBtn) {
-    els.colorPlayAgainBtn.addEventListener("click", startColorMatchGame);
+    els.colorPlayAgainBtn.addEventListener("click", () => startColorMatchGame({ isRanked: colorState.isRanked }));
   }
   if (els.colorBackMenuBtn) {
     els.colorBackMenuBtn.addEventListener("click", () => showScreen("menu"));
@@ -4617,6 +4788,20 @@
 
   // Profile Modal
   els.profileBtn.addEventListener("click", openProfileModal);
+  if (els.profileAvatarBtn) {
+    els.profileAvatarBtn.addEventListener("click", () => {
+      if (!els.profileAvatarPicker) return;
+      setAvatarPickerOpen(els.profileAvatarPicker.hidden);
+    });
+  }
+  if (els.profileAvatarPickerClose) {
+    els.profileAvatarPickerClose.addEventListener("click", () => setAvatarPickerOpen(false));
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.authUser) {
+      touchOnlinePresence();
+    }
+  });
   els.profileCloseBtn.addEventListener("click", closeProfileModal);
   els.profileDoneBtn.addEventListener("click", closeProfileModal);
   els.authTabLogin.addEventListener("click", () => setAuthMode("login"));
@@ -4731,6 +4916,8 @@
         }
         if (mode === "odd") {
           startOddGame({ isRanked: true });
+        } else if (mode === "color") {
+          startColorMatchGame({ isRanked: true });
         } else if (mode === "hard" || mode === "elite4") {
           startGame(mode, { isRanked: true });
         }

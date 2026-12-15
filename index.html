@@ -98,7 +98,7 @@
           aria-label="Open Profile"
           title="Profile, Level & Ranked Badges"
         >
-          <span aria-hidden="true">👤</span>
+          <span id="profile-btn-avatar" class="profile-btn-avatar" aria-hidden="true">👤</span>
           <span id="profile-btn-label" class="icon-toggle-label">Profile</span>
         </button>
 
@@ -376,7 +376,7 @@
                   <span id="ranked-pack-pill" class="mode-pack__pill mode-pack__pill--locked">🔒 Sign in to Unlock</span>
                 </div>
                 <p class="mode-packet__desc">
-                  Timed 30s Hard, Elite 4 &amp; Odd One Out challenges to climb the Top 20 Ranked Leaderboard.
+                  Timed 30s Hard, Elite 4, Odd One Out &amp; Color Match challenges to climb the Top 20 Leaderboard.
                 </p>
               </div>
               <span class="mode-packet__chevron" aria-hidden="true">▾</span>
@@ -399,15 +399,15 @@
                   <div class="difficulty-card__body">
                     <div class="difficulty-card__top">
                       <span class="mode-badge mode-badge--hard">Hard</span>
-                      <span class="points-tag">+10 / -10 / -5 pts</span>
+                      <span class="points-tag">+20 / -10 / -5 pts</span>
                     </div>
                     <h3 class="difficulty-card__title">Master Shadows</h3>
                     <p class="difficulty-card__desc">
-                      30s per silhouette. +10 pts correct, -10 wrong, -5 skip.
+                      30s per silhouette. +20 pts correct, -10 wrong, -5 skip.
                     </p>
                     <div class="difficulty-card__meta">
                       <span class="meta-pill">20 Pokémon • 30s</span>
-                      <span class="meta-pill">Max 200 pts</span>
+                      <span class="meta-pill">Max 400 pts</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
                     <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="hard">
@@ -432,15 +432,15 @@
                   <div class="difficulty-card__body">
                     <div class="difficulty-card__top">
                       <span class="mode-badge mode-badge--elite4">Elite 4</span>
-                      <span class="points-tag">+10 / -10 / -5 pts</span>
+                      <span class="points-tag">+20 / -10 / -5 pts</span>
                     </div>
                     <h3 class="difficulty-card__title">Body Part Close-Up</h3>
                     <p class="difficulty-card__desc">
-                      30s per close-up. +10 pts correct, -10 wrong, -5 skip.
+                      30s per close-up. +20 pts correct, -10 wrong, -5 skip.
                     </p>
                     <div class="difficulty-card__meta">
                       <span class="meta-pill">30 Pokémon • 30s</span>
-                      <span class="meta-pill">Max 300 pts</span>
+                      <span class="meta-pill">Max 600 pts</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
                     <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="elite4">
@@ -463,11 +463,11 @@
                   <div class="difficulty-card__body">
                     <div class="difficulty-card__top">
                       <span class="mode-badge mode-badge--odd">Odd One Out</span>
-                      <span class="points-tag">+20 / -10 pts</span>
+                      <span class="points-tag">+20 / -10 / -5 pts</span>
                     </div>
                     <h3 class="difficulty-card__title">Ranked Odd One Out</h3>
                     <p class="difficulty-card__desc">
-                      30s per puzzle, no hints! +20 pts correct, -10 wrong.
+                      30s per puzzle, no hints! +20 pts correct, -10 wrong, -5 timeout.
                     </p>
                     <div class="difficulty-card__meta">
                       <span class="meta-pill">10 Puzzles • 30s</span>
@@ -475,6 +475,37 @@
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
                     <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="odd">
+                      🔒 Sign in to Unlock
+                    </button>
+                  </div>
+                </article>
+
+                <!-- Ranked Color Match -->
+                <article class="difficulty-card difficulty-card--fun difficulty-card--locked" data-ranked-card="color" role="listitem">
+                  <div class="card-visual card-visual--fun" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/235.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                    <span class="card-lock-overlay">🔒</span>
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--fun">Color Match</span>
+                      <span class="points-tag">+20 / +10 / -10 pts</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Ranked Color Match</h3>
+                    <p class="difficulty-card__desc">
+                      Match 10 Pokémon colours. 90%+ avg = +20 pts, 80–89% = +10 pts, ≤79% = -10 pts.
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">10 Pokémon</span>
+                      <span class="meta-pill">Max 20 pts</span>
+                      <span class="meta-pill">🔒 Locked</span>
+                    </div>
+                    <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="color">
                       🔒 Sign in to Unlock
                     </button>
                   </div>
@@ -879,7 +910,7 @@
         <div class="game-card color-game-card">
           <div class="hud">
             <div class="hud-left">
-              <span class="mode-badge mode-badge--fun">Color Match</span>
+              <span id="color-hud-badge" class="mode-badge mode-badge--fun">Color Match</span>
               <span id="color-hud-gen" class="gen-pill">All Gens</span>
               <span id="color-hud-question" class="hud-stat">1 / 10</span>
             </div>
@@ -1012,7 +1043,7 @@
         <div class="results-card">
           <div class="results-header">
             <div class="results-badges">
-              <span class="mode-badge mode-badge--fun">Color Match</span>
+              <span id="color-results-badge" class="mode-badge mode-badge--fun">Color Match</span>
               <span id="color-results-gen" class="gen-pill">All Gens</span>
             </div>
             <h2 class="results-title">Colour Challenge Complete!</h2>
@@ -1024,6 +1055,7 @@
             <div class="results-score-value">
               <span id="color-results-avg">0%</span>
             </div>
+            <p id="color-results-account-note" class="results-account-note" hidden></p>
           </div>
 
           <div class="results-stats-grid">
@@ -1854,7 +1886,17 @@
       <div id="profile-account-view" hidden>
         <div class="profile-summary-card">
           <div class="profile-identity">
-            <div class="profile-avatar" aria-hidden="true">🧢</div>
+            <button
+              type="button"
+              id="profile-avatar-btn"
+              class="profile-avatar profile-avatar--editable"
+              title="Tap to choose your starter Pokémon icon"
+              aria-label="Choose profile Pokémon icon"
+              aria-expanded="false"
+            >
+              <span id="profile-avatar-content" class="profile-avatar__content">🧢</span>
+              <span class="profile-avatar__edit-badge" aria-hidden="true">✎</span>
+            </button>
             <div>
               <div id="profile-userid-display" class="profile-userid">Trainer</div>
               <div id="profile-tier-label" class="profile-tier-label">Level 1</div>
@@ -1870,6 +1912,21 @@
               <span class="profile-points-unit">🪙 PC</span>
             </div>
           </div>
+        </div>
+
+        <div id="profile-avatar-picker" class="avatar-picker-panel" hidden>
+          <div class="avatar-picker-header">
+            <span class="avatar-picker-title">Choose Starter Profile Icon</span>
+            <button
+              type="button"
+              id="profile-avatar-picker-close"
+              class="avatar-picker-close"
+              aria-label="Close avatar picker"
+            >
+              ✕
+            </button>
+          </div>
+          <div id="profile-avatar-options" class="avatar-picker-grid" role="radiogroup" aria-label="Starter Pokémon avatars"></div>
         </div>
 
         <div class="tier-progress-box">
