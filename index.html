@@ -1545,7 +1545,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.9.0</span>
+            <span id="app-version-badge" class="version-badge">v3.0.0</span>
           </p>
         </div>
         <button
@@ -1737,6 +1737,36 @@
         <p class="auth-footnote">
           Guests can play Unranked &amp; Fun modes freely, but no records are saved. Create an account to save progress &amp; unlock Ranked Modes!
         </p>
+      </div>
+
+      <!-- Email OTP Verification View (for instant account creation) -->
+      <div id="profile-otp-view" hidden>
+        <form id="profile-otp-form" class="auth-form" novalidate>
+          <p class="auth-footnote" style="margin-top: 0;">
+            We sent a verification code to <strong id="otp-email-display"></strong>. Enter the code below to finish creating your account instantly.
+          </p>
+          <div class="form-field">
+            <label for="otp-code-input" class="form-label">Verification Code (OTP)</label>
+            <input
+              type="text"
+              id="otp-code-input"
+              class="answer-input auth-input otp-input"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              placeholder="Enter code from email"
+              maxlength="12"
+              required
+            />
+          </div>
+          <p id="otp-message" class="auth-message" role="alert" hidden></p>
+          <button type="submit" id="otp-verify-btn" class="btn btn--primary btn--block">
+            Verify &amp; Create Account
+          </button>
+          <div class="otp-secondary-actions">
+            <button type="button" id="otp-back-btn" class="auth-forgot-link">← Back</button>
+            <button type="button" id="otp-resend-btn" class="auth-forgot-link">Resend Code</button>
+          </div>
+        </form>
       </div>
 
       <!-- Password Recovery View (opened from email reset link) -->

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.9.0
+   Pokémon Shadow Challenge — v3.0.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -287,6 +287,14 @@
     profileCloseBtn: document.getElementById("profile-close-btn"),
     profileDoneBtn: document.getElementById("profile-done-btn"),
     profileAuthView: document.getElementById("profile-auth-view"),
+    profileOtpView: document.getElementById("profile-otp-view"),
+    profileOtpForm: document.getElementById("profile-otp-form"),
+    otpEmailDisplay: document.getElementById("otp-email-display"),
+    otpCodeInput: document.getElementById("otp-code-input"),
+    otpMessage: document.getElementById("otp-message"),
+    otpVerifyBtn: document.getElementById("otp-verify-btn"),
+    otpResendBtn: document.getElementById("otp-resend-btn"),
+    otpBackBtn: document.getElementById("otp-back-btn"),
     profileRecoveryView: document.getElementById("profile-recovery-view"),
     profileAccountView: document.getElementById("profile-account-view"),
     authTabLogin: document.getElementById("auth-tab-login"),
@@ -381,6 +389,8 @@
     authUser: null,
     cloudAccount: null,
     isRecoveryMode: false,
+    pendingOtpEmail: "",
+    pendingOtpUsername: "",
 
     difficulty: null,
     isRanked: false,
@@ -510,7 +520,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.9.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.0.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -656,31 +666,47 @@
         return mapProfileRowToAccount(data, user);
       }
 
-      const defaultName =
+      const rawDefaultName =
         user.user_metadata?.username ||
         user.user_metadata?.full_name ||
         user.user_metadata?.name ||
         (user.email ? user.email.split("@")[0] : "Trainer");
+      const baseName = String(rawDefaultName).trim().slice(0, 22) || "Trainer";
 
-      const freshRow = {
-        id: user.id,
-        username: String(defaultName).slice(0, 28),
-        xp: 0,
-        ranked_xp: 0,
-        poke_coins: 0,
-        collection: {},
-        featured_ids: [],
-        best_scores: {},
-        size_best_streak: 0
-      };
+      let candidateName = baseName;
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const freshRow = {
+          id: user.id,
+          username: candidateName,
+          xp: 0,
+          ranked_xp: 0,
+          poke_coins: 0,
+          collection: {},
+          featured_ids: [],
+          best_scores: {},
+          size_best_streak: 0
+        };
 
-      const { data: inserted } = await supabaseClient
-        .from("profiles")
-        .upsert(freshRow, { onConflict: "id" })
-        .select("*")
-        .maybeSingle();
+        const { data: inserted, error: insertError } = await supabaseClient
+          .from("profiles")
+          .upsert(freshRow, { onConflict: "id" })
+          .select("*")
+          .maybeSingle();
 
-      return mapProfileRowToAccount(inserted || freshRow, user);
+        if (!insertError) {
+          return mapProfileRowToAccount(inserted || freshRow, user);
+        }
+
+        // If username collided with an existing case-insensitive Trainer Name, append a unique suffix
+        if (insertError.code === "23505") {
+          const suffix = Math.floor(100 + Math.random() * 900);
+          candidateName = `${baseName.slice(0, 18)}_${suffix}`;
+          continue;
+        }
+        return mapProfileRowToAccount(freshRow, user);
+      }
+
+      return mapProfileRowToAccount({ id: user.id, username: candidateName }, user);
     } catch {
       return mapProfileRowToAccount({ id: user.id }, user);
     }
@@ -1070,8 +1096,35 @@
     }
   }
 
+  function showOtpMessage(msg, isError = true) {
+    if (!els.otpMessage) return;
+    els.otpMessage.textContent = msg;
+    els.otpMessage.className = `auth-message ${isError ? "auth-message--error" : "auth-message--success"}`;
+    els.otpMessage.hidden = false;
+  }
+
+  function clearOtpMessage() {
+    if (!els.otpMessage) return;
+    els.otpMessage.textContent = "";
+    els.otpMessage.hidden = true;
+  }
+
+  function openOtpView(email) {
+    if (els.profileAuthView) els.profileAuthView.hidden = true;
+    if (els.profileAccountView) els.profileAccountView.hidden = true;
+    if (els.profileRecoveryView) els.profileRecoveryView.hidden = true;
+    if (els.profileOtpView) els.profileOtpView.hidden = false;
+    if (els.otpEmailDisplay) els.otpEmailDisplay.textContent = email;
+    if (els.otpCodeInput) {
+      els.otpCodeInput.value = "";
+      els.otpCodeInput.focus();
+    }
+    clearOtpMessage();
+  }
+
   function openRecoveryModal() {
     if (els.profileAuthView) els.profileAuthView.hidden = true;
+    if (els.profileOtpView) els.profileOtpView.hidden = true;
     if (els.profileAccountView) els.profileAccountView.hidden = true;
     if (els.profileRecoveryView) els.profileRecoveryView.hidden = false;
     if (els.recoveryMessage) {
@@ -1085,7 +1138,9 @@
 
   function openProfileModal(promptMessage) {
     clearAuthMessage();
+    clearOtpMessage();
     if (els.profileRecoveryView) els.profileRecoveryView.hidden = true;
+    if (els.profileOtpView) els.profileOtpView.hidden = true;
     state.isRecoveryMode = false;
 
     if (getActiveAccount()) {
@@ -1144,6 +1199,20 @@
 
     try {
       if (state.authMode === "register") {
+        // Check case-insensitive Trainer Name availability before creating account
+        const { data: isAvailable, error: checkError } = await supabaseClient.rpc(
+          "is_username_available",
+          { requested_name: rawUsername }
+        );
+
+        if (!checkError && isAvailable === false) {
+          showAuthMessage(
+            `"${rawUsername}" is already taken (Trainer Names are not case-sensitive). Please choose a different name.`
+          );
+          if (els.authUserId) els.authUserId.focus();
+          return;
+        }
+
         const { data, error } = await supabaseClient.auth.signUp({
           email,
           password,
@@ -1165,11 +1234,11 @@
           els.authPassword.value = "";
           renderProfileAccountView();
         } else {
-          showAuthMessage(
-            "Account created! Check your email inbox to confirm your account, then sign in.",
-            false
-          );
+          // Open inline OTP verification step for instant account creation
+          state.pendingOtpEmail = email;
+          state.pendingOtpUsername = rawUsername;
           els.authPassword.value = "";
+          openOtpView(email);
         }
       } else {
         const { data, error } = await supabaseClient.auth.signInWithPassword({
@@ -1196,6 +1265,85 @@
       els.authSubmitBtn.textContent =
         state.authMode === "register" ? "Create Account" : "Sign In";
     }
+  }
+
+  async function handleOtpVerifySubmit(event) {
+    event.preventDefault();
+    clearOtpMessage();
+
+    if (!supabaseClient || !state.pendingOtpEmail) {
+      showOtpMessage("Session expired. Please go back and try signing up again.");
+      return;
+    }
+
+    const cleanCode = (els.otpCodeInput ? els.otpCodeInput.value : "").replace(/\D/g, "");
+    if (cleanCode.length < 4 || cleanCode.length > 10) {
+      showOtpMessage("Please enter the verification code from your email.");
+      if (els.otpCodeInput) els.otpCodeInput.focus();
+      return;
+    }
+
+    els.otpVerifyBtn.disabled = true;
+    els.otpVerifyBtn.textContent = "Verifying...";
+
+    try {
+      const { data, error } = await supabaseClient.auth.verifyOtp({
+        email: state.pendingOtpEmail,
+        token: cleanCode,
+        type: "signup"
+      });
+
+      if (error) {
+        showOtpMessage(error.message || "Invalid or expired code. Please try again.");
+        return;
+      }
+
+      if (data && data.session) {
+        await applySignedInSession(data.session);
+        state.pendingOtpEmail = "";
+        state.pendingOtpUsername = "";
+        if (els.profileOtpView) els.profileOtpView.hidden = true;
+        if (els.authUserId) els.authUserId.value = "";
+        if (els.authEmail) els.authEmail.value = "";
+        renderProfileAccountView();
+      } else {
+        showOtpMessage("Code verified! Please sign in with your email and password.", false);
+      }
+    } catch {
+      showOtpMessage("Network error while verifying code. Please try again.");
+    } finally {
+      els.otpVerifyBtn.disabled = false;
+      els.otpVerifyBtn.textContent = "Verify & Create Account";
+    }
+  }
+
+  async function handleOtpResend() {
+    clearOtpMessage();
+    if (!supabaseClient || !state.pendingOtpEmail) return;
+
+    els.otpResendBtn.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.resend({
+        type: "signup",
+        email: state.pendingOtpEmail
+      });
+      if (error) {
+        showOtpMessage(error.message || "Could not resend code. Please wait a minute and try again.");
+      } else {
+        showOtpMessage(`A new verification code has been sent to ${state.pendingOtpEmail}.`, false);
+      }
+    } catch {
+      showOtpMessage("Network error resending code. Please try again.");
+    } finally {
+      els.otpResendBtn.disabled = false;
+    }
+  }
+
+  function handleOtpBack() {
+    clearOtpMessage();
+    if (els.profileOtpView) els.profileOtpView.hidden = true;
+    if (els.profileAuthView) els.profileAuthView.hidden = false;
+    setAuthMode("register");
   }
 
   async function handleGoogleSignIn() {
@@ -4131,6 +4279,15 @@
   }
   if (els.authForgotBtn) {
     els.authForgotBtn.addEventListener("click", handleForgotPassword);
+  }
+  if (els.profileOtpForm) {
+    els.profileOtpForm.addEventListener("submit", handleOtpVerifySubmit);
+  }
+  if (els.otpResendBtn) {
+    els.otpResendBtn.addEventListener("click", handleOtpResend);
+  }
+  if (els.otpBackBtn) {
+    els.otpBackBtn.addEventListener("click", handleOtpBack);
   }
   if (els.profileRecoveryForm) {
     els.profileRecoveryForm.addEventListener("submit", handlePasswordRecoverySubmit);
