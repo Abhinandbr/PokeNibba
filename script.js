@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.0.0
+   Pokémon Shadow Challenge — v3.1.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -36,8 +36,7 @@
     appShell: document.querySelector(".app-shell"),
     brandHomeBtn: document.getElementById("brand-home-btn"),
     headerPcValue: document.getElementById("header-pc-value"),
-    eggShopBtn: document.getElementById("egg-shop-btn"),
-    pokeballShopBtn: document.getElementById("pokeball-shop-btn"),
+    shopBtn: document.getElementById("shop-btn"),
     collectionBtn: document.getElementById("collection-btn"),
     profileBtn: document.getElementById("profile-btn"),
     profileBtnLabel: document.getElementById("profile-btn-label"),
@@ -280,6 +279,7 @@
     settingsThemeDark: document.getElementById("settings-theme-dark"),
     resetScoresBtn: document.getElementById("reset-scores-btn"),
     resetProfilePointsBtn: document.getElementById("reset-profile-points-btn"),
+    deleteAccountBtn: document.getElementById("delete-account-btn"),
     settingsStatus: document.getElementById("settings-status"),
 
     // Profile Modal
@@ -297,9 +297,9 @@
     otpBackBtn: document.getElementById("otp-back-btn"),
     profileRecoveryView: document.getElementById("profile-recovery-view"),
     profileAccountView: document.getElementById("profile-account-view"),
+    authTabs: document.getElementById("auth-tabs"),
     authTabLogin: document.getElementById("auth-tab-login"),
     authTabRegister: document.getElementById("auth-tab-register"),
-    authGoogleBtn: document.getElementById("auth-google-btn"),
     profileAuthForm: document.getElementById("profile-auth-form"),
     authUsernameField: document.getElementById("auth-username-field"),
     authUserId: document.getElementById("auth-userid"),
@@ -329,23 +329,18 @@
     profileShowcaseGrid: document.getElementById("profile-showcase-grid"),
     profileLogoutBtn: document.getElementById("profile-logout-btn"),
 
-    // Egg Shop Modal
-    eggShopModal: document.getElementById("egg-shop-modal"),
+    // Unified Shop Modal (Eggs & Pokéballs)
+    shopModal: document.getElementById("shop-modal"),
+    shopTabs: document.getElementById("shop-tabs"),
+    shopTabEggs: document.getElementById("shop-tab-eggs"),
+    shopTabPokeballs: document.getElementById("shop-tab-pokeballs"),
     shopPcBalance: document.getElementById("shop-pc-balance"),
-    eggShopNotice: document.getElementById("egg-shop-notice"),
+    shopNotice: document.getElementById("shop-notice"),
     eggShopGrid: document.getElementById("egg-shop-grid"),
-    eggShopCloseBtn: document.getElementById("egg-shop-close-btn"),
-    eggShopDoneBtn: document.getElementById("egg-shop-done-btn"),
-    shopOpenCollectionBtn: document.getElementById("shop-open-collection-btn"),
-
-    // Pokéball Shop Modal
-    pokeballShopModal: document.getElementById("pokeball-shop-modal"),
-    pokeballPcBalance: document.getElementById("pokeball-pc-balance"),
-    pokeballShopNotice: document.getElementById("pokeball-shop-notice"),
     pokeballShopGrid: document.getElementById("pokeball-shop-grid"),
-    pokeballShopCloseBtn: document.getElementById("pokeball-shop-close-btn"),
-    pokeballShopDoneBtn: document.getElementById("pokeball-shop-done-btn"),
-    pokeballOpenCollectionBtn: document.getElementById("pokeball-open-collection-btn"),
+    shopCloseBtn: document.getElementById("shop-close-btn"),
+    shopDoneBtn: document.getElementById("shop-done-btn"),
+    shopOpenCollectionBtn: document.getElementById("shop-open-collection-btn"),
 
     // Dedicated Collection Modal
     collectionModal: document.getElementById("collection-modal"),
@@ -385,6 +380,7 @@
     selectedGen: "all",
     theme: "light",
     authMode: "login",
+    shopTab: "eggs",
     currentUser: null,
     authUser: null,
     cloudAccount: null,
@@ -506,8 +502,7 @@
     const anyOpen =
       !els.settingsModal.hidden ||
       !els.profileModal.hidden ||
-      !els.eggShopModal.hidden ||
-      !els.pokeballShopModal.hidden ||
+      !els.shopModal.hidden ||
       !els.collectionModal.hidden ||
       !els.eggCrackModal.hidden;
 
@@ -520,11 +515,14 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.0.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.1.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
       els.resetProfilePointsBtn.disabled = !getActiveAccount();
+    }
+    if (els.deleteAccountBtn) {
+      els.deleteAccountBtn.disabled = !getActiveAccount();
     }
     els.settingsModal.hidden = false;
     syncBodyScrollLock();
@@ -592,6 +590,73 @@
 
     els.settingsStatus.textContent = `XP reset to 0 (Level 1) and Pokémon collection cleared for ${account.userId}.`;
     els.settingsStatus.hidden = false;
+  }
+
+  async function handleDeleteAccount() {
+    const account = getActiveAccount();
+    if (!account || !supabaseClient) {
+      els.settingsStatus.textContent = "Sign in to an account first to delete it.";
+      els.settingsStatus.hidden = false;
+      return;
+    }
+
+    const firstConfirm = window.confirm(
+      `Permanently delete your account "${account.userId}"? This will erase your XP, Ranked Badges, Poké Coins, and Pokémon collection.`
+    );
+    if (!firstConfirm) return;
+
+    const secondConfirm = window.confirm(
+      `Final confirmation: This cannot be undone. Delete "${account.userId}" permanently?`
+    );
+    if (!secondConfirm) return;
+
+    if (els.deleteAccountBtn) {
+      els.deleteAccountBtn.disabled = true;
+      els.deleteAccountBtn.textContent = "Deleting...";
+    }
+
+    try {
+      const { error } = await supabaseClient.rpc("delete_own_account");
+      if (error) {
+        els.settingsStatus.textContent =
+          error.message || "Could not delete account. Make sure the delete_own_account SQL function is installed in Supabase.";
+        els.settingsStatus.hidden = false;
+        if (els.deleteAccountBtn) {
+          els.deleteAccountBtn.disabled = false;
+          els.deleteAccountBtn.textContent = "Delete Account";
+        }
+        return;
+      }
+
+      try {
+        await supabaseClient.auth.signOut();
+      } catch {
+        // Ignore signOut error since user was already deleted
+      }
+
+      state.authUser = null;
+      state.currentUser = null;
+      state.cloudAccount = null;
+      state.isRecoveryMode = false;
+      updateHeaderAccountUI();
+      updateDifficultyCards();
+
+      if (els.resetProfilePointsBtn) els.resetProfilePointsBtn.disabled = true;
+      if (els.deleteAccountBtn) {
+        els.deleteAccountBtn.disabled = true;
+        els.deleteAccountBtn.textContent = "Delete Account";
+      }
+
+      els.settingsStatus.textContent = `Account "${account.userId}" has been permanently deleted.`;
+      els.settingsStatus.hidden = false;
+    } catch {
+      els.settingsStatus.textContent = "Network error deleting account. Please try again.";
+      els.settingsStatus.hidden = false;
+      if (els.deleteAccountBtn) {
+        els.deleteAccountBtn.disabled = false;
+        els.deleteAccountBtn.textContent = "Delete Account";
+      }
+    }
   }
 
   /* ========================================================================
@@ -928,13 +993,17 @@
     state.authMode = mode === "register" ? "register" : "login";
     const isRegister = state.authMode === "register";
 
+    if (els.authTabs) {
+      els.authTabs.classList.toggle("is-register", isRegister);
+    }
     els.authTabLogin.classList.toggle("is-active", !isRegister);
     els.authTabLogin.setAttribute("aria-selected", String(!isRegister));
     els.authTabRegister.classList.toggle("is-active", isRegister);
     els.authTabRegister.setAttribute("aria-selected", String(isRegister));
 
     if (els.authUsernameField) {
-      els.authUsernameField.hidden = !isRegister;
+      els.authUsernameField.classList.toggle("is-collapsed", !isRegister);
+      els.authUsernameField.setAttribute("aria-hidden", String(!isRegister));
     }
     if (els.authForgotBtn) {
       els.authForgotBtn.hidden = isRegister;
@@ -1346,30 +1415,7 @@
     setAuthMode("register");
   }
 
-  async function handleGoogleSignIn() {
-    clearAuthMessage();
-    if (!supabaseClient) {
-      showAuthMessage("Online service is unavailable right now. Please refresh and try again.");
-      return;
-    }
 
-    if (els.authGoogleBtn) els.authGoogleBtn.disabled = true;
-    try {
-      const { error } = await supabaseClient.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: getAuthRedirectUrl()
-        }
-      });
-      if (error) {
-        showAuthMessage(error.message || "Google sign-in failed.");
-      }
-    } catch {
-      showAuthMessage("Could not connect to Google sign-in. Please try again.");
-    } finally {
-      if (els.authGoogleBtn) els.authGoogleBtn.disabled = false;
-    }
-  }
 
   async function handleForgotPassword() {
     clearAuthMessage();
@@ -1623,11 +1669,11 @@
     els.shopPcBalance.textContent = `🪙 ${balance} PC`;
 
     if (!account) {
-      els.eggShopNotice.textContent =
-        "Sign in or create an account in Profile to earn Poké Coins and buy eggs.";
-      els.eggShopNotice.hidden = false;
+      els.shopNotice.textContent =
+        "Sign in or create an account in Profile to earn Poké Coins and shop for Eggs & Pokéballs.";
+      els.shopNotice.hidden = false;
     } else {
-      els.eggShopNotice.hidden = true;
+      els.shopNotice.hidden = true;
     }
 
     els.eggShopGrid.innerHTML = "";
@@ -1662,28 +1708,49 @@
     });
   }
 
-  function openEggShopModal() {
+  function setShopTab(tab) {
+    state.shopTab = tab === "pokeballs" ? "pokeballs" : "eggs";
+    const isPokeballs = state.shopTab === "pokeballs";
+
+    if (els.shopTabs) {
+      els.shopTabs.classList.toggle("is-register", isPokeballs);
+    }
+    if (els.shopTabEggs) {
+      els.shopTabEggs.classList.toggle("is-active", !isPokeballs);
+      els.shopTabEggs.setAttribute("aria-selected", String(!isPokeballs));
+    }
+    if (els.shopTabPokeballs) {
+      els.shopTabPokeballs.classList.toggle("is-active", isPokeballs);
+      els.shopTabPokeballs.setAttribute("aria-selected", String(isPokeballs));
+    }
+    if (els.eggShopGrid) els.eggShopGrid.hidden = isPokeballs;
+    if (els.pokeballShopGrid) els.pokeballShopGrid.hidden = !isPokeballs;
+  }
+
+  function openShopModal(initialTab) {
     renderEggShop();
-    els.eggShopModal.hidden = false;
+    renderPokeballShop();
+    setShopTab(initialTab || state.shopTab || "eggs");
+    els.shopModal.hidden = false;
     syncBodyScrollLock();
   }
 
-  function closeEggShopModal() {
-    els.eggShopModal.hidden = true;
+  function closeShopModal() {
+    els.shopModal.hidden = true;
     syncBodyScrollLock();
   }
 
   function renderPokeballShop() {
     const account = getActiveAccount();
     const balance = account ? account.pokeCoins : 0;
-    els.pokeballPcBalance.textContent = `🪙 ${balance} PC`;
+    els.shopPcBalance.textContent = `🪙 ${balance} PC`;
 
     if (!account) {
-      els.pokeballShopNotice.textContent =
-        "Sign in or create an account in Profile to earn Poké Coins and buy Pokéballs.";
-      els.pokeballShopNotice.hidden = false;
+      els.shopNotice.textContent =
+        "Sign in or create an account in Profile to earn Poké Coins and shop for Eggs & Pokéballs.";
+      els.shopNotice.hidden = false;
     } else {
-      els.pokeballShopNotice.hidden = true;
+      els.shopNotice.hidden = true;
     }
 
     els.pokeballShopGrid.innerHTML = "";
@@ -1719,16 +1786,7 @@
     });
   }
 
-  function openPokeballShopModal() {
-    renderPokeballShop();
-    els.pokeballShopModal.hidden = false;
-    syncBodyScrollLock();
-  }
 
-  function closePokeballShopModal() {
-    els.pokeballShopModal.hidden = true;
-    syncBodyScrollLock();
-  }
 
   function handleBuyShopItem(kind, itemKey) {
     const config = kind === "pokeball" ? POKEBALL_SHOP_CONFIG[itemKey] : EGG_SHOP_CONFIG[itemKey];
@@ -1743,11 +1801,7 @@
     saveAccounts(accounts);
     updateHeaderAccountUI();
 
-    if (kind === "pokeball") {
-      closePokeballShopModal();
-    } else {
-      closeEggShopModal();
-    }
+    closeShopModal();
     openCrackModal(kind, itemKey);
   }
 
@@ -3873,10 +3927,10 @@
 
 
   /* ========================================================================
-     Fun times — 4x4 Image Tile Puzzle Mode (v2.8.2)
+     Fun times — 3x3 Image Tile Puzzle Mode (v3.1.0)
      ======================================================================== */
 
-  const PUZZLE_GRID_SIZE = 4;
+  const PUZZLE_GRID_SIZE = 3;
   const PUZZLE_TILE_COUNT = PUZZLE_GRID_SIZE * PUZZLE_GRID_SIZE;
 
   const puzzleState = {
@@ -4263,6 +4317,9 @@
   if (els.resetProfilePointsBtn) {
     els.resetProfilePointsBtn.addEventListener("click", handleResetProfilePoints);
   }
+  if (els.deleteAccountBtn) {
+    els.deleteAccountBtn.addEventListener("click", handleDeleteAccount);
+  }
   els.settingsModal.addEventListener("click", (event) => {
     if (event.target === els.settingsModal) closeSettingsModal();
   });
@@ -4274,9 +4331,7 @@
   els.authTabLogin.addEventListener("click", () => setAuthMode("login"));
   els.authTabRegister.addEventListener("click", () => setAuthMode("register"));
   els.profileAuthForm.addEventListener("submit", handleAuthSubmit);
-  if (els.authGoogleBtn) {
-    els.authGoogleBtn.addEventListener("click", handleGoogleSignIn);
-  }
+
   if (els.authForgotBtn) {
     els.authForgotBtn.addEventListener("click", handleForgotPassword);
   }
@@ -4301,28 +4356,22 @@
     if (event.target === els.profileModal) closeProfileModal();
   });
 
-  // Egg Shop Modal
-  els.eggShopBtn.addEventListener("click", openEggShopModal);
-  els.eggShopCloseBtn.addEventListener("click", closeEggShopModal);
-  els.eggShopDoneBtn.addEventListener("click", closeEggShopModal);
+  // Unified Shop Modal (Eggs & Pokéballs)
+  els.shopBtn.addEventListener("click", () => openShopModal(state.shopTab || "eggs"));
+  els.shopCloseBtn.addEventListener("click", closeShopModal);
+  els.shopDoneBtn.addEventListener("click", closeShopModal);
+  if (els.shopTabEggs) {
+    els.shopTabEggs.addEventListener("click", () => setShopTab("eggs"));
+  }
+  if (els.shopTabPokeballs) {
+    els.shopTabPokeballs.addEventListener("click", () => setShopTab("pokeballs"));
+  }
   els.shopOpenCollectionBtn.addEventListener("click", () => {
-    closeEggShopModal();
+    closeShopModal();
     openCollectionModal();
   });
-  els.eggShopModal.addEventListener("click", (event) => {
-    if (event.target === els.eggShopModal) closeEggShopModal();
-  });
-
-  // Pokéball Shop Modal
-  els.pokeballShopBtn.addEventListener("click", openPokeballShopModal);
-  els.pokeballShopCloseBtn.addEventListener("click", closePokeballShopModal);
-  els.pokeballShopDoneBtn.addEventListener("click", closePokeballShopModal);
-  els.pokeballOpenCollectionBtn.addEventListener("click", () => {
-    closePokeballShopModal();
-    openCollectionModal();
-  });
-  els.pokeballShopModal.addEventListener("click", (event) => {
-    if (event.target === els.pokeballShopModal) closePokeballShopModal();
+  els.shopModal.addEventListener("click", (event) => {
+    if (event.target === els.shopModal) closeShopModal();
   });
 
   // Dedicated Collection Modal
@@ -4367,8 +4416,7 @@
     if (event.key === "Escape") {
       if (!els.settingsModal.hidden) closeSettingsModal();
       if (!els.profileModal.hidden) closeProfileModal();
-      if (!els.eggShopModal.hidden) closeEggShopModal();
-      if (!els.pokeballShopModal.hidden) closePokeballShopModal();
+      if (!els.shopModal.hidden) closeShopModal();
       if (!els.collectionModal.hidden) closeCollectionModal();
       if (!els.eggCrackModal.hidden && !state.pendingOpening) closeEggCrackModal();
     }
