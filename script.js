@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.4.0
+   Pokémon Shadow Challenge — v3.5.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -23,8 +23,10 @@
     odd: { correct: 20, wrong: -10, skip: -5 }
   };
 
-  const ONLINE_THRESHOLD_MS = 120000; // 2 minutes
-  const PRESENCE_HEARTBEAT_MS = 45000; // 45 seconds
+  const ONLINE_THRESHOLD_MS = 2000; // 2 seconds
+  const PRESENCE_HEARTBEAT_MS = 1000; // 1 second heartbeat while visible
+  const LEADERBOARD_REFRESH_MS = 2000; // Auto-refresh leaderboard every 2 seconds
+  const SHOP_OPEN_XP_REWARD = 2; // +2 XP for opening an Egg or Pokéball
 
   const PROFILE_AVATARS = [
     { id: 25, name: "Pikachu" },
@@ -323,7 +325,6 @@
     leaderboardModal: document.getElementById("leaderboard-modal"),
     leaderboardCloseBtn: document.getElementById("leaderboard-close-btn"),
     leaderboardDoneBtn: document.getElementById("leaderboard-done-btn"),
-    leaderboardRefreshBtn: document.getElementById("leaderboard-refresh-btn"),
     leaderboardStatus: document.getElementById("leaderboard-status"),
     leaderboardList: document.getElementById("leaderboard-list"),
 
@@ -576,7 +577,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.4.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.5.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -783,9 +784,11 @@
   }
 
   let presenceTimerId = null;
+  let presenceInFlight = false;
 
   async function touchOnlinePresence() {
-    if (!supabaseClient || !state.authUser) return;
+    if (!supabaseClient || !state.authUser || presenceInFlight) return;
+    presenceInFlight = true;
     try {
       await supabaseClient
         .from("profiles")
@@ -793,6 +796,8 @@
         .eq("id", state.authUser.id);
     } catch {
       // Silently ignore if offline or column migration not run yet
+    } finally {
+      presenceInFlight = false;
     }
   }
 
@@ -1712,33 +1717,57 @@
     return best;
   }
 
-  async function renderLeaderboard() {
+  let leaderboardTimerId = null;
+  let leaderboardFetchInFlight = false;
+
+  function stopLeaderboardAutoRefresh() {
+    if (leaderboardTimerId) {
+      clearInterval(leaderboardTimerId);
+      leaderboardTimerId = null;
+    }
+  }
+
+  async function renderLeaderboard(options = {}) {
+    const silent = Boolean(options && options.silent);
     if (!els.leaderboardList || !els.leaderboardStatus) return;
-    els.leaderboardList.innerHTML = "";
-    els.leaderboardStatus.textContent = "Loading Top 20 Trainers...";
-    els.leaderboardStatus.hidden = false;
+    if (leaderboardFetchInFlight) return;
+
+    if (!silent) {
+      els.leaderboardList.innerHTML = "";
+      els.leaderboardStatus.textContent = "Loading Top 20 Trainers...";
+      els.leaderboardStatus.hidden = false;
+    }
 
     if (!supabaseClient) {
-      els.leaderboardStatus.textContent = "Online service is unavailable right now.";
+      if (!silent) {
+        els.leaderboardStatus.textContent = "Online service is unavailable right now.";
+      }
       return;
     }
 
+    leaderboardFetchInFlight = true;
     try {
       const { data, error } = await supabaseClient.rpc("get_ranked_leaderboard");
       if (error) {
-        els.leaderboardStatus.textContent =
-          "Leaderboard not ready yet. Run the v3.2.0 Leaderboard SQL in Supabase first.";
+        if (!silent) {
+          els.leaderboardStatus.textContent =
+            "Leaderboard not ready yet. Run the Leaderboard SQL in Supabase first.";
+        }
         return;
       }
 
       const rows = Array.isArray(data) ? data : [];
       if (rows.length === 0) {
+        els.leaderboardList.innerHTML = "";
         els.leaderboardStatus.textContent = "No Trainer accounts yet. Be the first on the board!";
+        els.leaderboardStatus.hidden = false;
         return;
       }
 
       els.leaderboardStatus.hidden = true;
       const myId = state.authUser ? state.authUser.id : null;
+      const prevScrollTop = els.leaderboardList.scrollTop;
+      const frag = document.createDocumentFragment();
 
       rows.forEach((row, idx) => {
         const rank = idx + 1;
@@ -1773,20 +1802,35 @@
             <span class="leaderboard-pts-unit">pts</span>
           </div>
         `;
-        els.leaderboardList.appendChild(li);
+        frag.appendChild(li);
       });
+
+      els.leaderboardList.innerHTML = "";
+      els.leaderboardList.appendChild(frag);
+      els.leaderboardList.scrollTop = prevScrollTop;
     } catch {
-      els.leaderboardStatus.textContent = "Could not load leaderboard. Check your connection and try again.";
+      if (!silent) {
+        els.leaderboardStatus.textContent = "Could not load leaderboard. Check your connection and try again.";
+      }
+    } finally {
+      leaderboardFetchInFlight = false;
     }
   }
 
   function openLeaderboardModal() {
     els.leaderboardModal.hidden = false;
     syncBodyScrollLock();
-    renderLeaderboard();
+    renderLeaderboard({ silent: false });
+    stopLeaderboardAutoRefresh();
+    leaderboardTimerId = setInterval(() => {
+      if (!els.leaderboardModal.hidden) {
+        renderLeaderboard({ silent: true });
+      }
+    }, LEADERBOARD_REFRESH_MS);
   }
 
   function closeLeaderboardModal() {
+    stopLeaderboardAutoRefresh();
     els.leaderboardModal.hidden = true;
     syncBodyScrollLock();
   }
@@ -2100,13 +2144,21 @@
       const rolled = rollWeightedPokemon(config.odds);
 
       let grantResult = { outcome: "new", pokemon: rolled, count: 1 };
+      let leveledUpOnOpen = false;
+      let newLevelOnOpen = null;
       if (state.currentUser) {
         const accounts = loadAccounts();
         const account = normalizeAccount(accounts[state.currentUser]);
         if (account) {
+          const prevLvl = getLevelInfo(account.totalPoints).level;
           grantResult = grantPokemonToAccount(account, rolled);
+          account.totalPoints = (Number(account.totalPoints) || 0) + SHOP_OPEN_XP_REWARD;
+          const nextLvl = getLevelInfo(account.totalPoints).level;
+          leveledUpOnOpen = nextLvl > prevLvl;
+          newLevelOnOpen = nextLvl;
           accounts[state.currentUser] = account;
           saveAccounts(accounts);
+          updateHeaderAccountUI();
         }
       }
 
@@ -2167,6 +2219,13 @@
         els.hatchPokemonSub.textContent = displayPokemon.evolvesTo
           ? `Added to collection! Collect 3 to evolve (1/3).`
           : `Added to your collection (${rarityLabel})!`;
+      }
+
+      if (state.currentUser && els.hatchPokemonSub) {
+        const xpNote = leveledUpOnOpen
+          ? ` (+${SHOP_OPEN_XP_REWARD} XP · 🎉 Level ${newLevelOnOpen}!)`
+          : ` (+${SHOP_OPEN_XP_REWARD} XP)`;
+        els.hatchPokemonSub.textContent += xpNote;
       }
 
       els.eggHatchResult.hidden = false;
@@ -4759,9 +4818,6 @@
   }
   if (els.leaderboardDoneBtn) {
     els.leaderboardDoneBtn.addEventListener("click", closeLeaderboardModal);
-  }
-  if (els.leaderboardRefreshBtn) {
-    els.leaderboardRefreshBtn.addEventListener("click", renderLeaderboard);
   }
   if (els.leaderboardModal) {
     els.leaderboardModal.addEventListener("click", (event) => {
