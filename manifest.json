@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "PokeNibba",
-  "short_name": "PokeNibba",
+  "name": "Pokémon Shadow Challenge",
+  "short_name": "Shadow Challenge",
   "description": "Identify Pokémon from official artwork, black silhouettes, and Elite 4 body-part close-ups. Earn points for tier badges and Poké Coins to hatch eggs.",
   "start_url": "./",
   "scope": "./",

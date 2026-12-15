@@ -372,7 +372,7 @@
               <div class="mode-packet__info">
                 <div class="mode-packet__title-row">
                   <h2 id="pack-ranked-title" class="mode-packet__title">Ranked Modes</h2>
-                  <span class="mode-pack__pill mode-pack__pill--locked">🔒 3 Modes</span>
+                  <span id="ranked-pack-pill" class="mode-pack__pill mode-pack__pill--locked">🔒 Sign in to Unlock</span>
                 </div>
                 <p class="mode-packet__desc">
                   High-stakes Hard, Elite 4 &amp; Odd One Out challenges for +5 XP per answer and Ranked Badges.
@@ -383,8 +383,8 @@
 
             <div id="packet-content-ranked" class="mode-packet__content" hidden>
               <div class="difficulty-grid" role="list">
-                <!-- Ranked Hard (Locked) -->
-                <article class="difficulty-card difficulty-card--hard difficulty-card--locked" role="listitem" aria-disabled="true">
+                <!-- Ranked Hard -->
+                <article class="difficulty-card difficulty-card--hard difficulty-card--locked" data-ranked-card="hard" role="listitem">
                   <div class="card-visual card-visual--hard" aria-hidden="true">
                     <img
                       class="card-visual__img card-visual__img--silhouette"
@@ -408,14 +408,14 @@
                       <span class="meta-pill">Max 100 XP</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
-                    <button type="button" class="btn btn--locked btn--block" disabled>
-                      🔒 Locked
+                    <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="hard">
+                      🔒 Sign in to Unlock
                     </button>
                   </div>
                 </article>
 
-                <!-- Ranked Elite 4 (Locked) -->
-                <article class="difficulty-card difficulty-card--elite4 difficulty-card--locked" role="listitem" aria-disabled="true">
+                <!-- Ranked Elite 4 -->
+                <article class="difficulty-card difficulty-card--elite4 difficulty-card--locked" data-ranked-card="elite4" role="listitem">
                   <div class="card-visual card-visual--elite4" aria-hidden="true">
                     <div class="card-visual__crop-frame">
                       <img
@@ -441,14 +441,14 @@
                       <span class="meta-pill">Max 150 XP</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
-                    <button type="button" class="btn btn--locked btn--block" disabled>
-                      🔒 Locked
+                    <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="elite4">
+                      🔒 Sign in to Unlock
                     </button>
                   </div>
                 </article>
 
-                <!-- Ranked Odd One Out (Locked) -->
-                <article class="difficulty-card difficulty-card--odd difficulty-card--locked" role="listitem" aria-disabled="true">
+                <!-- Ranked Odd One Out -->
+                <article class="difficulty-card difficulty-card--odd difficulty-card--locked" data-ranked-card="odd" role="listitem">
                   <div class="card-visual card-visual--odd" aria-hidden="true">
                     <img
                       class="card-visual__img"
@@ -472,8 +472,8 @@
                       <span class="meta-pill">Max 50 XP</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
-                    <button type="button" class="btn btn--locked btn--block" disabled>
-                      🔒 Locked
+                    <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="odd">
+                      🔒 Sign in to Unlock
                     </button>
                   </div>
                 </article>
@@ -1419,6 +1419,7 @@
               <span id="odd-results-score">0</span>
               <span id="odd-results-max" class="results-score-max">/ 10</span>
             </div>
+            <p id="odd-results-account-note" class="results-account-note" hidden></p>
           </div>
 
           <div class="results-stats-grid">
@@ -1544,7 +1545,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v2.8.2</span>
+            <span id="app-version-badge" class="version-badge">v2.9.0</span>
           </p>
         </div>
         <button
@@ -1637,7 +1638,7 @@
         <div>
           <h2 id="profile-modal-title" class="modal-title">Trainer Profile</h2>
           <p id="profile-modal-subtitle" class="modal-subtitle">
-            Save XP, level, Poké Coins &amp; Pokémon locally
+            Sync XP, Ranked Badges, Poké Coins &amp; Pokémon online
           </p>
         </div>
         <button
@@ -1673,26 +1674,54 @@
           </button>
         </div>
 
+        <button type="button" id="auth-google-btn" class="btn btn--google btn--block">
+          <svg class="google-g-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="auth-divider"><span>or with email</span></div>
+
         <form id="profile-auth-form" class="auth-form" novalidate>
-          <div class="form-field">
-            <label for="auth-userid" class="form-label">User ID</label>
+          <div id="auth-username-field" class="form-field" hidden>
+            <label for="auth-userid" class="form-label">Trainer Name</label>
             <input
               type="text"
               id="auth-userid"
               class="answer-input auth-input"
-              placeholder="e.g. ash_ketchum"
+              placeholder="e.g. AshKetchum"
               autocomplete="username"
-              required
             />
           </div>
 
           <div class="form-field">
-            <label for="auth-password" class="form-label">Password</label>
+            <label for="auth-email" class="form-label">Email</label>
+            <input
+              type="email"
+              id="auth-email"
+              class="answer-input auth-input"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div id="auth-password-field" class="form-field">
+            <div class="form-label-row">
+              <label for="auth-password" class="form-label">Password</label>
+              <button type="button" id="auth-forgot-btn" class="auth-forgot-link">
+                Forgot password?
+              </button>
+            </div>
             <input
               type="password"
               id="auth-password"
               class="answer-input auth-input"
-              placeholder="Enter password (min 4 characters)"
+              placeholder="Enter password (min 6 characters)"
               autocomplete="current-password"
               required
             />
@@ -1706,8 +1735,32 @@
         </form>
 
         <p class="auth-footnote">
-          Accounts, Poké Coins, badges, and hatched Pokémon are stored locally in your browser.
+          Guests can play Unranked &amp; Fun modes freely, but no records are saved. Create an account to save progress &amp; unlock Ranked Modes!
         </p>
+      </div>
+
+      <!-- Password Recovery View (opened from email reset link) -->
+      <div id="profile-recovery-view" hidden>
+        <form id="profile-recovery-form" class="auth-form" novalidate>
+          <p class="auth-footnote" style="margin-top: 0;">
+            Enter a new password for your account (minimum 6 characters).
+          </p>
+          <div class="form-field">
+            <label for="recovery-new-password" class="form-label">New Password</label>
+            <input
+              type="password"
+              id="recovery-new-password"
+              class="answer-input auth-input"
+              placeholder="New password (min 6 characters)"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+          <p id="recovery-message" class="auth-message" role="alert" hidden></p>
+          <button type="submit" id="recovery-submit-btn" class="btn btn--primary btn--block">
+            Update Password
+          </button>
+        </form>
       </div>
 
       <!-- Account View (when signed in) -->
@@ -1996,6 +2049,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./pokemon-data.js"></script>
   <script src="./script.js"></script>
   <script>

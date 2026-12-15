@@ -1,17 +1,25 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v2.8.2
-   Game Logic, Elite 4 Body-Part Mode, Poké Coins, Egg Shop & Collection
+   Pokémon Shadow Challenge — v2.9.0
+   Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
 (function () {
   "use strict";
 
+  const SUPABASE_URL = "https://tvttkcmumjuabkuxeghf.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_KPw16S5ZoRReaivy1_2YuQ_jVWmRfst";
+
+  const supabaseClient =
+    typeof window !== "undefined" &&
+    window.supabase &&
+    typeof window.supabase.createClient === "function"
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
+      : null;
+
+  const RANKED_XP_PER_CORRECT = 5;
+
   const STORAGE_KEYS = {
-    bestScores: "pokemon_shadow_challenge_best_scores_v2",
-    theme: "pokemon_shadow_challenge_theme_v1",
-    accounts: "pokemon_shadow_challenge_accounts_v1",
-    activeUser: "pokemon_shadow_challenge_active_user_v1",
-    sizeBestStreak: "pokemon_shadow_challenge_size_best_v1"
+    theme: "pokemon_shadow_challenge_theme_v1"
   };
 
   const MAX_SUGGESTIONS = 8;
@@ -169,6 +177,7 @@
     oddResultsCorrect: document.getElementById("odd-results-correct"),
     oddResultsMissed: document.getElementById("odd-results-missed"),
     oddResultsAccuracy: document.getElementById("odd-results-accuracy"),
+    oddResultsAccountNote: document.getElementById("odd-results-account-note"),
     oddResultsRecap: document.getElementById("odd-results-recap"),
     oddPlayAgainBtn: document.getElementById("odd-play-again-btn"),
     oddBackMenuBtn: document.getElementById("odd-back-menu-btn"),
@@ -195,6 +204,9 @@
     filterSummary: document.getElementById("filter-summary"),
 
     startButtons: document.querySelectorAll(".start-btn"),
+    rankedPackPill: document.getElementById("ranked-pack-pill"),
+    rankedStartButtons: document.querySelectorAll(".ranked-start-btn"),
+    rankedCards: document.querySelectorAll("[data-ranked-card]"),
     countBadges: {
       easy: document.getElementById("count-easy"),
       medium: document.getElementById("count-medium"),
@@ -275,14 +287,24 @@
     profileCloseBtn: document.getElementById("profile-close-btn"),
     profileDoneBtn: document.getElementById("profile-done-btn"),
     profileAuthView: document.getElementById("profile-auth-view"),
+    profileRecoveryView: document.getElementById("profile-recovery-view"),
     profileAccountView: document.getElementById("profile-account-view"),
     authTabLogin: document.getElementById("auth-tab-login"),
     authTabRegister: document.getElementById("auth-tab-register"),
+    authGoogleBtn: document.getElementById("auth-google-btn"),
     profileAuthForm: document.getElementById("profile-auth-form"),
+    authUsernameField: document.getElementById("auth-username-field"),
     authUserId: document.getElementById("auth-userid"),
+    authEmail: document.getElementById("auth-email"),
+    authPasswordField: document.getElementById("auth-password-field"),
     authPassword: document.getElementById("auth-password"),
+    authForgotBtn: document.getElementById("auth-forgot-btn"),
     authMessage: document.getElementById("auth-message"),
     authSubmitBtn: document.getElementById("auth-submit-btn"),
+    profileRecoveryForm: document.getElementById("profile-recovery-form"),
+    recoveryNewPassword: document.getElementById("recovery-new-password"),
+    recoveryMessage: document.getElementById("recovery-message"),
+    recoverySubmitBtn: document.getElementById("recovery-submit-btn"),
     profileUserIdDisplay: document.getElementById("profile-userid-display"),
     profileTierLabel: document.getElementById("profile-tier-label"),
     profileTotalPoints: document.getElementById("profile-total-points"),
@@ -356,8 +378,12 @@
     theme: "light",
     authMode: "login",
     currentUser: null,
+    authUser: null,
+    cloudAccount: null,
+    isRecoveryMode: false,
 
     difficulty: null,
+    isRanked: false,
     questions: [],
     currentIndex: 0,
     score: 0,
@@ -428,21 +454,21 @@
   }
 
   function loadBestScores() {
-    try {
-      const raw = safeReadStorage(STORAGE_KEYS.bestScores, "");
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
+    if (!state.cloudAccount || !state.cloudAccount.bestScores) return {};
+    return state.cloudAccount.bestScores;
   }
 
   function saveBestScore(difficulty, genKey, score, maxScore) {
-    const scores = loadBestScores();
+    // Guests can play freely, but no records are created or saved.
+    if (!state.cloudAccount || !state.currentUser) return;
+    if (!state.cloudAccount.bestScores || typeof state.cloudAccount.bestScores !== "object") {
+      state.cloudAccount.bestScores = {};
+    }
     const bucketKey = `${difficulty}_${genKey}`;
-    const existing = scores[bucketKey];
+    const existing = state.cloudAccount.bestScores[bucketKey];
     if (!existing || score > existing.score) {
-      scores[bucketKey] = { score, maxScore };
-      safeWriteStorage(STORAGE_KEYS.bestScores, JSON.stringify(scores));
+      state.cloudAccount.bestScores[bucketKey] = { score, maxScore };
+      syncProfileToCloud(state.cloudAccount);
     }
   }
 
@@ -484,7 +510,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.8.2";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v2.9.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -500,8 +526,15 @@
   }
 
   function handleResetBestScores() {
-    safeRemoveStorage(STORAGE_KEYS.bestScores);
-    safeRemoveStorage("pokemon_shadow_challenge_best_scores_v1");
+    if (!state.cloudAccount) {
+      els.settingsStatus.textContent = "Sign in to an account to manage saved best scores.";
+      els.settingsStatus.hidden = false;
+      return;
+    }
+
+    state.cloudAccount.bestScores = {};
+    state.cloudAccount.sizeBestStreak = 0;
+    syncProfileToCloud(state.cloudAccount);
 
     Object.values(els.bestBadges).forEach((badgeEl) => {
       if (badgeEl) {
@@ -511,7 +544,7 @@
     });
 
     updateDifficultyCards();
-    els.settingsStatus.textContent = "All saved best scores have been cleared.";
+    els.settingsStatus.textContent = "All saved best scores have been cleared for your account.";
     els.settingsStatus.hidden = false;
   }
 
@@ -552,17 +585,105 @@
   }
 
   /* ========================================================================
-     Local Accounts, Poké Coins, Tier Badges & Collection Inventory
+     Supabase Online Accounts, Poké Coins, Ranked Badges & Collection
      ======================================================================== */
 
-  function hashPassword(password) {
-    let hash = 2166136261;
-    const input = `pokeShadow:${password}`;
-    for (let i = 0; i < input.length; i += 1) {
-      hash ^= input.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
+  function getAuthRedirectUrl() {
+    try {
+      return `${window.location.origin}${window.location.pathname}`;
+    } catch {
+      return "https://abhinandbr.github.io/PokeNibba/";
     }
-    return (hash >>> 0).toString(16);
+  }
+
+  function mapProfileRowToAccount(row, user) {
+    const fallbackName =
+      user?.user_metadata?.username ||
+      user?.user_metadata?.full_name ||
+      user?.user_metadata?.name ||
+      (user?.email ? user.email.split("@")[0] : "Trainer");
+
+    return normalizeAccount({
+      id: row.id,
+      userId: row.username || fallbackName,
+      email: user?.email || "",
+      totalPoints: Number(row.xp) || 0,
+      rankedPoints: Number(row.ranked_xp) || 0,
+      pokeCoins: Number(row.poke_coins) || 0,
+      collection: row.collection && typeof row.collection === "object" ? row.collection : {},
+      featuredIds: Array.isArray(row.featured_ids) ? row.featured_ids : [],
+      bestScores: row.best_scores && typeof row.best_scores === "object" ? row.best_scores : {},
+      sizeBestStreak: Math.max(0, Number(row.size_best_streak) || 0),
+      createdAt: row.created_at || new Date().toISOString()
+    });
+  }
+
+  async function syncProfileToCloud(account) {
+    if (!supabaseClient || !state.authUser || !account) return;
+    try {
+      await supabaseClient
+        .from("profiles")
+        .upsert(
+          {
+            id: state.authUser.id,
+            username: account.userId,
+            xp: Math.max(0, Number(account.totalPoints) || 0),
+            ranked_xp: Math.max(0, Number(account.rankedPoints) || 0),
+            poke_coins: Math.max(0, Number(account.pokeCoins) || 0),
+            collection: account.collection || {},
+            featured_ids: Array.isArray(account.featuredIds) ? account.featuredIds : [],
+            best_scores: account.bestScores && typeof account.bestScores === "object" ? account.bestScores : {},
+            size_best_streak: Math.max(0, Number(account.sizeBestStreak) || 0),
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: "id" }
+        );
+    } catch {
+      // Silently ignore transient network sync issues
+    }
+  }
+
+  async function fetchOrCreateCloudProfile(user) {
+    if (!supabaseClient || !user) return null;
+    try {
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!error && data) {
+        return mapProfileRowToAccount(data, user);
+      }
+
+      const defaultName =
+        user.user_metadata?.username ||
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        (user.email ? user.email.split("@")[0] : "Trainer");
+
+      const freshRow = {
+        id: user.id,
+        username: String(defaultName).slice(0, 28),
+        xp: 0,
+        ranked_xp: 0,
+        poke_coins: 0,
+        collection: {},
+        featured_ids: [],
+        best_scores: {},
+        size_best_streak: 0
+      };
+
+      const { data: inserted } = await supabaseClient
+        .from("profiles")
+        .upsert(freshRow, { onConflict: "id" })
+        .select("*")
+        .maybeSingle();
+
+      return mapProfileRowToAccount(inserted || freshRow, user);
+    } catch {
+      return mapProfileRowToAccount({ id: user.id }, user);
+    }
   }
 
   function getMaxShowcaseSlots(totalXp) {
@@ -642,22 +763,68 @@
   }
 
   function loadAccounts() {
-    try {
-      const raw = safeReadStorage(STORAGE_KEYS.accounts, "");
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
+    if (state.currentUser && state.cloudAccount) {
+      return { [state.currentUser]: state.cloudAccount };
     }
+    return {};
   }
 
   function saveAccounts(accounts) {
-    safeWriteStorage(STORAGE_KEYS.accounts, JSON.stringify(accounts));
+    if (state.currentUser && accounts && accounts[state.currentUser]) {
+      state.cloudAccount = normalizeAccount(accounts[state.currentUser]);
+      syncProfileToCloud(state.cloudAccount);
+    }
   }
 
   function getActiveAccount() {
-    if (!state.currentUser) return null;
-    const accounts = loadAccounts();
-    return normalizeAccount(accounts[state.currentUser]);
+    if (!state.currentUser || !state.cloudAccount) return null;
+    return normalizeAccount(state.cloudAccount);
+  }
+
+  function updateRankedModesAccess() {
+    const isSignedIn = Boolean(getActiveAccount());
+    const rankedLabels = {
+      hard: "Start Ranked Hard",
+      elite4: "Start Ranked Elite 4",
+      odd: "Start Ranked Odd One Out"
+    };
+
+    if (els.rankedPackPill) {
+      els.rankedPackPill.textContent = isSignedIn ? "3 Modes · Unlocked" : "🔒 Sign in to Unlock";
+      els.rankedPackPill.className = `mode-pack__pill ${
+        isSignedIn ? "mode-pack__pill--open" : "mode-pack__pill--locked"
+      }`;
+    }
+
+    const packLockBadge = document.querySelector(".mode-packet__art-lock");
+    if (packLockBadge) {
+      packLockBadge.hidden = isSignedIn;
+    }
+
+    if (els.rankedCards) {
+      els.rankedCards.forEach((card) => {
+        card.classList.toggle("difficulty-card--locked", !isSignedIn);
+        const lockOverlay = card.querySelector(".card-lock-overlay");
+        if (lockOverlay) lockOverlay.hidden = isSignedIn;
+
+        const pills = card.querySelectorAll(".difficulty-card__meta .meta-pill");
+        if (pills.length >= 3) {
+          pills[2].textContent = isSignedIn ? "🏆 Ranked" : "🔒 Locked";
+        }
+      });
+    }
+
+    if (els.rankedStartButtons) {
+      els.rankedStartButtons.forEach((btn) => {
+        const mode = btn.getAttribute("data-ranked-mode");
+        btn.disabled = false;
+        btn.classList.toggle("btn--locked", !isSignedIn);
+        btn.classList.toggle("btn--ranked", isSignedIn);
+        btn.textContent = isSignedIn
+          ? rankedLabels[mode] || "Start Ranked"
+          : "🔒 Sign in to Unlock";
+      });
+    }
   }
 
   function updateHeaderAccountUI() {
@@ -668,26 +835,68 @@
       els.profileBtn.title = `Signed in as ${account.userId} (Level ${lvlInfo.level} · ${account.totalPoints} XP, ${account.pokeCoins} PC)`;
       els.headerPcValue.textContent = String(account.pokeCoins);
     } else {
-      els.profileBtnLabel.textContent = "Profile";
-      els.profileBtn.title = "Profile, Level & Ranked Badges";
+      els.profileBtnLabel.textContent = "Sign In";
+      els.profileBtn.title = "Sign in to save records & unlock Ranked Modes";
       els.headerPcValue.textContent = "0";
+    }
+    updateRankedModesAccess();
+  }
+
+  async function applySignedInSession(session) {
+    if (!session || !session.user) {
+      state.authUser = null;
+      state.currentUser = null;
+      state.cloudAccount = null;
+      updateHeaderAccountUI();
+      updateDifficultyCards();
+      if (!els.profileModal.hidden && !state.isRecoveryMode) {
+        renderProfileAccountView();
+      }
+      return;
+    }
+
+    state.authUser = session.user;
+    state.currentUser = session.user.id;
+    state.cloudAccount = await fetchOrCreateCloudProfile(session.user);
+    updateHeaderAccountUI();
+    updateDifficultyCards();
+    if (!els.profileModal.hidden && !state.isRecoveryMode) {
+      renderProfileAccountView();
     }
   }
 
   function initProfile() {
-    const savedUserKey = safeReadStorage(STORAGE_KEYS.activeUser, "");
-    if (savedUserKey) {
-      const accounts = loadAccounts();
-      if (accounts[savedUserKey]) {
-        state.currentUser = savedUserKey;
-      } else {
-        safeRemoveStorage(STORAGE_KEYS.activeUser);
-      }
-    }
     updateHeaderAccountUI();
+    if (!supabaseClient) return;
+
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        state.isRecoveryMode = true;
+        state.authUser = session?.user || null;
+        openRecoveryModal();
+        return;
+      }
+
+      if (event === "SIGNED_OUT") {
+        state.isRecoveryMode = false;
+        applySignedInSession(null);
+        return;
+      }
+
+      if (session && session.user) {
+        applySignedInSession(session);
+      }
+    });
+
+    supabaseClient.auth
+      .getSession()
+      .then(({ data }) => {
+        if (data && data.session) {
+          applySignedInSession(data.session);
+        }
+      })
+      .catch(() => {});
   }
-
-
 
   function setAuthMode(mode) {
     state.authMode = mode === "register" ? "register" : "login";
@@ -697,6 +906,13 @@
     els.authTabLogin.setAttribute("aria-selected", String(!isRegister));
     els.authTabRegister.classList.toggle("is-active", isRegister);
     els.authTabRegister.setAttribute("aria-selected", String(isRegister));
+
+    if (els.authUsernameField) {
+      els.authUsernameField.hidden = !isRegister;
+    }
+    if (els.authForgotBtn) {
+      els.authForgotBtn.hidden = isRegister;
+    }
 
     els.authSubmitBtn.textContent = isRegister ? "Create Account" : "Sign In";
     els.authPassword.setAttribute(
@@ -854,14 +1070,33 @@
     }
   }
 
-  function openProfileModal() {
+  function openRecoveryModal() {
+    if (els.profileAuthView) els.profileAuthView.hidden = true;
+    if (els.profileAccountView) els.profileAccountView.hidden = true;
+    if (els.profileRecoveryView) els.profileRecoveryView.hidden = false;
+    if (els.recoveryMessage) {
+      els.recoveryMessage.textContent = "";
+      els.recoveryMessage.hidden = true;
+    }
+    if (els.recoveryNewPassword) els.recoveryNewPassword.value = "";
+    els.profileModal.hidden = false;
+    syncBodyScrollLock();
+  }
+
+  function openProfileModal(promptMessage) {
     clearAuthMessage();
+    if (els.profileRecoveryView) els.profileRecoveryView.hidden = true;
+    state.isRecoveryMode = false;
+
     if (getActiveAccount()) {
       renderProfileAccountView();
     } else {
       setAuthMode(state.authMode);
       els.profileAuthView.hidden = false;
       els.profileAccountView.hidden = true;
+      if (typeof promptMessage === "string" && promptMessage) {
+        showAuthMessage(promptMessage, false);
+      }
     }
     els.profileModal.hidden = false;
     syncBodyScrollLock();
@@ -872,76 +1107,221 @@
     syncBodyScrollLock();
   }
 
-  function handleAuthSubmit(event) {
+  async function handleAuthSubmit(event) {
     event.preventDefault();
     clearAuthMessage();
 
-    const rawId = els.authUserId.value.trim();
-    const password = els.authPassword.value;
-
-    if (rawId.length < 3) {
-      showAuthMessage("User ID must be at least 3 characters.");
-      els.authUserId.focus();
+    if (!supabaseClient) {
+      showAuthMessage("Online service is unavailable right now. Please refresh and try again.");
       return;
     }
 
-    if (password.length < 4) {
-      showAuthMessage("Password must be at least 4 characters.");
+    const email = els.authEmail ? els.authEmail.value.trim() : "";
+    const password = els.authPassword.value;
+    const rawUsername = els.authUserId ? els.authUserId.value.trim() : "";
+
+    if (!email || !email.includes("@")) {
+      showAuthMessage("Please enter a valid email address.");
+      if (els.authEmail) els.authEmail.focus();
+      return;
+    }
+
+    if (password.length < 6) {
+      showAuthMessage("Password must be at least 6 characters.");
       els.authPassword.focus();
       return;
     }
 
-    const userKey = rawId.toLowerCase();
-    const accounts = loadAccounts();
-    const passHash = hashPassword(password);
-
-    if (state.authMode === "register") {
-      if (accounts[userKey]) {
-        showAuthMessage("That User ID is already taken on this browser. Try signing in.");
-        return;
-      }
-
-      accounts[userKey] = {
-        userId: rawId,
-        passwordHash: passHash,
-        totalPoints: 0,
-        rankedPoints: 0,
-        pokeCoins: 0,
-        collection: {},
-        createdAt: new Date().toISOString()
-      };
-      saveAccounts(accounts);
-      state.currentUser = userKey;
-      safeWriteStorage(STORAGE_KEYS.activeUser, userKey);
-    } else {
-      const existing = normalizeAccount(accounts[userKey]);
-      if (!existing || existing.passwordHash !== passHash) {
-        showAuthMessage("Invalid User ID or password.");
-        return;
-      }
-
-      accounts[userKey] = existing;
-      saveAccounts(accounts);
-      state.currentUser = userKey;
-      safeWriteStorage(STORAGE_KEYS.activeUser, userKey);
+    if (state.authMode === "register" && rawUsername.length < 2) {
+      showAuthMessage("Trainer Name must be at least 2 characters.");
+      if (els.authUserId) els.authUserId.focus();
+      return;
     }
 
-    els.authUserId.value = "";
-    els.authPassword.value = "";
-    updateHeaderAccountUI();
-    renderProfileAccountView();
+    els.authSubmitBtn.disabled = true;
+    els.authSubmitBtn.textContent =
+      state.authMode === "register" ? "Creating account..." : "Signing in...";
+
+    try {
+      if (state.authMode === "register") {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { username: rawUsername },
+            emailRedirectTo: getAuthRedirectUrl()
+          }
+        });
+
+        if (error) {
+          showAuthMessage(error.message || "Could not create account.");
+          return;
+        }
+
+        if (data && data.session) {
+          await applySignedInSession(data.session);
+          if (els.authUserId) els.authUserId.value = "";
+          if (els.authEmail) els.authEmail.value = "";
+          els.authPassword.value = "";
+          renderProfileAccountView();
+        } else {
+          showAuthMessage(
+            "Account created! Check your email inbox to confirm your account, then sign in.",
+            false
+          );
+          els.authPassword.value = "";
+        }
+      } else {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) {
+          showAuthMessage(error.message || "Invalid email or password.");
+          return;
+        }
+
+        if (data && data.session) {
+          await applySignedInSession(data.session);
+        }
+        if (els.authEmail) els.authEmail.value = "";
+        els.authPassword.value = "";
+        renderProfileAccountView();
+      }
+    } catch {
+      showAuthMessage("Network error. Please check your connection and try again.");
+    } finally {
+      els.authSubmitBtn.disabled = false;
+      els.authSubmitBtn.textContent =
+        state.authMode === "register" ? "Create Account" : "Sign In";
+    }
   }
 
-  function handleLogout() {
+  async function handleGoogleSignIn() {
+    clearAuthMessage();
+    if (!supabaseClient) {
+      showAuthMessage("Online service is unavailable right now. Please refresh and try again.");
+      return;
+    }
+
+    if (els.authGoogleBtn) els.authGoogleBtn.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: getAuthRedirectUrl()
+        }
+      });
+      if (error) {
+        showAuthMessage(error.message || "Google sign-in failed.");
+      }
+    } catch {
+      showAuthMessage("Could not connect to Google sign-in. Please try again.");
+    } finally {
+      if (els.authGoogleBtn) els.authGoogleBtn.disabled = false;
+    }
+  }
+
+  async function handleForgotPassword() {
+    clearAuthMessage();
+    if (!supabaseClient) {
+      showAuthMessage("Online service is unavailable right now.");
+      return;
+    }
+
+    const email = els.authEmail ? els.authEmail.value.trim() : "";
+    if (!email || !email.includes("@")) {
+      showAuthMessage("Enter your account email above first, then click Forgot password.");
+      if (els.authEmail) els.authEmail.focus();
+      return;
+    }
+
+    if (els.authForgotBtn) els.authForgotBtn.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: getAuthRedirectUrl()
+      });
+      if (error) {
+        showAuthMessage(error.message || "Could not send password reset email.");
+      } else {
+        showAuthMessage(
+          `Password reset link sent to ${email}! Check your inbox to set a new password.`,
+          false
+        );
+      }
+    } catch {
+      showAuthMessage("Network error sending reset email. Please try again.");
+    } finally {
+      if (els.authForgotBtn) els.authForgotBtn.disabled = false;
+    }
+  }
+
+  async function handlePasswordRecoverySubmit(event) {
+    event.preventDefault();
+    if (!supabaseClient || !els.recoveryNewPassword) return;
+
+    const newPassword = els.recoveryNewPassword.value;
+    if (newPassword.length < 6) {
+      els.recoveryMessage.textContent = "New password must be at least 6 characters.";
+      els.recoveryMessage.className = "auth-message auth-message--error";
+      els.recoveryMessage.hidden = false;
+      els.recoveryNewPassword.focus();
+      return;
+    }
+
+    els.recoverySubmitBtn.disabled = true;
+    els.recoverySubmitBtn.textContent = "Updating...";
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+      if (error) {
+        els.recoveryMessage.textContent = error.message || "Could not update password.";
+        els.recoveryMessage.className = "auth-message auth-message--error";
+        els.recoveryMessage.hidden = false;
+        return;
+      }
+
+      state.isRecoveryMode = false;
+      if (els.profileRecoveryView) els.profileRecoveryView.hidden = true;
+      const { data } = await supabaseClient.auth.getSession();
+      if (data && data.session) {
+        await applySignedInSession(data.session);
+        renderProfileAccountView();
+      } else {
+        setAuthMode("login");
+        els.profileAuthView.hidden = false;
+        showAuthMessage("Password updated! You can now sign in with your new password.", false);
+      }
+    } catch {
+      els.recoveryMessage.textContent = "Network error updating password. Please try again.";
+      els.recoveryMessage.className = "auth-message auth-message--error";
+      els.recoveryMessage.hidden = false;
+    } finally {
+      els.recoverySubmitBtn.disabled = false;
+      els.recoverySubmitBtn.textContent = "Update Password";
+    }
+  }
+
+  async function handleLogout() {
+    if (supabaseClient) {
+      try {
+        await supabaseClient.auth.signOut();
+      } catch {
+        // Ignore signOut errors and clear client state anyway
+      }
+    }
+    state.authUser = null;
     state.currentUser = null;
-    safeRemoveStorage(STORAGE_KEYS.activeUser);
+    state.cloudAccount = null;
+    state.isRecoveryMode = false;
     updateHeaderAccountUI();
+    updateDifficultyCards();
     setAuthMode("login");
     renderProfileAccountView();
   }
 
-  function rewardActiveAccount(earnedXp, earnedPC) {
-    if (!state.currentUser) return null;
+  function rewardActiveAccount(earnedXp, earnedPC, earnedRankedXp = 0) {
+    if (!state.currentUser || !state.cloudAccount) return null;
     const accounts = loadAccounts();
     const account = normalizeAccount(accounts[state.currentUser]);
     if (!account) return null;
@@ -949,8 +1329,13 @@
     const prevXp = account.totalPoints;
     const prevLevel = getLevelInfo(prevXp).level;
 
-    account.totalPoints = Math.max(0, prevXp + Math.max(0, earnedXp));
-    account.pokeCoins += earnedPC;
+    const safeXp = Math.max(0, Number(earnedXp) || 0);
+    const safeRankedXp = Math.max(0, Number(earnedRankedXp) || 0);
+    const safePc = Math.max(0, Number(earnedPC) || 0);
+
+    account.totalPoints = Math.max(0, prevXp + safeXp);
+    account.rankedPoints = Math.max(0, (Number(account.rankedPoints) || 0) + safeRankedXp);
+    account.pokeCoins += safePc;
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
     updateHeaderAccountUI();
@@ -959,12 +1344,14 @@
 
     return {
       userId: account.userId,
-      earnedXp: Math.max(0, earnedXp),
+      earnedXp: safeXp,
+      earnedRankedXp: safeRankedXp,
       totalXp: account.totalPoints,
+      rankedXp: account.rankedPoints,
       prevLevel,
       newLevel,
       leveledUp: newLevel > prevLevel,
-      earnedPC,
+      earnedPC: safePc,
       pokeCoins: account.pokeCoins
     };
   }
@@ -1872,18 +2259,27 @@
     els.pokemonInput.focus();
   }
 
-  function startGame(difficultyKey) {
+  function startGame(difficultyKey, options = {}) {
+    const isRanked = Boolean(options && options.isRanked);
+    if (isRanked && !getActiveAccount()) {
+      openProfileModal("Sign in or create an account to unlock Ranked Modes!");
+      return;
+    }
+
     const config = DIFFICULTY_CONFIG[difficultyKey];
-    const filteredPool = getFilteredPool(difficultyKey, state.selectedGen);
+    const genKey = isRanked ? "all" : state.selectedGen;
+    const filteredPool = getFilteredPool(difficultyKey, genKey);
     if (!config || filteredPool.length === 0) return;
 
     const selectedQuestions = shuffleArray(filteredPool).slice(0, config.questionsPerRound);
+    const xpPerQuestion = isRanked ? RANKED_XP_PER_CORRECT : config.pointsPerQuestion;
 
     state.difficulty = difficultyKey;
+    state.isRanked = isRanked;
     state.questions = selectedQuestions;
     state.currentIndex = 0;
     state.score = 0;
-    state.maxPossibleScore = selectedQuestions.length * config.pointsPerQuestion;
+    state.maxPossibleScore = selectedQuestions.length * xpPerQuestion;
     state.correctCount = 0;
     state.incorrectCount = 0;
     state.hintsRemaining = HINTS_PER_GAME;
@@ -1892,9 +2288,9 @@
     state.history = [];
     state.selectedPokemonName = null;
 
-    els.hudDifficulty.textContent = config.label;
+    els.hudDifficulty.textContent = isRanked ? `Ranked ${config.label}` : config.label;
     els.hudDifficulty.className = `mode-badge mode-badge--${difficultyKey}`;
-    els.hudGenBadge.textContent = getGenLabel(state.selectedGen);
+    els.hudGenBadge.textContent = isRanked ? "Ranked · All Gens" : getGenLabel(state.selectedGen);
     els.progressFill.className = `progress-fill progress-fill--${difficultyKey}`;
 
     showScreen("game");
@@ -2041,18 +2437,19 @@
 
     revealPokemonArtwork(currentPokemon);
 
+    const xpAward = state.isRanked ? RANKED_XP_PER_CORRECT : config.pointsPerQuestion;
     if (isCorrect) {
-      state.score += config.pointsPerQuestion;
+      state.score += xpAward;
       state.correctCount += 1;
       state.history.push({
         id: currentPokemon.id,
         name: currentPokemon.name,
         status: "correct",
-        points: config.pointsPerQuestion
+        points: xpAward
       });
       lockQuestionAndShowFeedback(
         "correct",
-        `Correct! +${config.pointsPerQuestion} XP`,
+        state.isRanked ? `Correct! +${xpAward} Ranked XP` : `Correct! +${xpAward} XP`,
         `It's ${currentPokemon.name}!`
       );
     } else {
@@ -2116,19 +2513,24 @@
     const total = state.questions.length;
     const accuracy = Math.round((state.correctCount / total) * 100);
 
-    saveBestScore(state.difficulty, state.selectedGen, state.score, state.maxPossibleScore);
+    if (state.isRanked) {
+      saveBestScore(`ranked_${state.difficulty}`, "all", state.score, state.maxPossibleScore);
+    } else {
+      saveBestScore(state.difficulty, state.selectedGen, state.score, state.maxPossibleScore);
+    }
 
     const passedForPC =
       total >= config.questionsPerRound && state.correctCount >= config.minCorrectForPC;
     const earnedPC = passedForPC ? config.pcReward : 0;
+    const earnedRankedXp = state.isRanked ? state.score : 0;
 
-    const accountUpdate = rewardActiveAccount(state.score, earnedPC);
+    const accountUpdate = rewardActiveAccount(state.score, earnedPC, earnedRankedXp);
 
     if (passedForPC) {
       els.resultsPcBanner.className = "results-pc-banner results-pc-banner--earned";
       els.resultsPcBanner.textContent = accountUpdate
         ? `🪙 Mode Cleared! +${earnedPC} PC added (Balance: ${accountUpdate.pokeCoins} PC)`
-        : `🪙 Mode Cleared! Sign in via Profile to claim ${earnedPC} PC rewards.`;
+        : `🪙 Mode Cleared! Sign in to save records & claim ${earnedPC} PC rewards.`;
     } else {
       els.resultsPcBanner.className = "results-pc-banner results-pc-banner--missed";
       els.resultsPcBanner.textContent = `Score at least ${config.minCorrectForPC}/${config.questionsPerRound} in ${config.label} to earn 🪙 ${config.pcReward} PC.`;
@@ -2136,7 +2538,9 @@
     els.resultsPcBanner.hidden = false;
 
     if (accountUpdate) {
-      let note = `+${accountUpdate.earnedXp} XP added to ${accountUpdate.userId} (Total: ${accountUpdate.totalXp} XP · Level ${accountUpdate.newLevel})`;
+      let note = state.isRanked
+        ? `🏆 +${accountUpdate.earnedRankedXp} Ranked XP added to ${accountUpdate.userId} (Ranked Total: ${accountUpdate.rankedXp} XP · Level ${accountUpdate.newLevel})`
+        : `+${accountUpdate.earnedXp} XP added to ${accountUpdate.userId} (Total: ${accountUpdate.totalXp} XP · Level ${accountUpdate.newLevel})`;
       if (accountUpdate.leveledUp) {
         note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
       }
@@ -2144,13 +2548,13 @@
       els.resultsAccountNote.hidden = false;
     } else {
       els.resultsAccountNote.textContent =
-        "Sign in via Profile to earn XP, level up, and collect Poké Coins.";
+        "Guest mode: no records saved. Sign in to save scores, earn XP & unlock Ranked Modes.";
       els.resultsAccountNote.hidden = false;
     }
 
-    els.resultsModeBadge.textContent = config.label;
+    els.resultsModeBadge.textContent = state.isRanked ? `Ranked ${config.label}` : config.label;
     els.resultsModeBadge.className = `mode-badge mode-badge--${state.difficulty}`;
-    els.resultsGenBadge.textContent = getGenLabel(state.selectedGen);
+    els.resultsGenBadge.textContent = state.isRanked ? "Ranked · All Gens" : getGenLabel(state.selectedGen);
     els.resultsRank.textContent = getPerformanceMessage(accuracy);
     els.resultsScore.textContent = String(state.score);
     els.resultsMaxScore.textContent = `/ ${state.maxPossibleScore} XP`;
@@ -2772,11 +3176,17 @@
   };
 
   function getSizeBestStreak() {
-    return Math.max(0, Number(safeReadStorage(STORAGE_KEYS.sizeBestStreak, "0")) || 0);
+    if (!state.cloudAccount) return 0;
+    return Math.max(0, Number(state.cloudAccount.sizeBestStreak) || 0);
   }
 
   function saveSizeBestStreak(val) {
-    safeWriteStorage(STORAGE_KEYS.sizeBestStreak, String(Math.max(0, Number(val) || 0)));
+    if (!state.cloudAccount || !state.currentUser) return;
+    const nextVal = Math.max(0, Number(val) || 0);
+    if (nextVal > (Number(state.cloudAccount.sizeBestStreak) || 0)) {
+      state.cloudAccount.sizeBestStreak = nextVal;
+      syncProfileToCloud(state.cloudAccount);
+    }
   }
 
   function getPokemonMeasure(poke) {
@@ -2945,9 +3355,14 @@
     else if (sizeState.streak >= 4) msg = "Solid streak! Keep pushing it higher.";
     els.sizeResultsMsg.textContent = msg;
 
-    els.sizeResultsBestNote.textContent = sizeState.newBest
-      ? `🏆 New Personal Best Streak: ${sizeState.bestStreak}!`
-      : `🏆 Best Streak: ${sizeState.bestStreak}`;
+    if (getActiveAccount()) {
+      els.sizeResultsBestNote.textContent = sizeState.newBest
+        ? `🏆 New Personal Best Streak: ${sizeState.bestStreak}!`
+        : `🏆 Best Streak: ${sizeState.bestStreak}`;
+    } else {
+      els.sizeResultsBestNote.textContent =
+        "Guest mode: streak not saved. Sign in to save your personal best!";
+    }
     els.sizeResultsBestNote.hidden = false;
 
     els.sizeResultsRecap.innerHTML = "";
@@ -2980,6 +3395,7 @@
     hintsLeft: 3,
     hintUsedThisRound: false,
     answered: false,
+    isRanked: false,
     history: []
   };
 
@@ -3143,7 +3559,13 @@
     return shuffleArray(puzzles);
   }
 
-  function startOddGame() {
+  function startOddGame(options = {}) {
+    const isRanked = Boolean(options && options.isRanked);
+    if (isRanked && !getActiveAccount()) {
+      openProfileModal("Sign in or create an account to unlock Ranked Modes!");
+      return;
+    }
+
     oddState.puzzles = buildOddOneOutDeck(10);
     if (!oddState.puzzles.length) return;
     oddState.currentIndex = 0;
@@ -3151,6 +3573,7 @@
     oddState.hintsLeft = 3;
     oddState.hintUsedThisRound = false;
     oddState.answered = false;
+    oddState.isRanked = isRanked;
     oddState.history = [];
 
     els.oddHudScore.textContent = "0";
@@ -3263,6 +3686,25 @@
     els.oddResultsCorrect.textContent = String(correct);
     els.oddResultsMissed.textContent = String(missed);
     els.oddResultsAccuracy.textContent = `${accuracy}%`;
+
+    if (els.oddResultsAccountNote) {
+      if (oddState.isRanked) {
+        const earnedRankedXp = correct * RANKED_XP_PER_CORRECT;
+        const accountUpdate = rewardActiveAccount(earnedRankedXp, 0, earnedRankedXp);
+        if (accountUpdate) {
+          let note = `🏆 +${accountUpdate.earnedRankedXp} Ranked XP added to ${accountUpdate.userId} (Ranked Total: ${accountUpdate.rankedXp} XP · Level ${accountUpdate.newLevel})`;
+          if (accountUpdate.leveledUp) {
+            note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
+          }
+          els.oddResultsAccountNote.textContent = note;
+          els.oddResultsAccountNote.hidden = false;
+        } else {
+          els.oddResultsAccountNote.hidden = true;
+        }
+      } else {
+        els.oddResultsAccountNote.hidden = true;
+      }
+    }
 
     els.oddResultsRecap.innerHTML = "";
     items.forEach((item, idx) => {
@@ -3640,7 +4082,7 @@
     els.oddQuitBtn.addEventListener("click", () => showScreen("menu"));
   }
   if (els.oddPlayAgainBtn) {
-    els.oddPlayAgainBtn.addEventListener("click", startOddGame);
+    els.oddPlayAgainBtn.addEventListener("click", () => startOddGame({ isRanked: oddState.isRanked }));
   }
   if (els.oddBackMenuBtn) {
     els.oddBackMenuBtn.addEventListener("click", () => showScreen("menu"));
@@ -3684,6 +4126,15 @@
   els.authTabLogin.addEventListener("click", () => setAuthMode("login"));
   els.authTabRegister.addEventListener("click", () => setAuthMode("register"));
   els.profileAuthForm.addEventListener("submit", handleAuthSubmit);
+  if (els.authGoogleBtn) {
+    els.authGoogleBtn.addEventListener("click", handleGoogleSignIn);
+  }
+  if (els.authForgotBtn) {
+    els.authForgotBtn.addEventListener("click", handleForgotPassword);
+  }
+  if (els.profileRecoveryForm) {
+    els.profileRecoveryForm.addEventListener("submit", handlePasswordRecoverySubmit);
+  }
   els.profileLogoutBtn.addEventListener("click", handleLogout);
   els.profileEditShowcaseBtn.addEventListener("click", () => {
     closeProfileModal();
@@ -3769,9 +4220,26 @@
   els.startButtons.forEach((button) => {
     button.addEventListener("click", () => {
       const mode = button.getAttribute("data-difficulty");
-      startGame(mode);
+      startGame(mode, { isRanked: false });
     });
   });
+
+  if (els.rankedStartButtons) {
+    els.rankedStartButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const mode = button.getAttribute("data-ranked-mode");
+        if (!getActiveAccount()) {
+          openProfileModal("Sign in or create an account to unlock Ranked Modes!");
+          return;
+        }
+        if (mode === "odd") {
+          startOddGame({ isRanked: true });
+        } else if (mode === "hard" || mode === "elite4") {
+          startGame(mode, { isRanked: true });
+        }
+      });
+    });
+  }
 
   els.brandHomeBtn.addEventListener("click", () => {
     closeSuggestions();
@@ -3785,7 +4253,7 @@
 
   els.playAgainBtn.addEventListener("click", () => {
     if (state.difficulty) {
-      startGame(state.difficulty);
+      startGame(state.difficulty, { isRanked: state.isRanked });
     }
   });
 
