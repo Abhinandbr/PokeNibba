@@ -4893,3 +4893,211 @@ body {
     scroll-snap-align: center;
   }
 }
+
+/* ==========================================================================
+   v3.2.0 — Ranked Leaderboard, 30s Timer Pill & Mobile Grid Improvements
+   ========================================================================== */
+
+.icon-toggle-btn--leaderboard {
+  border-color: rgba(234, 179, 8, 0.5);
+}
+
+.timer-pill {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.timer-pill.is-urgent {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.6);
+  color: #dc2626;
+  animation: timerPulse 0.8s ease-in-out infinite alternate;
+}
+
+[data-theme="dark"] .timer-pill.is-urgent {
+  color: #f87171;
+}
+
+@keyframes timerPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.05); }
+}
+
+.leaderboard-status {
+  text-align: center;
+  padding: 20px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.leaderboard-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-color);
+}
+
+.leaderboard-row--top1 {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.18), rgba(245, 158, 11, 0.08));
+  border-color: rgba(234, 179, 8, 0.55);
+}
+
+.leaderboard-row--top2 {
+  background: linear-gradient(135deg, rgba(148, 163, 184, 0.2), rgba(148, 163, 184, 0.08));
+  border-color: rgba(148, 163, 184, 0.55);
+}
+
+.leaderboard-row--top3 {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.18), rgba(180, 83, 9, 0.08));
+  border-color: rgba(217, 119, 6, 0.5);
+}
+
+.leaderboard-row.is-me {
+  box-shadow: 0 0 0 2px var(--poke-blue);
+}
+
+.leaderboard-rank {
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.leaderboard-player {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.leaderboard-name {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.leaderboard-you-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  border-radius: 999px;
+  background: var(--poke-blue);
+  color: #ffffff;
+  vertical-align: middle;
+}
+
+.leaderboard-sub {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.leaderboard-score {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.leaderboard-pts {
+  font-size: 1.02rem;
+}
+
+.leaderboard-pts-unit {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* Mobile UI size improvements (C.a: 4 Featured Pokémon in 1 row; C.b/c: 2 per row in Shop) */
+@media (max-width: 600px) {
+  .profile-showcase-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .showcase-slot {
+    padding: 6px 4px !important;
+    min-height: 88px !important;
+    gap: 2px !important;
+  }
+
+  .showcase-slot__img {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .showcase-slot__name {
+    font-size: 0.64rem !important;
+    line-height: 1.15;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .showcase-slot .rarity-dot {
+    font-size: 0.56rem !important;
+    padding: 1px 4px !important;
+  }
+
+  .showcase-slot__lock-tier,
+  .showcase-slot__hint {
+    font-size: 0.62rem !important;
+    line-height: 1.15;
+  }
+
+  #shop-modal .egg-shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  #shop-modal .egg-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    padding: 10px 8px !important;
+    gap: 5px !important;
+  }
+
+  #shop-modal .egg-card__art {
+    width: 48px !important;
+    height: 48px !important;
+    margin-bottom: 2px !important;
+  }
+
+  #shop-modal .egg-card__title {
+    font-size: 0.84rem !important;
+    line-height: 1.2 !important;
+  }
+
+  #shop-modal .egg-card__desc {
+    font-size: 0.7rem !important;
+    line-height: 1.28 !important;
+  }
+
+  #shop-modal .egg-card__price {
+    font-size: 0.82rem !important;
+  }
+}

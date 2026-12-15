@@ -60,6 +60,17 @@
 
         <button
           type="button"
+          id="leaderboard-btn"
+          class="icon-toggle-btn icon-toggle-btn--leaderboard"
+          aria-label="Open Ranked Leaderboard"
+          title="Top 20 Ranked Leaderboard"
+        >
+          <span aria-hidden="true">🏆</span>
+          <span class="icon-toggle-label">Ranks</span>
+        </button>
+
+        <button
+          type="button"
           id="shop-btn"
           class="icon-toggle-btn icon-toggle-btn--shop"
           aria-label="Open Shop"
@@ -365,7 +376,7 @@
                   <span id="ranked-pack-pill" class="mode-pack__pill mode-pack__pill--locked">🔒 Sign in to Unlock</span>
                 </div>
                 <p class="mode-packet__desc">
-                  High-stakes Hard, Elite 4 &amp; Odd One Out challenges for +5 XP per answer and Ranked Badges.
+                  Timed 30s Hard, Elite 4 &amp; Odd One Out challenges to climb the Top 20 Ranked Leaderboard.
                 </p>
               </div>
               <span class="mode-packet__chevron" aria-hidden="true">▾</span>
@@ -388,15 +399,15 @@
                   <div class="difficulty-card__body">
                     <div class="difficulty-card__top">
                       <span class="mode-badge mode-badge--hard">Hard</span>
-                      <span class="points-tag">+5 XP / correct</span>
+                      <span class="points-tag">+10 / -10 / -5 pts</span>
                     </div>
                     <h3 class="difficulty-card__title">Master Shadows</h3>
                     <p class="difficulty-card__desc">
-                      High-stakes silhouettes of rarer Pokémon for Ranked XP.
+                      30s per silhouette. +10 pts correct, -10 wrong, -5 skip.
                     </p>
                     <div class="difficulty-card__meta">
-                      <span class="meta-pill">20 Pokémon</span>
-                      <span class="meta-pill">Max 100 XP</span>
+                      <span class="meta-pill">20 Pokémon • 30s</span>
+                      <span class="meta-pill">Max 200 pts</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
                     <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="hard">
@@ -421,15 +432,15 @@
                   <div class="difficulty-card__body">
                     <div class="difficulty-card__top">
                       <span class="mode-badge mode-badge--elite4">Elite 4</span>
-                      <span class="points-tag">+5 XP / correct</span>
+                      <span class="points-tag">+10 / -10 / -5 pts</span>
                     </div>
                     <h3 class="difficulty-card__title">Body Part Close-Up</h3>
                     <p class="difficulty-card__desc">
-                      Ultimate 1/4th body close-up challenge for top Ranked XP.
+                      30s per close-up. +10 pts correct, -10 wrong, -5 skip.
                     </p>
                     <div class="difficulty-card__meta">
-                      <span class="meta-pill">30 Pokémon</span>
-                      <span class="meta-pill">Max 150 XP</span>
+                      <span class="meta-pill">30 Pokémon • 30s</span>
+                      <span class="meta-pill">Max 300 pts</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
                     <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="elite4">
@@ -452,15 +463,15 @@
                   <div class="difficulty-card__body">
                     <div class="difficulty-card__top">
                       <span class="mode-badge mode-badge--odd">Odd One Out</span>
-                      <span class="points-tag">+5 XP / correct</span>
+                      <span class="points-tag">+20 / -10 pts</span>
                     </div>
                     <h3 class="difficulty-card__title">Ranked Odd One Out</h3>
                     <p class="difficulty-card__desc">
-                      Spot the impostor across tough hidden Pokédex rules for Ranked XP.
+                      30s per puzzle, no hints! +20 pts correct, -10 wrong.
                     </p>
                     <div class="difficulty-card__meta">
-                      <span class="meta-pill">10 Puzzles</span>
-                      <span class="meta-pill">Max 50 XP</span>
+                      <span class="meta-pill">10 Puzzles • 30s</span>
+                      <span class="meta-pill">Max 200 pts</span>
                       <span class="meta-pill">🔒 Locked</span>
                     </div>
                     <button type="button" class="btn btn--locked btn--block ranked-start-btn" data-ranked-mode="odd">
@@ -688,8 +699,12 @@
               <span id="hud-question" class="hud-stat">1 / 10</span>
             </div>
             <div class="hud-right">
+              <div id="hud-timer-pill" class="score-pill timer-pill" hidden>
+                <span class="score-pill__label">Time</span>
+                <span id="hud-timer-val" class="score-pill__value">30s</span>
+              </div>
               <div class="score-pill">
-                <span class="score-pill__label">XP</span>
+                <span id="hud-score-label" class="score-pill__label">XP</span>
                 <span id="hud-score" class="score-pill__value">0</span>
               </div>
               <button
@@ -1344,8 +1359,12 @@
               <span id="odd-hud-question" class="hud-stat">1 / 10</span>
             </div>
             <div class="hud-right">
+              <div id="odd-timer-pill" class="score-pill timer-pill" hidden>
+                <span class="score-pill__label">Time</span>
+                <span id="odd-timer-val" class="score-pill__value">30s</span>
+              </div>
               <div class="score-pill">
-                <span class="score-pill__label">Score</span>
+                <span id="odd-hud-score-label" class="score-pill__label">Score</span>
                 <span id="odd-hud-score" class="score-pill__value">0</span>
               </div>
               <button
@@ -1522,6 +1541,47 @@
     </footer>
   </div>
 
+  <!-- ==================== RANKED LEADERBOARD MODAL ==================== -->
+  <div
+    id="leaderboard-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="leaderboard-modal-title"
+    hidden
+  >
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="leaderboard-modal-title" class="modal-title">🏆 Ranked Leaderboard</h2>
+          <p class="modal-subtitle">
+            Top 20 Trainers by Ranked Points (ties broken by Level)
+          </p>
+        </div>
+        <button
+          type="button"
+          id="leaderboard-close-btn"
+          class="modal-close-btn"
+          aria-label="Close Leaderboard"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="leaderboard-status" class="leaderboard-status" hidden>Loading Top 20...</div>
+      <ol id="leaderboard-list" class="leaderboard-list"></ol>
+
+      <div class="modal-footer">
+        <button type="button" id="leaderboard-refresh-btn" class="btn btn--sm btn--secondary">
+          ↻ Refresh
+        </button>
+        <button type="button" id="leaderboard-done-btn" class="btn btn--sm btn--primary">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SETTINGS MODAL ==================== -->
   <div
     id="settings-modal"
@@ -1537,7 +1597,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v3.1.0</span>
+            <span id="app-version-badge" class="version-badge">v3.2.0</span>
           </p>
         </div>
         <button
@@ -1825,7 +1885,7 @@
         <div class="badges-section badges-section--ranked">
           <div class="collection-header">
             <h3 class="badges-heading">Ranked Badges</h3>
-            <span id="profile-ranked-points" class="collection-count-label">0 Ranked XP</span>
+            <span id="profile-ranked-points" class="collection-count-label">0 Ranked Points</span>
           </div>
           <div id="ranked-badges-grid" class="tier-badges-grid tier-badges-grid--ranked"></div>
         </div>

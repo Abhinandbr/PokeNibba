@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.1.0
+   Pokémon Shadow Challenge — v3.2.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -16,7 +16,12 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
       : null;
 
-  const RANKED_XP_PER_CORRECT = 5;
+  const RANKED_TIMER_SECONDS = 30;
+  const RANKED_RULES = {
+    hard: { correct: 10, wrong: -10, skip: -5 },
+    elite4: { correct: 10, wrong: -10, skip: -5 },
+    odd: { correct: 20, wrong: -10, skip: -10 }
+  };
 
   const STORAGE_KEYS = {
     theme: "pokemon_shadow_challenge_theme_v1"
@@ -36,6 +41,7 @@
     appShell: document.querySelector(".app-shell"),
     brandHomeBtn: document.getElementById("brand-home-btn"),
     headerPcValue: document.getElementById("header-pc-value"),
+    leaderboardBtn: document.getElementById("leaderboard-btn"),
     shopBtn: document.getElementById("shop-btn"),
     collectionBtn: document.getElementById("collection-btn"),
     profileBtn: document.getElementById("profile-btn"),
@@ -158,6 +164,9 @@
     oddResultsScreen: document.getElementById("odd-results-screen"),
     startOddGameBtn: document.getElementById("start-odd-game-btn"),
     oddHudQuestion: document.getElementById("odd-hud-question"),
+    oddTimerPill: document.getElementById("odd-timer-pill"),
+    oddTimerVal: document.getElementById("odd-timer-val"),
+    oddHudScoreLabel: document.getElementById("odd-hud-score-label"),
     oddHudScore: document.getElementById("odd-hud-score"),
     oddQuitBtn: document.getElementById("odd-quit-btn"),
     oddProgressFill: document.getElementById("odd-progress-fill"),
@@ -228,6 +237,9 @@
     hudDifficulty: document.getElementById("hud-difficulty"),
     hudGenBadge: document.getElementById("hud-gen-badge"),
     hudQuestion: document.getElementById("hud-question"),
+    hudTimerPill: document.getElementById("hud-timer-pill"),
+    hudTimerVal: document.getElementById("hud-timer-val"),
+    hudScoreLabel: document.getElementById("hud-score-label"),
     hudScore: document.getElementById("hud-score"),
     quitToMenuBtn: document.getElementById("quit-to-menu-btn"),
     progressTrack: document.querySelector(".progress-track"),
@@ -269,6 +281,14 @@
     resultsRecapList: document.getElementById("results-recap-list"),
     playAgainBtn: document.getElementById("play-again-btn"),
     backMenuBtn: document.getElementById("back-menu-btn"),
+
+    // Ranked Leaderboard Modal
+    leaderboardModal: document.getElementById("leaderboard-modal"),
+    leaderboardCloseBtn: document.getElementById("leaderboard-close-btn"),
+    leaderboardDoneBtn: document.getElementById("leaderboard-done-btn"),
+    leaderboardRefreshBtn: document.getElementById("leaderboard-refresh-btn"),
+    leaderboardStatus: document.getElementById("leaderboard-status"),
+    leaderboardList: document.getElementById("leaderboard-list"),
 
     // Settings Modal
     settingsModal: document.getElementById("settings-modal"),
@@ -390,6 +410,8 @@
 
     difficulty: null,
     isRanked: false,
+    rankedTimerId: null,
+    rankedTimeLeft: 30,
     questions: [],
     currentIndex: 0,
     score: 0,
@@ -500,6 +522,7 @@
 
   function syncBodyScrollLock() {
     const anyOpen =
+      !els.leaderboardModal.hidden ||
       !els.settingsModal.hidden ||
       !els.profileModal.hidden ||
       !els.shopModal.hidden ||
@@ -515,7 +538,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.1.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.2.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1058,21 +1081,21 @@
     }
 
     // Ranked Badges (Only badge set in Profile)
-    const rankedXp = Number(account.rankedPoints) || 0;
+    const rankedPts = Number(account.rankedPoints) || 0;
     if (els.profileRankedPoints) {
-      els.profileRankedPoints.textContent = `${rankedXp} Ranked XP`;
+      els.profileRankedPoints.textContent = `${rankedPts} Ranked Points`;
     }
     if (els.rankedBadgesGrid && typeof RANKED_BADGES !== "undefined") {
       els.rankedBadgesGrid.innerHTML = "";
       RANKED_BADGES.forEach((badge) => {
-        const reqXp = badge.minXp ?? badge.minPoints;
-        const unlocked = rankedXp >= reqXp;
+        const reqPts = badge.minXp ?? badge.minPoints;
+        const unlocked = rankedPts >= reqPts;
         const card = document.createElement("div");
         card.className = `tier-badge tier-badge--${badge.key} ${unlocked ? "is-unlocked" : "is-locked"}`;
         card.innerHTML = `
           <span class="tier-badge__icon" aria-hidden="true">${badge.icon}</span>
           <span class="tier-badge__name">${escapeHtml(badge.name)}</span>
-          <span class="tier-badge__req">${unlocked ? "Unlocked" : `${reqXp} XP`}</span>
+          <span class="tier-badge__req">${unlocked ? "Unlocked" : `${reqPts} pts`}</span>
         `;
         els.rankedBadgesGrid.appendChild(card);
       });
@@ -1514,7 +1537,7 @@
     renderProfileAccountView();
   }
 
-  function rewardActiveAccount(earnedXp, earnedPC, earnedRankedXp = 0) {
+  function rewardActiveAccount(earnedXp, earnedPC, earnedRankedPoints = 0) {
     if (!state.currentUser || !state.cloudAccount) return null;
     const accounts = loadAccounts();
     const account = normalizeAccount(accounts[state.currentUser]);
@@ -1524,11 +1547,11 @@
     const prevLevel = getLevelInfo(prevXp).level;
 
     const safeXp = Math.max(0, Number(earnedXp) || 0);
-    const safeRankedXp = Math.max(0, Number(earnedRankedXp) || 0);
+    const deltaRankedPts = Number(earnedRankedPoints) || 0;
     const safePc = Math.max(0, Number(earnedPC) || 0);
 
     account.totalPoints = Math.max(0, prevXp + safeXp);
-    account.rankedPoints = Math.max(0, (Number(account.rankedPoints) || 0) + safeRankedXp);
+    account.rankedPoints = Math.max(0, (Number(account.rankedPoints) || 0) + deltaRankedPts);
     account.pokeCoins += safePc;
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
@@ -1539,15 +1562,93 @@
     return {
       userId: account.userId,
       earnedXp: safeXp,
-      earnedRankedXp: safeRankedXp,
+      earnedRankedPoints: deltaRankedPts,
       totalXp: account.totalPoints,
-      rankedXp: account.rankedPoints,
+      rankedPoints: account.rankedPoints,
       prevLevel,
       newLevel,
       leveledUp: newLevel > prevLevel,
       earnedPC: safePc,
       pokeCoins: account.pokeCoins
     };
+  }
+
+  function getHighestRankedBadge(rankedPts) {
+    if (typeof RANKED_BADGES === "undefined" || !Array.isArray(RANKED_BADGES)) return null;
+    let best = null;
+    RANKED_BADGES.forEach((b) => {
+      const req = b.minXp ?? b.minPoints;
+      if (rankedPts >= req) best = b;
+    });
+    return best;
+  }
+
+  async function renderLeaderboard() {
+    if (!els.leaderboardList || !els.leaderboardStatus) return;
+    els.leaderboardList.innerHTML = "";
+    els.leaderboardStatus.textContent = "Loading Top 20 Trainers...";
+    els.leaderboardStatus.hidden = false;
+
+    if (!supabaseClient) {
+      els.leaderboardStatus.textContent = "Online service is unavailable right now.";
+      return;
+    }
+
+    try {
+      const { data, error } = await supabaseClient.rpc("get_ranked_leaderboard");
+      if (error) {
+        els.leaderboardStatus.textContent =
+          "Leaderboard not ready yet. Run the v3.2.0 Leaderboard SQL in Supabase first.";
+        return;
+      }
+
+      const rows = Array.isArray(data) ? data : [];
+      if (rows.length === 0) {
+        els.leaderboardStatus.textContent = "No Trainer accounts yet. Be the first on the board!";
+        return;
+      }
+
+      els.leaderboardStatus.hidden = true;
+      const myId = state.authUser ? state.authUser.id : null;
+
+      rows.forEach((row, idx) => {
+        const rank = idx + 1;
+        const pts = Math.max(0, Number(row.ranked_xp) || 0);
+        const xp = Math.max(0, Number(row.xp) || 0);
+        const lvl = getLevelInfo(xp).level;
+        const badge = getHighestRankedBadge(pts);
+        const isMe = Boolean(myId && row.id === myId);
+        const rankLabel = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
+
+        const li = document.createElement("li");
+        li.className = `leaderboard-row${rank <= 3 ? ` leaderboard-row--top${rank}` : ""}${isMe ? " is-me" : ""}`;
+        li.innerHTML = `
+          <span class="leaderboard-rank">${rankLabel}</span>
+          <div class="leaderboard-player">
+            <span class="leaderboard-name">${escapeHtml(row.username || "Trainer")}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}</span>
+            <span class="leaderboard-sub">Lv.${lvl}${badge ? ` · ${badge.icon} ${escapeHtml(badge.name)}` : ""}</span>
+          </div>
+          <div class="leaderboard-score">
+            <span class="leaderboard-pts">${pts}</span>
+            <span class="leaderboard-pts-unit">pts</span>
+          </div>
+        `;
+        els.leaderboardList.appendChild(li);
+      });
+    } catch {
+      els.leaderboardStatus.textContent = "Could not load leaderboard. Check your connection and try again.";
+    }
+  }
+
+  function openLeaderboardModal() {
+    els.leaderboardModal.hidden = false;
+    syncBodyScrollLock();
+    renderLeaderboard();
+  }
+
+  function closeLeaderboardModal() {
+    els.leaderboardModal.hidden = true;
+    syncBodyScrollLock();
   }
 
   /* ========================================================================
@@ -2425,6 +2526,12 @@
     if (screenName !== "puzzle-game" && typeof stopPuzzleTimer === "function") {
       stopPuzzleTimer();
     }
+    if (screenName !== "game" && typeof stopMainRankedTimer === "function") {
+      stopMainRankedTimer();
+    }
+    if (screenName !== "odd-game" && typeof stopOddRankedTimer === "function") {
+      stopOddRankedTimer();
+    }
 
     if (screenName === "menu") {
       updateDifficultyCards();
@@ -2461,6 +2568,46 @@
     els.pokemonInput.focus();
   }
 
+  function stopMainRankedTimer() {
+    if (state.rankedTimerId) {
+      clearInterval(state.rankedTimerId);
+      state.rankedTimerId = null;
+    }
+  }
+
+  function updateMainTimerDisplay() {
+    if (!els.hudTimerPill || !els.hudTimerVal) return;
+    if (!state.isRanked) {
+      els.hudTimerPill.hidden = true;
+      return;
+    }
+    els.hudTimerPill.hidden = false;
+    els.hudTimerVal.textContent = `${state.rankedTimeLeft}s`;
+    els.hudTimerPill.classList.toggle("is-urgent", state.rankedTimeLeft <= 10);
+  }
+
+  function startMainRankedTimer() {
+    stopMainRankedTimer();
+    if (!state.isRanked) {
+      updateMainTimerDisplay();
+      return;
+    }
+    state.rankedTimeLeft = RANKED_TIMER_SECONDS;
+    updateMainTimerDisplay();
+    state.rankedTimerId = setInterval(() => {
+      if (state.answered) {
+        stopMainRankedTimer();
+        return;
+      }
+      state.rankedTimeLeft -= 1;
+      updateMainTimerDisplay();
+      if (state.rankedTimeLeft <= 0) {
+        stopMainRankedTimer();
+        handleSkip({ autoTimedOut: true });
+      }
+    }, 1000);
+  }
+
   function startGame(difficultyKey, options = {}) {
     const isRanked = Boolean(options && options.isRanked);
     if (isRanked && !getActiveAccount()) {
@@ -2474,14 +2621,15 @@
     if (!config || filteredPool.length === 0) return;
 
     const selectedQuestions = shuffleArray(filteredPool).slice(0, config.questionsPerRound);
-    const xpPerQuestion = isRanked ? RANKED_XP_PER_CORRECT : config.pointsPerQuestion;
+    const rankedRule = RANKED_RULES[difficultyKey] || RANKED_RULES.hard;
+    const ptsPerQuestion = isRanked ? rankedRule.correct : config.pointsPerQuestion;
 
     state.difficulty = difficultyKey;
     state.isRanked = isRanked;
     state.questions = selectedQuestions;
     state.currentIndex = 0;
     state.score = 0;
-    state.maxPossibleScore = selectedQuestions.length * xpPerQuestion;
+    state.maxPossibleScore = selectedQuestions.length * ptsPerQuestion;
     state.correctCount = 0;
     state.incorrectCount = 0;
     state.hintsRemaining = HINTS_PER_GAME;
@@ -2493,6 +2641,9 @@
     els.hudDifficulty.textContent = isRanked ? `Ranked ${config.label}` : config.label;
     els.hudDifficulty.className = `mode-badge mode-badge--${difficultyKey}`;
     els.hudGenBadge.textContent = isRanked ? "Ranked · All Gens" : getGenLabel(state.selectedGen);
+    if (els.hudScoreLabel) {
+      els.hudScoreLabel.textContent = isRanked ? "Points" : "XP";
+    }
     els.progressFill.className = `progress-fill progress-fill--${difficultyKey}`;
 
     showScreen("game");
@@ -2511,6 +2662,7 @@
 
     els.hudQuestion.textContent = `${questionNumber} / ${totalQuestions}`;
     els.hudScore.textContent = String(state.score);
+    startMainRankedTimer();
     els.progressTrack.setAttribute("aria-valuenow", String(questionNumber));
     els.progressTrack.setAttribute("aria-valuemax", String(totalQuestions));
     els.progressFill.style.width = `${(questionNumber / totalQuestions) * 100}%`;
@@ -2639,54 +2791,72 @@
 
     revealPokemonArtwork(currentPokemon);
 
-    const xpAward = state.isRanked ? RANKED_XP_PER_CORRECT : config.pointsPerQuestion;
+    stopMainRankedTimer();
+    const rankedRule = RANKED_RULES[state.difficulty] || RANKED_RULES.hard;
+    const correctDelta = state.isRanked ? rankedRule.correct : config.pointsPerQuestion;
+    const wrongDelta = state.isRanked ? rankedRule.wrong : 0;
+
     if (isCorrect) {
-      state.score += xpAward;
+      state.score += correctDelta;
       state.correctCount += 1;
       state.history.push({
         id: currentPokemon.id,
         name: currentPokemon.name,
         status: "correct",
-        points: xpAward
+        points: correctDelta
       });
       lockQuestionAndShowFeedback(
         "correct",
-        state.isRanked ? `Correct! +${xpAward} Ranked XP` : `Correct! +${xpAward} XP`,
+        state.isRanked ? `Correct! +${correctDelta} pts` : `Correct! +${correctDelta} XP`,
         `It's ${currentPokemon.name}!`
       );
     } else {
+      state.score += wrongDelta;
       state.incorrectCount += 1;
       state.history.push({
         id: currentPokemon.id,
         name: currentPokemon.name,
         status: "incorrect",
         guess: resolvedGuess,
-        points: 0
+        points: wrongDelta
       });
       lockQuestionAndShowFeedback(
         "incorrect",
-        "Not quite!",
+        state.isRanked ? `Wrong! ${wrongDelta} pts` : "Not quite!",
         `You guessed ${resolvedGuess}. The correct answer was ${currentPokemon.name}.`
       );
     }
   }
 
-  function handleSkip() {
+  function handleSkip(options = {}) {
     if (state.answered) return;
+    stopMainRankedTimer();
 
+    const autoTimedOut = Boolean(options && options.autoTimedOut);
+    const rankedRule = RANKED_RULES[state.difficulty] || RANKED_RULES.hard;
+    const skipDelta = state.isRanked ? rankedRule.skip : 0;
     const currentPokemon = state.questions[state.currentIndex];
+
+    state.score += skipDelta;
     state.incorrectCount += 1;
     state.history.push({
       id: currentPokemon.id,
       name: currentPokemon.name,
       status: "skipped",
-      points: 0
+      points: skipDelta
     });
+
+    if (autoTimedOut) {
+      state.answered = true;
+      els.hudScore.textContent = String(state.score);
+      handleNext();
+      return;
+    }
 
     revealPokemonArtwork(currentPokemon);
     lockQuestionAndShowFeedback(
       "skipped",
-      "Question skipped",
+      state.isRanked ? `Skipped (${skipDelta} pts)` : "Question skipped",
       `The Pokémon was ${currentPokemon.name}.`
     );
   }
@@ -2724,9 +2894,10 @@
     const passedForPC =
       total >= config.questionsPerRound && state.correctCount >= config.minCorrectForPC;
     const earnedPC = passedForPC ? config.pcReward : 0;
-    const earnedRankedXp = state.isRanked ? state.score : 0;
+    const earnedXp = state.isRanked ? Math.max(0, state.correctCount * 2) : Math.max(0, state.score);
+    const earnedRankedPoints = state.isRanked ? state.score : 0;
 
-    const accountUpdate = rewardActiveAccount(state.score, earnedPC, earnedRankedXp);
+    const accountUpdate = rewardActiveAccount(earnedXp, earnedPC, earnedRankedPoints);
 
     if (passedForPC) {
       els.resultsPcBanner.className = "results-pc-banner results-pc-banner--earned";
@@ -2740,8 +2911,11 @@
     els.resultsPcBanner.hidden = false;
 
     if (accountUpdate) {
+      const signedPts = accountUpdate.earnedRankedPoints >= 0
+        ? `+${accountUpdate.earnedRankedPoints}`
+        : String(accountUpdate.earnedRankedPoints);
       let note = state.isRanked
-        ? `🏆 +${accountUpdate.earnedRankedXp} Ranked XP added to ${accountUpdate.userId} (Ranked Total: ${accountUpdate.rankedXp} XP · Level ${accountUpdate.newLevel})`
+        ? `🏆 ${signedPts} Ranked Points for ${accountUpdate.userId} (Total: ${accountUpdate.rankedPoints} pts · Level ${accountUpdate.newLevel})`
         : `+${accountUpdate.earnedXp} XP added to ${accountUpdate.userId} (Total: ${accountUpdate.totalXp} XP · Level ${accountUpdate.newLevel})`;
       if (accountUpdate.leveledUp) {
         note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
@@ -2759,7 +2933,9 @@
     els.resultsGenBadge.textContent = state.isRanked ? "Ranked · All Gens" : getGenLabel(state.selectedGen);
     els.resultsRank.textContent = getPerformanceMessage(accuracy);
     els.resultsScore.textContent = String(state.score);
-    els.resultsMaxScore.textContent = `/ ${state.maxPossibleScore} XP`;
+    els.resultsMaxScore.textContent = state.isRanked
+      ? `/ ${state.maxPossibleScore} pts`
+      : `/ ${state.maxPossibleScore} XP`;
     els.resultsCorrect.textContent = String(state.correctCount);
     els.resultsIncorrect.textContent = String(state.incorrectCount);
     els.resultsAccuracy.textContent = `${accuracy}%`;
@@ -2769,12 +2945,13 @@
       const li = document.createElement("li");
       li.className = `recap-item recap-item--${item.status}`;
 
+      const unit = state.isRanked ? "pts" : "XP";
       const statusLabel =
         item.status === "correct"
-          ? `+${item.points} XP`
+          ? `+${item.points} ${unit}`
           : item.status === "skipped"
-          ? "Skipped"
-          : "Missed";
+          ? (state.isRanked && item.points < 0 ? `Skipped (${item.points} pts)` : "Skipped")
+          : (state.isRanked && item.points < 0 ? `Missed (${item.points} pts)` : "Missed");
 
       li.innerHTML = `
         <span class="recap-item__left">
@@ -3598,6 +3775,9 @@
     hintUsedThisRound: false,
     answered: false,
     isRanked: false,
+    rankedPoints: 0,
+    timerId: null,
+    timeLeft: 30,
     history: []
   };
 
@@ -3761,6 +3941,62 @@
     return shuffleArray(puzzles);
   }
 
+  function stopOddRankedTimer() {
+    if (oddState.timerId) {
+      clearInterval(oddState.timerId);
+      oddState.timerId = null;
+    }
+  }
+
+  function updateOddTimerDisplay() {
+    if (!els.oddTimerPill || !els.oddTimerVal) return;
+    if (!oddState.isRanked) {
+      els.oddTimerPill.hidden = true;
+      return;
+    }
+    els.oddTimerPill.hidden = false;
+    els.oddTimerVal.textContent = `${oddState.timeLeft}s`;
+    els.oddTimerPill.classList.toggle("is-urgent", oddState.timeLeft <= 10);
+  }
+
+  function startOddRankedTimer() {
+    stopOddRankedTimer();
+    if (!oddState.isRanked) {
+      updateOddTimerDisplay();
+      return;
+    }
+    oddState.timeLeft = RANKED_TIMER_SECONDS;
+    updateOddTimerDisplay();
+    oddState.timerId = setInterval(() => {
+      if (oddState.answered) {
+        stopOddRankedTimer();
+        return;
+      }
+      oddState.timeLeft -= 1;
+      updateOddTimerDisplay();
+      if (oddState.timeLeft <= 0) {
+        stopOddRankedTimer();
+        handleOddTimeout();
+      }
+    }, 1000);
+  }
+
+  function handleOddTimeout() {
+    if (oddState.answered) return;
+    oddState.answered = true;
+    const puzzle = oddState.puzzles[oddState.currentIndex];
+    oddState.rankedPoints += RANKED_RULES.odd.skip;
+    els.oddHudScore.textContent = String(oddState.rankedPoints);
+    oddState.history.push({
+      oddId: puzzle.oddId,
+      oddName: puzzle.oddName,
+      ruleShort: puzzle.ruleShort,
+      correct: false,
+      points: RANKED_RULES.odd.skip
+    });
+    handleOddNext();
+  }
+
   function startOddGame(options = {}) {
     const isRanked = Boolean(options && options.isRanked);
     if (isRanked && !getActiveAccount()) {
@@ -3772,12 +4008,16 @@
     if (!oddState.puzzles.length) return;
     oddState.currentIndex = 0;
     oddState.score = 0;
-    oddState.hintsLeft = 3;
+    oddState.rankedPoints = 0;
+    oddState.hintsLeft = isRanked ? 0 : 3;
     oddState.hintUsedThisRound = false;
     oddState.answered = false;
     oddState.isRanked = isRanked;
     oddState.history = [];
 
+    if (els.oddHudScoreLabel) {
+      els.oddHudScoreLabel.textContent = isRanked ? "Points" : "Score";
+    }
     els.oddHudScore.textContent = "0";
     showScreen("odd-game");
     renderOddPuzzle();
@@ -3792,7 +4032,8 @@
     els.oddHudQuestion.textContent = `${oddState.currentIndex + 1} / ${total}`;
     els.oddProgressFill.style.width = `${((oddState.currentIndex + 1) / total) * 100}%`;
     els.oddHintsLeft.textContent = String(oddState.hintsLeft);
-    els.oddHintBtn.disabled = oddState.hintsLeft <= 0;
+    els.oddHintBtn.hidden = oddState.isRanked;
+    els.oddHintBtn.disabled = oddState.isRanked || oddState.hintsLeft <= 0;
     els.oddHintBanner.hidden = true;
     els.oddHintBanner.textContent = "";
     els.oddFeedback.hidden = true;
@@ -3810,10 +4051,12 @@
       btn.addEventListener("click", () => handleOddPick(poke.id));
       els.oddGrid.appendChild(btn);
     });
+
+    startOddRankedTimer();
   }
 
   function handleOddHint() {
-    if (oddState.answered || oddState.hintUsedThisRound || oddState.hintsLeft <= 0) return;
+    if (oddState.isRanked || oddState.answered || oddState.hintUsedThisRound || oddState.hintsLeft <= 0) return;
     const puzzle = oddState.puzzles[oddState.currentIndex];
     oddState.hintsLeft -= 1;
     oddState.hintUsedThisRound = true;
@@ -3826,6 +4069,7 @@
   function handleOddPick(pickedId) {
     if (oddState.answered) return;
     oddState.answered = true;
+    stopOddRankedTimer();
     els.oddHintBtn.disabled = true;
 
     const puzzle = oddState.puzzles[oddState.currentIndex];
@@ -3842,8 +4086,17 @@
       }
     });
 
+    const ptsDelta = oddState.isRanked
+      ? (isCorrect ? RANKED_RULES.odd.correct : RANKED_RULES.odd.wrong)
+      : (isCorrect ? 1 : 0);
+
     if (isCorrect) {
       oddState.score += 1;
+    }
+    if (oddState.isRanked) {
+      oddState.rankedPoints += ptsDelta;
+      els.oddHudScore.textContent = String(oddState.rankedPoints);
+    } else {
       els.oddHudScore.textContent = String(oddState.score);
     }
 
@@ -3851,14 +4104,19 @@
       oddId: puzzle.oddId,
       oddName: puzzle.oddName,
       ruleShort: puzzle.ruleShort,
-      correct: isCorrect
+      correct: isCorrect,
+      points: ptsDelta
     });
 
     els.oddFeedback.className = `feedback-box feedback-box--${isCorrect ? "correct" : "incorrect"}`;
     els.oddFeedbackIcon.textContent = isCorrect ? "✅" : "❌";
     els.oddFeedbackTitle.textContent = isCorrect
-      ? `Correct! ${puzzle.oddName} is the Odd One Out.`
-      : `Not quite! ${puzzle.oddName} was the Odd One Out.`;
+      ? (oddState.isRanked
+          ? `Correct! +${RANKED_RULES.odd.correct} pts — ${puzzle.oddName} is the Odd One Out.`
+          : `Correct! ${puzzle.oddName} is the Odd One Out.`)
+      : (oddState.isRanked
+          ? `Wrong! ${RANKED_RULES.odd.wrong} pts — ${puzzle.oddName} was the Odd One Out.`
+          : `Not quite! ${puzzle.oddName} was the Odd One Out.`);
     els.oddFeedbackDetail.textContent = puzzle.explanation;
     els.oddFeedback.hidden = false;
 
@@ -3867,6 +4125,7 @@
   }
 
   function handleOddNext() {
+    stopOddRankedTimer();
     if (oddState.currentIndex < oddState.puzzles.length - 1) {
       oddState.currentIndex += 1;
       renderOddPuzzle();
@@ -3876,6 +4135,7 @@
   }
 
   function showOddResults() {
+    stopOddRankedTimer();
     const items = oddState.history;
     const total = items.length;
     const correct = oddState.score;
@@ -3883,18 +4143,21 @@
     const accuracy = total ? Math.round((correct / total) * 100) : 0;
 
     els.oddResultsRank.textContent = getPerformanceMessage(accuracy);
-    els.oddResultsScore.textContent = String(correct);
-    els.oddResultsMax.textContent = `/ ${total}`;
+    els.oddResultsScore.textContent = oddState.isRanked ? String(oddState.rankedPoints) : String(correct);
+    els.oddResultsMax.textContent = oddState.isRanked ? `/ ${total * RANKED_RULES.odd.correct} pts` : `/ ${total}`;
     els.oddResultsCorrect.textContent = String(correct);
     els.oddResultsMissed.textContent = String(missed);
     els.oddResultsAccuracy.textContent = `${accuracy}%`;
 
     if (els.oddResultsAccountNote) {
       if (oddState.isRanked) {
-        const earnedRankedXp = correct * RANKED_XP_PER_CORRECT;
-        const accountUpdate = rewardActiveAccount(earnedRankedXp, 0, earnedRankedXp);
+        const earnedXp = Math.max(0, correct * 2);
+        const accountUpdate = rewardActiveAccount(earnedXp, 0, oddState.rankedPoints);
         if (accountUpdate) {
-          let note = `🏆 +${accountUpdate.earnedRankedXp} Ranked XP added to ${accountUpdate.userId} (Ranked Total: ${accountUpdate.rankedXp} XP · Level ${accountUpdate.newLevel})`;
+          const signedPts = accountUpdate.earnedRankedPoints >= 0
+            ? `+${accountUpdate.earnedRankedPoints}`
+            : String(accountUpdate.earnedRankedPoints);
+          let note = `🏆 ${signedPts} Ranked Points for ${accountUpdate.userId} (Total: ${accountUpdate.rankedPoints} pts · Level ${accountUpdate.newLevel})`;
           if (accountUpdate.leveledUp) {
             note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
           }
@@ -4307,6 +4570,25 @@
     els.puzzleQuitBtn.addEventListener("click", () => showScreen("menu"));
   }
 
+  // Ranked Leaderboard Modal
+  if (els.leaderboardBtn) {
+    els.leaderboardBtn.addEventListener("click", openLeaderboardModal);
+  }
+  if (els.leaderboardCloseBtn) {
+    els.leaderboardCloseBtn.addEventListener("click", closeLeaderboardModal);
+  }
+  if (els.leaderboardDoneBtn) {
+    els.leaderboardDoneBtn.addEventListener("click", closeLeaderboardModal);
+  }
+  if (els.leaderboardRefreshBtn) {
+    els.leaderboardRefreshBtn.addEventListener("click", renderLeaderboard);
+  }
+  if (els.leaderboardModal) {
+    els.leaderboardModal.addEventListener("click", (event) => {
+      if (event.target === els.leaderboardModal) closeLeaderboardModal();
+    });
+  }
+
   // Settings Modal
   els.settingsBtn.addEventListener("click", openSettingsModal);
   els.settingsCloseBtn.addEventListener("click", closeSettingsModal);
@@ -4414,6 +4696,7 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (els.leaderboardModal && !els.leaderboardModal.hidden) closeLeaderboardModal();
       if (!els.settingsModal.hidden) closeSettingsModal();
       if (!els.profileModal.hidden) closeProfileModal();
       if (!els.shopModal.hidden) closeShopModal();
