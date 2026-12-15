@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.5.0
+   Pokémon Shadow Challenge — v3.6.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -53,6 +53,117 @@
     return `<img class="${imgClass}" src="${getPokemonArtworkUrl(meta.id)}" alt="${escapeHtml(meta.name)}" />`;
   }
 
+  const BANNER_THEMES = {
+    default: {
+      key: "default",
+      name: "Classic",
+      icon: "✨",
+      cost: 0,
+      description: "Clean default trainer card."
+    },
+    fire: {
+      key: "fire",
+      name: "Fire",
+      icon: "🔥",
+      cost: 1000,
+      description: "Blazing flame waves & glowing embers."
+    },
+    grass: {
+      key: "grass",
+      name: "Grass",
+      icon: "🌿",
+      cost: 1000,
+      description: "Emerald hills, floating leaves & botanical crest."
+    },
+    water: {
+      key: "water",
+      name: "Water",
+      icon: "💧",
+      cost: 1000,
+      description: "Ocean wave layers, bubbles & droplet crest."
+    },
+    electric: {
+      key: "electric",
+      name: "Electric",
+      icon: "⚡",
+      cost: 1000,
+      description: "High-voltage lightning arcs & golden sparks."
+    }
+  };
+  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric"];
+  const VALID_BANNER_KEYS = new Set(Object.keys(BANNER_THEMES));
+
+  function getValidBannerKey(rawKey) {
+    const key = typeof rawKey === "string" ? rawKey.trim().toLowerCase() : "default";
+    return VALID_BANNER_KEYS.has(key) ? key : "default";
+  }
+
+  function normalizeOwnedBanners(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const out = [];
+    rawList.forEach((k) => {
+      const clean = getValidBannerKey(k);
+      if (clean !== "default" && !seen.has(clean)) {
+        seen.add(clean);
+        out.push(clean);
+      }
+    });
+    return out;
+  }
+
+  function getBannerGraphicSvg(bannerKey) {
+    const key = getValidBannerKey(bannerKey);
+    if (key === "water") {
+      return `
+        <svg class="banner-gfx" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,88 C75,58 145,108 235,76 C305,52 355,82 400,68 L400,120 L0,120 Z" fill="rgba(255,255,255,0.14)"/>
+          <path d="M0,100 C95,78 180,118 280,86 C335,68 375,92 400,84 L400,120 L0,120 Z" fill="rgba(255,255,255,0.18)"/>
+          <circle cx="248" cy="30" r="5" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.6"/>
+          <circle cx="266" cy="54" r="8" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.38)" stroke-width="1.6"/>
+          <circle cx="96" cy="24" r="3.5" fill="rgba(255,255,255,0.32)"/>
+          <path d="M336,18 C336,18 358,48 358,64 C358,76 348,86 336,86 C324,86 314,76 314,64 C314,48 336,18 336,18 Z" fill="rgba(255,255,255,0.14)"/>
+        </svg>
+      `;
+    }
+    if (key === "fire") {
+      return `
+        <svg class="banner-gfx" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,92 C60,64 115,104 185,72 C255,40 315,92 400,56 L400,120 L0,120 Z" fill="rgba(254,215,170,0.18)"/>
+          <path d="M0,104 C90,80 165,112 260,84 C320,66 365,94 400,78 L400,120 L0,120 Z" fill="rgba(254,240,138,0.18)"/>
+          <circle cx="242" cy="28" r="3.5" fill="rgba(254,240,138,0.65)"/>
+          <circle cx="272" cy="48" r="2.5" fill="rgba(255,255,255,0.55)"/>
+          <circle cx="110" cy="22" r="3" fill="rgba(254,240,138,0.5)"/>
+          <path d="M338,16 C352,34 362,48 358,66 C355,78 346,86 334,86 C322,86 312,76 314,62 C316,49 326,42 328,32 C332,38 334,42 336,42 C338,34 338,24 338,16 Z" fill="rgba(255,255,255,0.15)"/>
+        </svg>
+      `;
+    }
+    if (key === "grass") {
+      return `
+        <svg class="banner-gfx" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,94 C85,68 175,108 265,78 C325,58 368,78 400,66 L400,120 L0,120 Z" fill="rgba(255,255,255,0.14)"/>
+          <path d="M0,104 C110,84 210,114 310,88 C355,76 382,88 400,82 L400,120 L0,120 Z" fill="rgba(187,247,208,0.2)"/>
+          <ellipse cx="254" cy="34" rx="8" ry="4" transform="rotate(-28 254 34)" fill="rgba(255,255,255,0.28)"/>
+          <ellipse cx="104" cy="24" rx="6" ry="3" transform="rotate(22 104 24)" fill="rgba(255,255,255,0.24)"/>
+          <path d="M358,20 C328,24 312,46 314,76 C344,74 362,52 358,20 Z" fill="rgba(255,255,255,0.15)"/>
+          <path d="M316,74 L354,24" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+    if (key === "electric") {
+      return `
+        <svg class="banner-gfx" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="0,98 70,84 110,96 185,72 225,88 305,62 345,78 400,56" fill="none" stroke="rgba(254,240,138,0.34)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M0,106 C100,90 215,114 320,86 C360,76 385,84 400,78 L400,120 L0,120 Z" fill="rgba(254,240,138,0.14)"/>
+          <polygon points="344,14 316,58 334,58 322,94 360,46 340,46" fill="rgba(255,255,255,0.18)"/>
+          <circle cx="246" cy="30" r="3" fill="rgba(254,240,138,0.75)"/>
+          <circle cx="268" cy="52" r="2" fill="rgba(255,255,255,0.65)"/>
+        </svg>
+      `;
+    }
+    return "";
+  }
+
   const STORAGE_KEYS = {
     theme: "pokemon_shadow_challenge_theme_v1"
   };
@@ -82,6 +193,32 @@
     profileAvatarPicker: document.getElementById("profile-avatar-picker"),
     profileAvatarPickerClose: document.getElementById("profile-avatar-picker-close"),
     profileAvatarOptions: document.getElementById("profile-avatar-options"),
+    profileSummaryCard: document.getElementById("profile-summary-card"),
+    profileSummaryGfx: document.getElementById("profile-summary-gfx"),
+    profileBannerBtn: document.getElementById("profile-banner-btn"),
+    profileBannerPicker: document.getElementById("profile-banner-picker"),
+    profileBannerPickerClose: document.getElementById("profile-banner-picker-close"),
+    profileBannerOptions: document.getElementById("profile-banner-options"),
+    profileOpenBannerShopBtn: document.getElementById("profile-open-banner-shop-btn"),
+
+    // Public Trainer Profile Modal (v3.6.0)
+    publicProfileModal: document.getElementById("public-profile-modal"),
+    publicProfileCloseBtn: document.getElementById("public-profile-close-btn"),
+    publicProfileDoneBtn: document.getElementById("public-profile-done-btn"),
+    publicProfileSummaryCard: document.getElementById("public-profile-summary-card"),
+    publicProfileSummaryGfx: document.getElementById("public-profile-summary-gfx"),
+    publicProfileAvatar: document.getElementById("public-profile-avatar"),
+    publicProfileOnlineDot: document.getElementById("public-profile-online-dot"),
+    publicProfileName: document.getElementById("public-profile-name"),
+    publicProfileLevel: document.getElementById("public-profile-level"),
+    publicProfileXp: document.getElementById("public-profile-xp"),
+    publicProfileBadgeRow: document.getElementById("public-profile-badge-row"),
+    publicProfileLoading: document.getElementById("public-profile-loading"),
+    publicProfileExtra: document.getElementById("public-profile-extra"),
+    publicProfileCollectionTotal: document.getElementById("public-profile-collection-total"),
+    publicProfileRarityCounts: document.getElementById("public-profile-rarity-counts"),
+    publicProfileShowcaseHeading: document.getElementById("public-profile-showcase-heading"),
+    publicProfileShowcaseGrid: document.getElementById("public-profile-showcase-grid"),
     settingsBtn: document.getElementById("settings-btn"),
 
     menuScreen: document.getElementById("menu-screen"),
@@ -392,10 +529,12 @@
     shopTabs: document.getElementById("shop-tabs"),
     shopTabEggs: document.getElementById("shop-tab-eggs"),
     shopTabPokeballs: document.getElementById("shop-tab-pokeballs"),
+    shopTabBanners: document.getElementById("shop-tab-banners"),
     shopPcBalance: document.getElementById("shop-pc-balance"),
     shopNotice: document.getElementById("shop-notice"),
     eggShopGrid: document.getElementById("egg-shop-grid"),
     pokeballShopGrid: document.getElementById("pokeball-shop-grid"),
+    bannerShopGrid: document.getElementById("banner-shop-grid"),
     shopCloseBtn: document.getElementById("shop-close-btn"),
     shopDoneBtn: document.getElementById("shop-done-btn"),
     shopOpenCollectionBtn: document.getElementById("shop-open-collection-btn"),
@@ -562,6 +701,7 @@
   function syncBodyScrollLock() {
     const anyOpen =
       !els.leaderboardModal.hidden ||
+      (els.publicProfileModal && !els.publicProfileModal.hidden) ||
       !els.settingsModal.hidden ||
       !els.profileModal.hidden ||
       !els.shopModal.hidden ||
@@ -577,7 +717,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.5.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.6.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -752,6 +892,8 @@
       bestScores: row.best_scores && typeof row.best_scores === "object" ? row.best_scores : {},
       sizeBestStreak: Math.max(0, Number(row.size_best_streak) || 0),
       avatarId: getValidAvatarId(row.avatar_id),
+      ownedBanners: normalizeOwnedBanners(row.owned_banners),
+      equippedBanner: getValidBannerKey(row.equipped_banner),
       createdAt: row.created_at || new Date().toISOString()
     });
   }
@@ -773,6 +915,8 @@
             best_scores: account.bestScores && typeof account.bestScores === "object" ? account.bestScores : {},
             size_best_streak: Math.max(0, Number(account.sizeBestStreak) || 0),
             avatar_id: getValidAvatarId(account.avatarId),
+            owned_banners: normalizeOwnedBanners(account.ownedBanners),
+            equipped_banner: getValidBannerKey(account.equippedBanner),
             last_seen_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
           },
@@ -911,6 +1055,10 @@
     account.rankedPoints = Number(account.rankedPoints) || 0;
     account.pokeCoins = Number(account.pokeCoins) || 0;
     account.avatarId = getValidAvatarId(account.avatarId);
+    account.ownedBanners = normalizeOwnedBanners(account.ownedBanners);
+    const reqBanner = getValidBannerKey(account.equippedBanner);
+    account.equippedBanner =
+      reqBanner === "default" || account.ownedBanners.includes(reqBanner) ? reqBanner : "default";
     if (!account.collection || typeof account.collection !== "object") {
       account.collection = {};
     }
@@ -1141,8 +1289,64 @@
 
   function setAvatarPickerOpen(isOpen) {
     if (!els.profileAvatarPicker || !els.profileAvatarBtn) return;
+    if (isOpen) setBannerPickerOpen(false);
     els.profileAvatarPicker.hidden = !isOpen;
     els.profileAvatarBtn.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function setBannerPickerOpen(isOpen) {
+    if (!els.profileBannerPicker || !els.profileBannerBtn) return;
+    if (isOpen && els.profileAvatarPicker) {
+      els.profileAvatarPicker.hidden = true;
+      if (els.profileAvatarBtn) els.profileAvatarBtn.setAttribute("aria-expanded", "false");
+    }
+    els.profileBannerPicker.hidden = !isOpen;
+    els.profileBannerBtn.setAttribute("aria-expanded", String(isOpen));
+  }
+
+  function selectProfileBanner(bannerKey) {
+    const clean = getValidBannerKey(bannerKey);
+    const account = getActiveAccount();
+    if (!account || !state.currentUser) return;
+    if (clean !== "default" && !account.ownedBanners.includes(clean)) return;
+
+    const accounts = loadAccounts();
+    if (!accounts[state.currentUser]) return;
+    accounts[state.currentUser].equippedBanner = clean;
+    saveAccounts(accounts);
+    renderProfileAccountView();
+    if (els.shopModal && !els.shopModal.hidden) {
+      renderBannerShop();
+    }
+    setBannerPickerOpen(false);
+  }
+
+  function renderProfileBannerOptions(account) {
+    if (!els.profileBannerOptions || !account) return;
+    els.profileBannerOptions.innerHTML = "";
+    const available = ["default", ...account.ownedBanners];
+    available.forEach((key) => {
+      const theme = BANNER_THEMES[key];
+      if (!theme) return;
+      const isSelected = account.equippedBanner === key;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `banner-picker-option${isSelected ? " is-selected" : ""}`;
+      btn.setAttribute("data-banner", key);
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(isSelected));
+      btn.innerHTML = `
+        <span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(key)}</span>
+        <span class="banner-picker-option__label">${theme.icon} ${escapeHtml(theme.name)}</span>
+      `;
+      btn.addEventListener("click", () => selectProfileBanner(key));
+      els.profileBannerOptions.appendChild(btn);
+    });
+
+    if (els.profileOpenBannerShopBtn) {
+      const ownsAll = SHOP_BANNER_KEYS.every((k) => account.ownedBanners.includes(k));
+      els.profileOpenBannerShopBtn.hidden = ownsAll;
+    }
   }
 
   function selectProfileAvatar(avatarId) {
@@ -1183,6 +1387,7 @@
     const account = getActiveAccount();
     if (!account) {
       setAvatarPickerOpen(false);
+      setBannerPickerOpen(false);
       els.profileAuthView.hidden = false;
       els.profileAccountView.hidden = true;
       return;
@@ -1197,7 +1402,14 @@
     if (els.profileAvatarContent) {
       els.profileAvatarContent.innerHTML = renderAvatarInnerHtml(account.avatarId, "🧢", "profile-avatar-img");
     }
+    if (els.profileSummaryCard) {
+      els.profileSummaryCard.setAttribute("data-banner", account.equippedBanner || "default");
+    }
+    if (els.profileSummaryGfx) {
+      els.profileSummaryGfx.innerHTML = getBannerGraphicSvg(account.equippedBanner || "default");
+    }
     renderProfileAvatarOptions(account.avatarId);
+    renderProfileBannerOptions(account);
 
     els.profileUserIdDisplay.textContent = account.userId;
     els.profileTierLabel.textContent = `Level ${lvlInfo.level}`;
@@ -1780,13 +1992,26 @@
         const avatarId = isMe && state.cloudAccount
           ? getValidAvatarId(state.cloudAccount.avatarId ?? row.avatar_id)
           : getValidAvatarId(row.avatar_id);
+        const rowBanner = isMe && state.cloudAccount
+          ? getValidBannerKey(state.cloudAccount.equippedBanner ?? row.equipped_banner)
+          : getValidBannerKey(row.equipped_banner);
         const lastSeenMs = row.last_seen_at ? Date.parse(row.last_seen_at) : NaN;
         const isOnline = isMe || (Number.isFinite(lastSeenMs) && (Date.now() - lastSeenMs) <= ONLINE_THRESHOLD_MS);
         const avatarInner = renderAvatarInnerHtml(avatarId, "🧢", "leaderboard-avatar-img");
 
         const li = document.createElement("li");
-        li.className = `leaderboard-row${rank <= 3 ? ` leaderboard-row--top${rank}` : ""}${isMe ? " is-me" : ""}`;
-        li.innerHTML = `
+        li.className = `leaderboard-row leaderboard-row--clickable${rank <= 3 ? ` leaderboard-row--top${rank}` : ""}${isMe ? " is-me" : ""}`;
+        li.setAttribute("role", "button");
+        li.setAttribute("tabindex", "0");
+        li.setAttribute("aria-label", `View ${row.username || "Trainer"}'s profile`);
+        if (rowBanner !== "default") {
+          li.setAttribute("data-banner", rowBanner);
+        }
+        li.innerHTML = `${
+          rowBanner !== "default"
+            ? `<span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(rowBanner)}</span>`
+            : ""
+        }
           <span class="leaderboard-rank">${rankLabel}</span>
           <span class="leaderboard-avatar-wrap">
             <span class="leaderboard-avatar" aria-hidden="true">${avatarInner}</span>${
@@ -1802,6 +2027,27 @@
             <span class="leaderboard-pts-unit">pts</span>
           </div>
         `;
+        const openHandler = () =>
+          openPublicProfileModal(
+            {
+              id: row.id,
+              username: row.username || "Trainer",
+              xp,
+              ranked_xp: pts,
+              avatar_id: avatarId,
+              equipped_banner: rowBanner,
+              isOnline,
+              isMe
+            },
+            rank
+          );
+        li.addEventListener("click", openHandler);
+        li.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openHandler();
+          }
+        });
         frag.appendChild(li);
       });
 
@@ -1832,6 +2078,192 @@
   function closeLeaderboardModal() {
     stopLeaderboardAutoRefresh();
     els.leaderboardModal.hidden = true;
+    syncBodyScrollLock();
+  }
+
+  function renderPublicProfileSummary(profile, rank) {
+    const xp = Math.max(0, Number(profile.xp) || 0);
+    const rankedPts = Math.max(0, Number(profile.ranked_xp) || 0);
+    const lvlInfo = getLevelInfo(xp);
+    const bannerKey = getValidBannerKey(profile.equipped_banner);
+    const avatarId = getValidAvatarId(profile.avatar_id);
+    const badge = getHighestRankedBadge(rankedPts);
+    const rankEmoji = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "🏆";
+
+    if (els.publicProfileSummaryCard) {
+      els.publicProfileSummaryCard.setAttribute("data-banner", bannerKey);
+    }
+    if (els.publicProfileSummaryGfx) {
+      els.publicProfileSummaryGfx.innerHTML = getBannerGraphicSvg(bannerKey);
+    }
+    if (els.publicProfileAvatar) {
+      els.publicProfileAvatar.innerHTML = renderAvatarInnerHtml(avatarId, "🧢", "profile-avatar-img");
+    }
+    if (els.publicProfileOnlineDot) {
+      els.publicProfileOnlineDot.hidden = !profile.isOnline;
+    }
+    if (els.publicProfileName) {
+      els.publicProfileName.textContent = profile.username || "Trainer";
+    }
+    if (els.publicProfileLevel) {
+      els.publicProfileLevel.textContent = `Level ${lvlInfo.level}`;
+    }
+    if (els.publicProfileXp) {
+      els.publicProfileXp.textContent = String(xp);
+    }
+
+    if (els.publicProfileBadgeRow) {
+      const badgeIcon = badge ? badge.icon : "🛡️";
+      const badgeName = badge ? badge.name : "Unranked";
+      const badgeClass = badge ? `tier-badge--${badge.key} is-unlocked` : "is-unranked";
+      els.publicProfileBadgeRow.className = `public-single-badge-row ${badgeClass}`;
+      els.publicProfileBadgeRow.innerHTML = `
+        <div class="public-single-badge-left">
+          <span class="public-single-badge-icon" aria-hidden="true">${badgeIcon}</span>
+          <div class="public-single-badge-meta">
+            <span class="public-single-badge-name">${escapeHtml(badgeName)}</span>
+            <span class="public-single-badge-pts">${rankedPts} Ranked Points</span>
+          </div>
+        </div>
+        <div class="public-single-badge-rank">
+          <span class="public-rank-pill">${rankEmoji} Rank #${rank}</span>
+        </div>
+      `;
+    }
+  }
+
+  function renderPublicProfileCollection(rawCollection, rawFeaturedIds, xp) {
+    if (!els.publicProfileExtra) return;
+    const tempAccount = normalizeAccount({
+      totalPoints: xp,
+      collection: rawCollection && typeof rawCollection === "object" ? rawCollection : {},
+      featuredIds: Array.isArray(rawFeaturedIds) ? rawFeaturedIds : []
+    });
+
+    const entries = Object.values(tempAccount.collection);
+    const countsByRarity = { common: 0, epic: 0, rare: 0, legendary: 0, mythical: 0 };
+    entries.forEach((item) => {
+      const r = countsByRarity[item.rarity] !== undefined ? item.rarity : "common";
+      countsByRarity[r] += 1;
+    });
+
+    if (els.publicProfileCollectionTotal) {
+      els.publicProfileCollectionTotal.textContent = `${entries.length} Total`;
+    }
+    if (els.publicProfileRarityCounts) {
+      els.publicProfileRarityCounts.innerHTML = "";
+      ["common", "epic", "rare", "legendary", "mythical"].forEach((rarityKey) => {
+        const chip = document.createElement("span");
+        chip.className = `rarity-stat-chip rarity-pill--${rarityKey}`;
+        chip.textContent = `${RARITY_META[rarityKey].label}: ${countsByRarity[rarityKey]}`;
+        els.publicProfileRarityCounts.appendChild(chip);
+      });
+    }
+
+    const maxSlots = getMaxShowcaseSlots(xp);
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    const featured = (tempAccount.featuredIds || [])
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .slice(0, maxSlots);
+
+    if (els.publicProfileShowcaseHeading) {
+      els.publicProfileShowcaseHeading.textContent = `Featured Pokémon (${featured.length}/${maxSlots})`;
+    }
+    if (els.publicProfileShowcaseGrid) {
+      els.publicProfileShowcaseGrid.innerHTML = "";
+      for (let i = 0; i < 4; i += 1) {
+        const slot = document.createElement("div");
+        if (i >= maxSlots) {
+          slot.className = "showcase-slot showcase-slot--locked";
+          slot.innerHTML = `
+            <span class="showcase-slot__lock" aria-hidden="true">🔒</span>
+            <span class="showcase-slot__lock-tier">${i === 2 ? "Level 10" : "Level 25"}</span>
+          `;
+        } else if (featured[i]) {
+          const poke = featured[i];
+          const primaryType = (poke.types && poke.types[0] ? poke.types[0] : "Normal").toLowerCase();
+          const typeClass = poke.rarity === "mythical" ? "type-bg--mythical" : `type-bg--${primaryType}`;
+          slot.className = `showcase-slot showcase-slot--filled ${typeClass} showcase-slot--${poke.rarity}`;
+          slot.innerHTML = `
+            <img class="showcase-slot__img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" decoding="async" />
+            <span class="showcase-slot__name">${escapeHtml(poke.name)}</span>
+            <span class="rarity-dot rarity-pill--${poke.rarity}">${escapeHtml(RARITY_META[poke.rarity]?.label || poke.rarity)}</span>
+          `;
+        } else {
+          slot.className = "showcase-slot showcase-slot--empty";
+          slot.innerHTML = `<span class="showcase-slot__hint">Empty</span>`;
+        }
+        els.publicProfileShowcaseGrid.appendChild(slot);
+      }
+    }
+
+    els.publicProfileExtra.hidden = false;
+  }
+
+  async function openPublicProfileModal(summaryRow, rank) {
+    if (!els.publicProfileModal) return;
+    renderPublicProfileSummary(summaryRow, rank);
+
+    if (els.publicProfileExtra) els.publicProfileExtra.hidden = true;
+    if (els.publicProfileLoading) {
+      els.publicProfileLoading.textContent = "Loading Pokémon showcase...";
+      els.publicProfileLoading.hidden = false;
+    }
+
+    els.publicProfileModal.hidden = false;
+    syncBodyScrollLock();
+
+    if (summaryRow.isMe && state.cloudAccount) {
+      if (els.publicProfileLoading) els.publicProfileLoading.hidden = true;
+      renderPublicProfileCollection(
+        state.cloudAccount.collection,
+        state.cloudAccount.featuredIds,
+        state.cloudAccount.totalPoints
+      );
+      return;
+    }
+
+    if (!supabaseClient || !summaryRow.id) {
+      if (els.publicProfileLoading) els.publicProfileLoading.hidden = true;
+      return;
+    }
+
+    try {
+      const { data, error } = await supabaseClient.rpc("get_public_trainer_profile", {
+        target_id: summaryRow.id
+      });
+      if (els.publicProfileModal.hidden) return;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (error || !row) {
+        if (els.publicProfileLoading) els.publicProfileLoading.hidden = true;
+        return;
+      }
+
+      const lastSeenMs = row.last_seen_at ? Date.parse(row.last_seen_at) : NaN;
+      const isOnline = summaryRow.isMe || (Number.isFinite(lastSeenMs) && (Date.now() - lastSeenMs) <= ONLINE_THRESHOLD_MS);
+      renderPublicProfileSummary(
+        {
+          ...summaryRow,
+          username: row.username || summaryRow.username,
+          xp: row.xp,
+          ranked_xp: row.ranked_xp,
+          avatar_id: row.avatar_id,
+          equipped_banner: row.equipped_banner,
+          isOnline
+        },
+        rank
+      );
+      if (els.publicProfileLoading) els.publicProfileLoading.hidden = true;
+      renderPublicProfileCollection(row.collection, row.featured_ids, Math.max(0, Number(row.xp) || 0));
+    } catch {
+      if (els.publicProfileLoading) els.publicProfileLoading.hidden = true;
+    }
+  }
+
+  function closePublicProfileModal() {
+    if (!els.publicProfileModal) return;
+    els.publicProfileModal.hidden = true;
     syncBodyScrollLock();
   }
 
@@ -1994,27 +2426,122 @@
   }
 
   function setShopTab(tab) {
-    state.shopTab = tab === "pokeballs" ? "pokeballs" : "eggs";
-    const isPokeballs = state.shopTab === "pokeballs";
+    const normalized = tab === "pokeballs" || tab === "banners" ? tab : "eggs";
+    state.shopTab = normalized;
+    const tabIndex = normalized === "eggs" ? "0" : normalized === "pokeballs" ? "1" : "2";
 
     if (els.shopTabs) {
-      els.shopTabs.classList.toggle("is-register", isPokeballs);
+      els.shopTabs.setAttribute("data-tab-index", tabIndex);
     }
     if (els.shopTabEggs) {
-      els.shopTabEggs.classList.toggle("is-active", !isPokeballs);
-      els.shopTabEggs.setAttribute("aria-selected", String(!isPokeballs));
+      els.shopTabEggs.classList.toggle("is-active", normalized === "eggs");
+      els.shopTabEggs.setAttribute("aria-selected", String(normalized === "eggs"));
     }
     if (els.shopTabPokeballs) {
-      els.shopTabPokeballs.classList.toggle("is-active", isPokeballs);
-      els.shopTabPokeballs.setAttribute("aria-selected", String(isPokeballs));
+      els.shopTabPokeballs.classList.toggle("is-active", normalized === "pokeballs");
+      els.shopTabPokeballs.setAttribute("aria-selected", String(normalized === "pokeballs"));
     }
-    if (els.eggShopGrid) els.eggShopGrid.hidden = isPokeballs;
-    if (els.pokeballShopGrid) els.pokeballShopGrid.hidden = !isPokeballs;
+    if (els.shopTabBanners) {
+      els.shopTabBanners.classList.toggle("is-active", normalized === "banners");
+      els.shopTabBanners.setAttribute("aria-selected", String(normalized === "banners"));
+    }
+    if (els.eggShopGrid) els.eggShopGrid.hidden = normalized !== "eggs";
+    if (els.pokeballShopGrid) els.pokeballShopGrid.hidden = normalized !== "pokeballs";
+    if (els.bannerShopGrid) els.bannerShopGrid.hidden = normalized !== "banners";
+  }
+
+  function renderBannerShop() {
+    if (!els.bannerShopGrid) return;
+    const account = getActiveAccount();
+    const balance = account ? account.pokeCoins : 0;
+    els.shopPcBalance.textContent = `🪙 ${balance} PC`;
+
+    els.bannerShopGrid.innerHTML = "";
+    SHOP_BANNER_KEYS.forEach((key) => {
+      const theme = BANNER_THEMES[key];
+      const isOwned = Boolean(account && account.ownedBanners.includes(key));
+      const isEquipped = Boolean(account && account.equippedBanner === key);
+      const canAfford = Boolean(account && balance >= theme.cost);
+
+      let btnText = "Sign In to Buy";
+      let btnDisabled = true;
+      let btnClass = "btn btn--sm btn--block btn--primary";
+      if (account) {
+        if (isEquipped) {
+          btnText = "✓ Equipped";
+          btnDisabled = true;
+          btnClass = "btn btn--sm btn--block btn--secondary";
+        } else if (isOwned) {
+          btnText = "Equip Banner";
+          btnDisabled = false;
+          btnClass = "btn btn--sm btn--block btn--primary";
+        } else if (canAfford) {
+          btnText = `Buy (${theme.cost} PC)`;
+          btnDisabled = false;
+          btnClass = "btn btn--sm btn--block btn--primary";
+        } else {
+          btnText = `Need ${theme.cost} PC`;
+          btnDisabled = true;
+        }
+      }
+
+      const card = document.createElement("div");
+      card.className = "egg-card banner-shop-card";
+      card.innerHTML = `
+        <div class="banner-shop-preview" data-banner="${key}">
+          <span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(key)}</span>
+          <span class="banner-shop-preview__badge">${theme.icon} ${escapeHtml(theme.name)}</span>
+        </div>
+        <h3 class="egg-card__title">${escapeHtml(theme.name)} Banner</h3>
+        <p class="egg-card__desc">${escapeHtml(theme.description)}</p>
+        <div class="egg-card__price">${isOwned ? "Owned" : `🪙 ${theme.cost} PC`}</div>
+        <button
+          type="button"
+          class="${btnClass}"
+          data-buy-banner="${key}"
+          ${btnDisabled ? "disabled" : ""}
+        >
+          ${btnText}
+        </button>
+      `;
+      const actionBtn = card.querySelector(`[data-buy-banner="${key}"]`);
+      actionBtn.addEventListener("click", () => handleBuyOrEquipBanner(key));
+      els.bannerShopGrid.appendChild(card);
+    });
+  }
+
+  function handleBuyOrEquipBanner(bannerKey) {
+    const theme = BANNER_THEMES[bannerKey];
+    if (!theme || bannerKey === "default" || !state.currentUser) return;
+
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account) return;
+
+    if (account.ownedBanners.includes(bannerKey)) {
+      account.equippedBanner = bannerKey;
+    } else {
+      if (account.pokeCoins < theme.cost) return;
+      account.pokeCoins -= theme.cost;
+      account.ownedBanners.push(bannerKey);
+      account.equippedBanner = bannerKey;
+    }
+
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+    renderEggShop();
+    renderPokeballShop();
+    renderBannerShop();
+    if (!els.profileModal.hidden) {
+      renderProfileAccountView();
+    }
   }
 
   function openShopModal(initialTab) {
     renderEggShop();
     renderPokeballShop();
+    renderBannerShop();
     setShopTab(initialTab || state.shopTab || "eggs");
     els.shopModal.hidden = false;
     syncBodyScrollLock();
@@ -4853,6 +5380,32 @@
   if (els.profileAvatarPickerClose) {
     els.profileAvatarPickerClose.addEventListener("click", () => setAvatarPickerOpen(false));
   }
+  if (els.profileBannerBtn) {
+    els.profileBannerBtn.addEventListener("click", () => {
+      if (!els.profileBannerPicker) return;
+      setBannerPickerOpen(els.profileBannerPicker.hidden);
+    });
+  }
+  if (els.profileBannerPickerClose) {
+    els.profileBannerPickerClose.addEventListener("click", () => setBannerPickerOpen(false));
+  }
+  if (els.profileOpenBannerShopBtn) {
+    els.profileOpenBannerShopBtn.addEventListener("click", () => {
+      closeProfileModal();
+      openShopModal("banners");
+    });
+  }
+  if (els.publicProfileCloseBtn) {
+    els.publicProfileCloseBtn.addEventListener("click", closePublicProfileModal);
+  }
+  if (els.publicProfileDoneBtn) {
+    els.publicProfileDoneBtn.addEventListener("click", closePublicProfileModal);
+  }
+  if (els.publicProfileModal) {
+    els.publicProfileModal.addEventListener("click", (event) => {
+      if (event.target === els.publicProfileModal) closePublicProfileModal();
+    });
+  }
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && state.authUser) {
       touchOnlinePresence();
@@ -4897,6 +5450,9 @@
   }
   if (els.shopTabPokeballs) {
     els.shopTabPokeballs.addEventListener("click", () => setShopTab("pokeballs"));
+  }
+  if (els.shopTabBanners) {
+    els.shopTabBanners.addEventListener("click", () => setShopTab("banners"));
   }
   els.shopOpenCollectionBtn.addEventListener("click", () => {
     closeShopModal();
@@ -4946,6 +5502,10 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (els.publicProfileModal && !els.publicProfileModal.hidden) {
+        closePublicProfileModal();
+        return;
+      }
       if (els.leaderboardModal && !els.leaderboardModal.hidden) closeLeaderboardModal();
       if (!els.settingsModal.hidden) closeSettingsModal();
       if (!els.profileModal.hidden) closeProfileModal();

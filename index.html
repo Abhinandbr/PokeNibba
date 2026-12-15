@@ -1611,6 +1611,85 @@
     </div>
   </div>
 
+  <!-- ==================== PUBLIC TRAINER PROFILE MODAL (v3.6.0) ==================== -->
+  <div
+    id="public-profile-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="public-profile-title"
+    hidden
+  >
+    <div class="modal-card modal-card--profile">
+      <div class="modal-header">
+        <div>
+          <h2 id="public-profile-title" class="modal-title">Trainer Card</h2>
+          <p class="modal-subtitle">Public Ranked Profile</p>
+        </div>
+        <button
+          type="button"
+          id="public-profile-close-btn"
+          class="modal-close-btn"
+          aria-label="Close Trainer Card"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="public-profile-summary-card" class="profile-summary-card profile-summary-card--banner" data-banner="default">
+        <div id="public-profile-summary-gfx" class="banner-gfx-layer" aria-hidden="true"></div>
+        <div class="profile-identity">
+          <span class="public-avatar-wrap">
+            <span id="public-profile-avatar" class="profile-avatar">🧢</span>
+            <span id="public-profile-online-dot" class="leaderboard-online-dot" title="Active now" aria-label="Online" hidden></span>
+          </span>
+          <div>
+            <div id="public-profile-name" class="profile-userid">Trainer</div>
+            <div id="public-profile-level" class="profile-tier-label">Level 1</div>
+          </div>
+        </div>
+        <div class="profile-stats-right">
+          <div class="profile-points-box">
+            <span class="profile-points-num" id="public-profile-xp">0</span>
+            <span class="profile-points-unit">XP</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="public-badge-section">
+        <div class="collection-header">
+          <h3 class="badges-heading">Ranked Status</h3>
+        </div>
+        <div id="public-profile-badge-row" class="public-single-badge-row"></div>
+      </div>
+
+      <div id="public-profile-loading" class="leaderboard-status" hidden>Loading Pokémon showcase...</div>
+
+      <div id="public-profile-extra" hidden>
+        <div class="profile-stats-section">
+          <div class="collection-header">
+            <h3 class="badges-heading">Collection Summary</h3>
+            <span id="public-profile-collection-total" class="collection-count-label">0 Total</span>
+          </div>
+          <div id="public-profile-rarity-counts" class="profile-rarity-counts"></div>
+        </div>
+
+        <div class="profile-showcase-section">
+          <div class="collection-header">
+            <h3 id="public-profile-showcase-heading" class="badges-heading">Featured Pokémon</h3>
+          </div>
+          <div id="public-profile-showcase-grid" class="profile-showcase-grid"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="public-profile-done-btn" class="btn btn--sm btn--primary">
+          Back to Leaderboard
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SETTINGS MODAL ==================== -->
   <div
     id="settings-modal"
@@ -1881,7 +1960,8 @@
 
       <!-- Account View (when signed in) -->
       <div id="profile-account-view" hidden>
-        <div class="profile-summary-card">
+        <div id="profile-summary-card" class="profile-summary-card profile-summary-card--banner" data-banner="default">
+          <div id="profile-summary-gfx" class="banner-gfx-layer" aria-hidden="true"></div>
           <div class="profile-identity">
             <button
               type="button"
@@ -1896,7 +1976,18 @@
             </button>
             <div>
               <div id="profile-userid-display" class="profile-userid">Trainer</div>
-              <div id="profile-tier-label" class="profile-tier-label">Level 1</div>
+              <div class="profile-sub-pills">
+                <div id="profile-tier-label" class="profile-tier-label">Level 1</div>
+                <button
+                  type="button"
+                  id="profile-banner-btn"
+                  class="profile-banner-toggle-btn"
+                  aria-expanded="false"
+                  title="Change your profile banner theme"
+                >
+                  🎨 Banner
+                </button>
+              </div>
             </div>
           </div>
           <div class="profile-stats-right">
@@ -1909,6 +2000,24 @@
               <span class="profile-points-unit">🪙 PC</span>
             </div>
           </div>
+        </div>
+
+        <div id="profile-banner-picker" class="avatar-picker-panel" hidden>
+          <div class="avatar-picker-header">
+            <span class="avatar-picker-title">Choose Banner Theme</span>
+            <button
+              type="button"
+              id="profile-banner-picker-close"
+              class="avatar-picker-close"
+              aria-label="Close banner picker"
+            >
+              ✕
+            </button>
+          </div>
+          <div id="profile-banner-options" class="banner-picker-grid" role="radiogroup" aria-label="Owned banner themes"></div>
+          <button type="button" id="profile-open-banner-shop-btn" class="btn btn--ghost btn--sm banner-shop-shortcut">
+            🛍️ Buy more banners in Shop (1000 PC)
+          </button>
         </div>
 
         <div id="profile-avatar-picker" class="avatar-picker-panel" hidden>
@@ -2002,7 +2111,7 @@
         </button>
       </div>
 
-      <div id="shop-tabs" class="auth-tabs shop-tabs" role="tablist" aria-label="Shop category">
+      <div id="shop-tabs" class="auth-tabs shop-tabs shop-tabs--three" data-tab-index="0" role="tablist" aria-label="Shop category">
         <span class="auth-tabs__slider" aria-hidden="true"></span>
         <button
           type="button"
@@ -2011,7 +2120,7 @@
           role="tab"
           aria-selected="true"
         >
-          🥚 Egg Shop
+          🥚 Eggs
         </button>
         <button
           type="button"
@@ -2020,7 +2129,16 @@
           role="tab"
           aria-selected="false"
         >
-          🔴 Pokéball Shop
+          🔴 Pokéballs
+        </button>
+        <button
+          type="button"
+          id="shop-tab-banners"
+          class="auth-tab"
+          role="tab"
+          aria-selected="false"
+        >
+          🎨 Banners
         </button>
       </div>
 
@@ -2028,6 +2146,7 @@
 
       <div id="egg-shop-grid" class="egg-shop-grid"></div>
       <div id="pokeball-shop-grid" class="egg-shop-grid" hidden></div>
+      <div id="banner-shop-grid" class="banner-shop-grid" hidden></div>
 
       <div class="modal-footer">
         <button type="button" id="shop-open-collection-btn" class="btn btn--sm btn--secondary">
