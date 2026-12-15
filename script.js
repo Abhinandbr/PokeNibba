@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.2.0
+   Pokémon Shadow Challenge — v3.3.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -429,6 +429,7 @@
 
     pendingOpening: null, // { kind: "egg" | "pokeball", key: string }
     eggCracking: false,
+    returnToShopTab: null,
 
     collectionFilters: {
       type: "all",
@@ -538,7 +539,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.2.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.3.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1624,6 +1625,7 @@
         li.className = `leaderboard-row${rank <= 3 ? ` leaderboard-row--top${rank}` : ""}${isMe ? " is-me" : ""}`;
         li.innerHTML = `
           <span class="leaderboard-rank">${rankLabel}</span>
+          <span class="leaderboard-avatar" aria-hidden="true">🧢</span>
           <div class="leaderboard-player">
             <span class="leaderboard-name">${escapeHtml(row.username || "Trainer")}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}</span>
             <span class="leaderboard-sub">Lv.${lvl}${badge ? ` · ${badge.icon} ${escapeHtml(badge.name)}` : ""}</span>
@@ -1902,6 +1904,7 @@
     saveAccounts(accounts);
     updateHeaderAccountUI();
 
+    state.returnToShopTab = kind === "pokeball" ? "pokeballs" : "eggs";
     closeShopModal();
     openCrackModal(kind, itemKey);
   }
@@ -2039,6 +2042,12 @@
   function closeEggCrackModal() {
     if (state.pendingOpening) return;
     els.eggCrackModal.hidden = true;
+    const returnTab = state.returnToShopTab;
+    state.returnToShopTab = null;
+    if (returnTab) {
+      openShopModal(returnTab);
+      return;
+    }
     syncBodyScrollLock();
   }
 

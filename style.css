@@ -4934,7 +4934,7 @@ body {
 .leaderboard-list {
   list-style: none;
   margin: 0 0 14px;
-  padding: 0;
+  padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -4944,13 +4944,26 @@ body {
 
 .leaderboard-row {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 32px 36px 1fr auto;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
   border: 1.5px solid var(--border-color);
+}
+
+.leaderboard-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1.5px solid rgba(59, 130, 246, 0.25);
+  flex-shrink: 0;
 }
 
 .leaderboard-row--top1 {
@@ -4969,7 +4982,9 @@ body {
 }
 
 .leaderboard-row.is-me {
-  box-shadow: 0 0 0 2px var(--poke-blue);
+  border-color: var(--poke-blue);
+  border-width: 2px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
 }
 
 .leaderboard-rank {

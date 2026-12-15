@@ -1,4 +1,4 @@
-const APP_VERSION = "v3.2.0";
+const APP_VERSION = "v3.3.0";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Evolution Catalog & Shops (v2.0.0)
