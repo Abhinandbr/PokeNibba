@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.7.0
+   Pokémon Shadow Challenge — v3.7.1
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -88,9 +88,17 @@
       icon: "⚡",
       cost: 1000,
       description: "High-voltage lightning arcs & golden sparks."
+    },
+    arceus: {
+      key: "arceus",
+      name: "Arceus",
+      icon: "🌟",
+      cost: 0,
+      minRankedPoints: 5000,
+      description: "Animated celestial ring & divine aura. Unlocks at Master (5000 pts)."
     }
   };
-  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric"];
+  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "arceus"];
   const VALID_BANNER_KEYS = new Set(Object.keys(BANNER_THEMES));
 
   function getValidBannerKey(rawKey) {
@@ -158,6 +166,37 @@
           <polygon points="344,14 316,58 334,58 322,94 360,46 340,46" fill="rgba(255,255,255,0.18)"/>
           <circle cx="246" cy="30" r="3" fill="rgba(254,240,138,0.75)"/>
           <circle cx="268" cy="52" r="2" fill="rgba(255,255,255,0.65)"/>
+        </svg>
+      `;
+    }
+    if (key === "arceus") {
+      return `
+        <svg class="banner-gfx banner-gfx--arceus" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="arceusHalo" cx="76%" cy="50%" r="48%">
+              <stop offset="0%" stop-color="rgba(254,240,138,0.55)"/>
+              <stop offset="45%" stop-color="rgba(245,158,11,0.22)"/>
+              <stop offset="100%" stop-color="rgba(245,158,11,0)"/>
+            </radialGradient>
+          </defs>
+          <rect x="0" y="0" width="400" height="120" fill="url(#arceusHalo)" class="arceus-aura"/>
+          <g class="arceus-wheel-spin" style="transform-origin: 318px 60px;">
+            <circle cx="318" cy="60" r="38" fill="none" stroke="rgba(253,224,71,0.62)" stroke-width="3.5" stroke-dasharray="14 8"/>
+            <circle cx="318" cy="60" r="26" fill="none" stroke="rgba(255,251,235,0.55)" stroke-width="2"/>
+            <line x1="318" y1="10" x2="318" y2="110" stroke="rgba(253,224,71,0.5)" stroke-width="2.5"/>
+            <line x1="268" y1="60" x2="368" y2="60" stroke="rgba(253,224,71,0.5)" stroke-width="2.5"/>
+            <circle cx="318" cy="22" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
+            <circle cx="356" cy="60" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
+            <circle cx="318" cy="98" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
+            <circle cx="280" cy="60" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
+          </g>
+          <circle class="arceus-mote arceus-mote--1" cx="72" cy="86" r="2.8" fill="#fef08a"/>
+          <circle class="arceus-mote arceus-mote--2" cx="138" cy="70" r="2.2" fill="#ffffff"/>
+          <circle class="arceus-mote arceus-mote--3" cx="204" cy="92" r="3" fill="#fde047"/>
+          <circle class="arceus-mote arceus-mote--4" cx="256" cy="78" r="2.1" fill="#6ee7b7"/>
+          <circle class="arceus-mote arceus-mote--5" cx="176" cy="34" r="2.6" fill="#fef08a"/>
+          <circle class="arceus-mote arceus-mote--6" cx="104" cy="28" r="1.9" fill="#ffffff"/>
+          <path d="M0,104 C95,86 190,114 310,88 C355,78 380,86 400,80 L400,120 L0,120 Z" fill="rgba(254,243,199,0.16)"/>
         </svg>
       `;
     }
@@ -749,7 +788,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.7.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.7.1";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1095,10 +1134,10 @@
       account.collection = {};
     }
 
-    // Deduplicate & enrich collection by evolution chainId
+    // Enrich collection by evolution chainId; keep base & second forms once maxed
     const migrated = {};
     Object.values(account.collection).forEach((raw) => {
-      if (!raw || !raw.id) return;
+      if (!raw || !raw.id || raw.isKeptPreEvo) return;
       const meta = getCatalogEntryForItem(raw);
       const chainKey = meta.chainId;
       const obtainedAt = raw.obtainedAt || raw.firstHatchedAt || new Date(0).toISOString();
@@ -1118,6 +1157,34 @@
       const existing = migrated[chainKey];
       if (!existing || entry.stage > existing.stage) {
         migrated[chainKey] = entry;
+      }
+    });
+
+    // For any chain evolved to its final stage, also keep its base & second forms in collection
+    Object.values({ ...migrated }).forEach((topEntry) => {
+      if (topEntry.stage >= topEntry.maxStage && topEntry.maxStage > 1 && typeof COLLECTIBLE_POKEMON !== "undefined") {
+        const lowerForms = COLLECTIBLE_POKEMON.filter(
+          (p) => p.chainId === topEntry.chainId && p.stage < topEntry.stage
+        ).sort((a, b) => a.stage - b.stage);
+        lowerForms.forEach((prev) => {
+          const prevKey = `${topEntry.chainId}__s${prev.stage}`;
+          if (!migrated[prevKey]) {
+            migrated[prevKey] = {
+              id: prev.id,
+              name: prev.name,
+              gen: prev.gen,
+              types: prev.types,
+              rarity: prev.rarity,
+              chainId: prev.chainId,
+              stage: prev.stage,
+              maxStage: prev.maxStage,
+              evolvesTo: prev.evolvesTo,
+              count: 1,
+              isKeptPreEvo: true,
+              obtainedAt: topEntry.obtainedAt
+            };
+          }
+        });
       }
     });
     account.collection = migrated;
@@ -1452,10 +1519,12 @@
       els.tierProgressText.textContent = `Level ${lvlInfo.level} → Level ${lvlInfo.level + 1} (${lvlInfo.xpIntoLevel} / ${lvlInfo.xpNeededForNext} XP)`;
       els.tierProgressPct.textContent = `${lvlInfo.progressPct}%`;
       els.tierProgressFill.style.width = `${lvlInfo.progressPct}%`;
+      els.tierProgressFill.classList.remove("is-max-level");
     } else {
       els.tierProgressText.textContent = "Max Level 100 Reached!";
       els.tierProgressPct.textContent = "100%";
       els.tierProgressFill.style.width = "100%";
+      els.tierProgressFill.classList.add("is-max-level");
     }
 
     // Ranked Badges (Only badge set in Profile)
@@ -2493,9 +2562,12 @@
       const theme = BANNER_THEMES[key];
       const isOwned = Boolean(account && account.ownedBanners.includes(key));
       const isEquipped = Boolean(account && account.equippedBanner === key);
+      const rankedPts = account ? (Number(account.rankedPoints) || 0) : 0;
+      const reqRankPts = Number(theme.minRankedPoints) || 0;
+      const meetsRank = !reqRankPts || rankedPts >= reqRankPts;
       const canAfford = Boolean(account && balance >= theme.cost);
 
-      let btnText = "Sign In to Buy";
+      let btnText = reqRankPts ? `🔒 Master (${reqRankPts} pts)` : "Sign In to Buy";
       let btnDisabled = true;
       let btnClass = "btn btn--sm btn--block btn--primary";
       if (account) {
@@ -2505,6 +2577,14 @@
           btnClass = "btn btn--sm btn--block btn--secondary";
         } else if (isOwned) {
           btnText = "Equip Banner";
+          btnDisabled = false;
+          btnClass = "btn btn--sm btn--block btn--primary";
+        } else if (!meetsRank) {
+          btnText = `🔒 Master (${reqRankPts} pts)`;
+          btnDisabled = true;
+          btnClass = "btn btn--sm btn--block btn--locked";
+        } else if (theme.cost === 0) {
+          btnText = "Claim & Equip";
           btnDisabled = false;
           btnClass = "btn btn--sm btn--block btn--primary";
         } else if (canAfford) {
@@ -2517,8 +2597,14 @@
         }
       }
 
+      const priceLabel = isOwned
+        ? "Owned"
+        : reqRankPts
+          ? (meetsRank ? "Master Unlocked!" : `🔒 Master Rank (${reqRankPts} pts)`)
+          : `🪙 ${theme.cost} PC`;
+
       const card = document.createElement("div");
-      card.className = "egg-card banner-shop-card";
+      card.className = `egg-card banner-shop-card${key === "arceus" ? " banner-shop-card--arceus" : ""}`;
       card.innerHTML = `
         <div class="banner-shop-preview" data-banner="${key}">
           <span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(key)}</span>
@@ -2526,7 +2612,7 @@
         </div>
         <h3 class="egg-card__title">${escapeHtml(theme.name)} Banner</h3>
         <p class="egg-card__desc">${escapeHtml(theme.description)}</p>
-        <div class="egg-card__price">${isOwned ? "Owned" : `🪙 ${theme.cost} PC`}</div>
+        <div class="egg-card__price">${priceLabel}</div>
         <button
           type="button"
           class="${btnClass}"
@@ -2553,6 +2639,8 @@
     if (account.ownedBanners.includes(bannerKey)) {
       account.equippedBanner = bannerKey;
     } else {
+      const reqRankPts = Number(theme.minRankedPoints) || 0;
+      if (reqRankPts && (Number(account.rankedPoints) || 0) < reqRankPts) return;
       if (account.pokeCoins < theme.cost) return;
       account.pokeCoins -= theme.cost;
       account.ownedBanners.push(bannerKey);

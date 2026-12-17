@@ -5861,3 +5861,92 @@ body {
 .trivia-option-text {
   line-height: 1.3;
 }
+
+/* ==========================================================================
+   v3.7.1 — Animated Arceus Banner, Level 100 Red Bar & Red Master Badge
+   ========================================================================== */
+
+@keyframes arceusWheelSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes arceusAuraPulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes arceusMoteFloat {
+  0%, 100% { transform: translateY(0px); opacity: 0.45; }
+  50% { transform: translateY(-9px); opacity: 1; }
+}
+
+@keyframes arceusBgShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+[data-banner="arceus"] {
+  background: linear-gradient(125deg, #1c1917 0%, #451a03 28%, #854d0e 56%, #b45309 78%, #1e1b4b 100%) !important;
+  background-size: 220% 220% !important;
+  animation: arceusBgShift 8s ease-in-out infinite;
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 1px rgba(254, 240, 138, 0.35), 0 6px 20px rgba(234, 179, 8, 0.38);
+}
+
+.banner-gfx--arceus .arceus-wheel-spin {
+  animation: arceusWheelSpin 14s linear infinite;
+}
+
+.banner-gfx--arceus .arceus-aura {
+  animation: arceusAuraPulse 3.6s ease-in-out infinite;
+}
+
+.banner-gfx--arceus .arceus-mote {
+  animation: arceusMoteFloat 3.2s ease-in-out infinite;
+}
+
+.banner-gfx--arceus .arceus-mote--2 { animation-delay: 0.6s; animation-duration: 3.8s; }
+.banner-gfx--arceus .arceus-mote--3 { animation-delay: 1.2s; animation-duration: 2.9s; }
+.banner-gfx--arceus .arceus-mote--4 { animation-delay: 1.7s; animation-duration: 3.5s; }
+.banner-gfx--arceus .arceus-mote--5 { animation-delay: 0.9s; animation-duration: 4.1s; }
+.banner-gfx--arceus .arceus-mote--6 { animation-delay: 2.1s; animation-duration: 3.1s; }
+
+.profile-summary-card--banner[data-banner="arceus"],
+.banner-picker-option[data-banner="arceus"] {
+  color: #ffffff;
+}
+
+.banner-shop-card--arceus {
+  border-color: rgba(234, 179, 8, 0.55);
+  box-shadow: 0 4px 16px rgba(234, 179, 8, 0.16);
+}
+
+/* D. Red XP progress bar at Level 100 */
+.progress-fill.is-max-level {
+  background: linear-gradient(90deg, #991b1b 0%, #dc2626 48%, #ef4444 100%) !important;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+}
+
+/* E. Red theme for Master Badge in visiting window (Public Trainer Profile) */
+.public-single-badge-row.tier-badge--master.is-unlocked {
+  background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 52%, #dc2626 100%) !important;
+  border-color: #f87171 !important;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.32);
+}
+
+.public-single-badge-row.tier-badge--master.is-unlocked .public-single-badge-name {
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.public-single-badge-row.tier-badge--master.is-unlocked .public-single-badge-pts {
+  color: rgba(254, 226, 226, 0.92);
+}
+
+.public-single-badge-row.tier-badge--master.is-unlocked .public-rank-pill {
+  background: #ffffff;
+  color: #b91c1c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
