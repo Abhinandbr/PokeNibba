@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.7.1
+   Pokémon Shadow Challenge — v3.8.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -32,7 +32,8 @@
     { id: 25, name: "Pikachu" },
     { id: 4, name: "Charmander" },
     { id: 1, name: "Bulbasaur" },
-    { id: 7, name: "Squirtle" }
+    { id: 7, name: "Squirtle" },
+    { id: 384, name: "Rayquaza", minRankedPoints: 5000 }
   ];
   const VALID_AVATAR_IDS = new Set(PROFILE_AVATARS.map((a) => a.id));
 
@@ -89,20 +90,21 @@
       cost: 1000,
       description: "High-voltage lightning arcs & golden sparks."
     },
-    arceus: {
-      key: "arceus",
-      name: "Arceus",
-      icon: "🌟",
+    rayquaza: {
+      key: "rayquaza",
+      name: "Rayquaza",
+      icon: "🐉",
       cost: 0,
       minRankedPoints: 5000,
-      description: "Animated celestial ring & divine aura. Unlocks at Master (5000 pts)."
+      description: "Animated emerald-gold sky aurora & shooting meteors. Unlocks at Master (5000 pts)."
     }
   };
-  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "arceus"];
+  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "rayquaza"];
   const VALID_BANNER_KEYS = new Set(Object.keys(BANNER_THEMES));
 
   function getValidBannerKey(rawKey) {
-    const key = typeof rawKey === "string" ? rawKey.trim().toLowerCase() : "default";
+    let key = typeof rawKey === "string" ? rawKey.trim().toLowerCase() : "default";
+    if (key === "arceus") key = "rayquaza";
     return VALID_BANNER_KEYS.has(key) ? key : "default";
   }
 
@@ -169,34 +171,43 @@
         </svg>
       `;
     }
-    if (key === "arceus") {
+    if (key === "rayquaza") {
       return `
-        <svg class="banner-gfx banner-gfx--arceus" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg class="banner-gfx banner-gfx--rayquaza" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
-            <radialGradient id="arceusHalo" cx="76%" cy="50%" r="48%">
-              <stop offset="0%" stop-color="rgba(254,240,138,0.55)"/>
-              <stop offset="45%" stop-color="rgba(245,158,11,0.22)"/>
-              <stop offset="100%" stop-color="rgba(245,158,11,0)"/>
-            </radialGradient>
+            <linearGradient id="rqAuroraA" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(16,185,129,0)"/>
+              <stop offset="35%" stop-color="rgba(52,211,153,0.48)"/>
+              <stop offset="65%" stop-color="rgba(250,204,21,0.42)"/>
+              <stop offset="100%" stop-color="rgba(56,189,248,0)"/>
+            </linearGradient>
+            <linearGradient id="rqAuroraB" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(56,189,248,0)"/>
+              <stop offset="45%" stop-color="rgba(110,231,183,0.36)"/>
+              <stop offset="80%" stop-color="rgba(253,224,71,0.34)"/>
+              <stop offset="100%" stop-color="rgba(16,185,129,0)"/>
+            </linearGradient>
+            <linearGradient id="rqMeteor" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="rgba(254,240,138,0)"/>
+              <stop offset="100%" stop-color="rgba(254,240,138,0.95)"/>
+            </linearGradient>
           </defs>
-          <rect x="0" y="0" width="400" height="120" fill="url(#arceusHalo)" class="arceus-aura"/>
-          <g class="arceus-wheel-spin" style="transform-origin: 318px 60px;">
-            <circle cx="318" cy="60" r="38" fill="none" stroke="rgba(253,224,71,0.62)" stroke-width="3.5" stroke-dasharray="14 8"/>
-            <circle cx="318" cy="60" r="26" fill="none" stroke="rgba(255,251,235,0.55)" stroke-width="2"/>
-            <line x1="318" y1="10" x2="318" y2="110" stroke="rgba(253,224,71,0.5)" stroke-width="2.5"/>
-            <line x1="268" y1="60" x2="368" y2="60" stroke="rgba(253,224,71,0.5)" stroke-width="2.5"/>
-            <circle cx="318" cy="22" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
-            <circle cx="356" cy="60" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
-            <circle cx="318" cy="98" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
-            <circle cx="280" cy="60" r="4.5" fill="#10b981" stroke="#fef08a" stroke-width="1.5"/>
+          <path class="rq-ribbon rq-ribbon--a" d="M-40,78 C45,28 135,98 225,44 C300,2 365,64 440,34 L440,120 L-40,120 Z" fill="url(#rqAuroraA)"/>
+          <path class="rq-ribbon rq-ribbon--b" d="M-40,94 C70,48 165,112 260,64 C330,30 385,78 440,56 L440,120 L-40,120 Z" fill="url(#rqAuroraB)"/>
+          <g class="rq-orbit" style="transform-origin: 326px 56px;">
+            <ellipse cx="326" cy="56" rx="42" ry="18" transform="rotate(-18 326 56)" fill="none" stroke="rgba(253,224,71,0.65)" stroke-width="2" stroke-dasharray="10 6"/>
+            <ellipse cx="326" cy="56" rx="28" ry="12" transform="rotate(24 326 56)" fill="none" stroke="rgba(110,231,183,0.7)" stroke-width="1.8"/>
+            <circle cx="364" cy="44" r="3.5" fill="#fef08a"/>
+            <circle cx="290" cy="68" r="3" fill="#34d399"/>
           </g>
-          <circle class="arceus-mote arceus-mote--1" cx="72" cy="86" r="2.8" fill="#fef08a"/>
-          <circle class="arceus-mote arceus-mote--2" cx="138" cy="70" r="2.2" fill="#ffffff"/>
-          <circle class="arceus-mote arceus-mote--3" cx="204" cy="92" r="3" fill="#fde047"/>
-          <circle class="arceus-mote arceus-mote--4" cx="256" cy="78" r="2.1" fill="#6ee7b7"/>
-          <circle class="arceus-mote arceus-mote--5" cx="176" cy="34" r="2.6" fill="#fef08a"/>
-          <circle class="arceus-mote arceus-mote--6" cx="104" cy="28" r="1.9" fill="#ffffff"/>
-          <path d="M0,104 C95,86 190,114 310,88 C355,78 380,86 400,80 L400,120 L0,120 Z" fill="rgba(254,243,199,0.16)"/>
+          <line class="rq-meteor rq-meteor--1" x1="60" y1="8" x2="112" y2="34" stroke="url(#rqMeteor)" stroke-width="2.2" stroke-linecap="round"/>
+          <line class="rq-meteor rq-meteor--2" x1="210" y1="2" x2="258" y2="26" stroke="url(#rqMeteor)" stroke-width="1.8" stroke-linecap="round"/>
+          <circle class="rq-star rq-star--1" cx="48" cy="24" r="2.2" fill="#fef08a"/>
+          <circle class="rq-star rq-star--2" cx="128" cy="18" r="1.8" fill="#ffffff"/>
+          <circle class="rq-star rq-star--3" cx="192" cy="42" r="2.5" fill="#6ee7b7"/>
+          <circle class="rq-star rq-star--4" cx="272" cy="26" r="2" fill="#fde047"/>
+          <circle class="rq-star rq-star--5" cx="156" cy="86" r="2.2" fill="#ffffff"/>
+          <circle class="rq-star rq-star--6" cx="84" cy="68" r="1.9" fill="#34d399"/>
         </svg>
       `;
     }
@@ -788,7 +799,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.7.1";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.8.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1450,8 +1461,11 @@
 
   function selectProfileAvatar(avatarId) {
     const valid = getValidAvatarId(avatarId);
+    const meta = getAvatarMeta(valid);
     const account = getActiveAccount();
-    if (!valid || !account || !state.currentUser) return;
+    if (!valid || !meta || !account || !state.currentUser) return;
+    const reqPts = Number(meta.minRankedPoints) || 0;
+    if (reqPts && (Number(account.rankedPoints) || 0) < reqPts) return;
 
     const accounts = loadAccounts();
     if (!accounts[state.currentUser]) return;
@@ -1462,22 +1476,32 @@
     setAvatarPickerOpen(false);
   }
 
-  function renderProfileAvatarOptions(selectedAvatarId) {
+  function renderProfileAvatarOptions(selectedAvatarId, account) {
     if (!els.profileAvatarOptions) return;
+    const rankedPts = account ? (Number(account.rankedPoints) || 0) : 0;
     els.profileAvatarOptions.innerHTML = "";
     PROFILE_AVATARS.forEach((avatar) => {
-      const isSelected = Number(selectedAvatarId) === avatar.id;
+      const reqPts = Number(avatar.minRankedPoints) || 0;
+      const isLocked = Boolean(reqPts && rankedPts < reqPts);
+      const isSelected = !isLocked && Number(selectedAvatarId) === avatar.id;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `avatar-picker-option${isSelected ? " is-selected" : ""}`;
+      btn.className = `avatar-picker-option${isSelected ? " is-selected" : ""}${reqPts ? " avatar-picker-option--master" : ""}${isLocked ? " is-locked" : ""}`;
       btn.setAttribute("role", "radio");
       btn.setAttribute("aria-checked", String(isSelected));
       btn.setAttribute("data-avatar-id", String(avatar.id));
+      btn.disabled = isLocked;
+      btn.title = isLocked
+        ? `Reach Master rank (${reqPts} pts) to unlock ${avatar.name}`
+        : `Use ${avatar.name} as your profile icon`;
       btn.innerHTML = `
         <img class="avatar-picker-option__img" src="${getPokemonArtworkUrl(avatar.id)}" alt="${escapeHtml(avatar.name)}" />
-        <span class="avatar-picker-option__name">${escapeHtml(avatar.name)}</span>
+        <span class="avatar-picker-option__name">${isLocked ? "🔒 " : reqPts ? "👑 " : ""}${escapeHtml(avatar.name)}</span>
+        ${reqPts ? `<span class="avatar-picker-option__tag">${isLocked ? "Master · 5000" : "Master"}</span>` : ""}
       `;
-      btn.addEventListener("click", () => selectProfileAvatar(avatar.id));
+      if (!isLocked) {
+        btn.addEventListener("click", () => selectProfileAvatar(avatar.id));
+      }
       els.profileAvatarOptions.appendChild(btn);
     });
   }
@@ -1507,7 +1531,7 @@
     if (els.profileSummaryGfx) {
       els.profileSummaryGfx.innerHTML = getBannerGraphicSvg(account.equippedBanner || "default");
     }
-    renderProfileAvatarOptions(account.avatarId);
+    renderProfileAvatarOptions(account.avatarId, account);
     renderProfileBannerOptions(account);
 
     els.profileUserIdDisplay.textContent = account.userId;
@@ -2285,7 +2309,9 @@
           const poke = featured[i];
           const primaryType = (poke.types && poke.types[0] ? poke.types[0] : "Normal").toLowerCase();
           const typeClass = poke.rarity === "mythical" ? "type-bg--mythical" : `type-bg--${primaryType}`;
-          slot.className = `showcase-slot showcase-slot--filled ${typeClass} showcase-slot--${poke.rarity}`;
+          const sheenClass =
+            poke.rarity === "legendary" || poke.rarity === "mythical" ? " surface-sheen" : "";
+          slot.className = `showcase-slot showcase-slot--filled ${typeClass} showcase-slot--${poke.rarity}${sheenClass}`;
           slot.innerHTML = `
             <img class="showcase-slot__img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" decoding="async" />
             <span class="showcase-slot__name">${escapeHtml(poke.name)}</span>
@@ -2604,7 +2630,7 @@
           : `🪙 ${theme.cost} PC`;
 
       const card = document.createElement("div");
-      card.className = `egg-card banner-shop-card${key === "arceus" ? " banner-shop-card--arceus" : ""}`;
+      card.className = `egg-card banner-shop-card${key === "rayquaza" ? " banner-shop-card--master" : ""}`;
       card.innerHTML = `
         <div class="banner-shop-preview" data-banner="${key}">
           <span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(key)}</span>
