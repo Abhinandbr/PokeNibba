@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.6.0
+   Pokémon Shadow Challenge — v3.7.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -369,6 +369,38 @@
     // 4x4 Image Tile Puzzle Mode (Fun times)
     puzzleGameScreen: document.getElementById("puzzle-game-screen"),
     startPuzzleGameBtn: document.getElementById("start-puzzle-game-btn"),
+
+    // Pokémon Trivia Mode (Games & Anime Mixed, v3.7.0)
+    triviaGameScreen: document.getElementById("trivia-game-screen"),
+    triviaResultsScreen: document.getElementById("trivia-results-screen"),
+    startTriviaGameBtn: document.getElementById("start-trivia-game-btn"),
+    triviaHudCategory: document.getElementById("trivia-hud-category"),
+    triviaHudQuestion: document.getElementById("trivia-hud-question"),
+    triviaHudScore: document.getElementById("trivia-hud-score"),
+    triviaQuitBtn: document.getElementById("trivia-quit-btn"),
+    triviaProgressFill: document.getElementById("trivia-progress-fill"),
+    triviaFilterButtons: document.querySelectorAll(".trivia-filter-btn"),
+    triviaQCatPill: document.getElementById("trivia-q-cat-pill"),
+    triviaQDiffPill: document.getElementById("trivia-q-diff-pill"),
+    triviaArtworkImg: document.getElementById("trivia-artwork-img"),
+    triviaQuestionText: document.getElementById("trivia-question-text"),
+    triviaOptionsGrid: document.getElementById("trivia-options-grid"),
+    triviaFeedback: document.getElementById("trivia-feedback"),
+    triviaFeedbackIcon: document.getElementById("trivia-feedback-icon"),
+    triviaFeedbackTitle: document.getElementById("trivia-feedback-title"),
+    triviaFeedbackDetail: document.getElementById("trivia-feedback-detail"),
+    triviaNextBtn: document.getElementById("trivia-next-btn"),
+    triviaResultsFilter: document.getElementById("trivia-results-filter"),
+    triviaResultsRank: document.getElementById("trivia-results-rank"),
+    triviaResultsScore: document.getElementById("trivia-results-score"),
+    triviaResultsMax: document.getElementById("trivia-results-max"),
+    triviaResultsAccountNote: document.getElementById("trivia-results-account-note"),
+    triviaResultsCorrect: document.getElementById("trivia-results-correct"),
+    triviaResultsMissed: document.getElementById("trivia-results-missed"),
+    triviaResultsAccuracy: document.getElementById("trivia-results-accuracy"),
+    triviaResultsRecap: document.getElementById("trivia-results-recap"),
+    triviaPlayAgainBtn: document.getElementById("trivia-play-again-btn"),
+    triviaBackMenuBtn: document.getElementById("trivia-back-menu-btn"),
     puzzleHudPlaced: document.getElementById("puzzle-hud-placed"),
     puzzleHudMoves: document.getElementById("puzzle-hud-moves"),
     puzzleHudTime: document.getElementById("puzzle-hud-time"),
@@ -717,7 +749,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.6.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.7.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -3256,6 +3288,8 @@
     if (els.oddGameScreen) els.oddGameScreen.hidden = screenName !== "odd-game";
     if (els.oddResultsScreen) els.oddResultsScreen.hidden = screenName !== "odd-results";
     if (els.puzzleGameScreen) els.puzzleGameScreen.hidden = screenName !== "puzzle-game";
+    if (els.triviaGameScreen) els.triviaGameScreen.hidden = screenName !== "trivia-game";
+    if (els.triviaResultsScreen) els.triviaResultsScreen.hidden = screenName !== "trivia-results";
     if (screenName !== "puzzle-game" && typeof stopPuzzleTimer === "function") {
       stopPuzzleTimer();
     }
@@ -5632,4 +5666,255 @@
   renderGenerationChips();
   updateDifficultyCards();
   showScreen("menu");
+
+  /* ========================================================================
+     Fun times — Pokémon Trivia Mode (Games & Anime Mixed, v3.7.0)
+     ======================================================================== */
+
+  const TRIVIA_ROUND_SIZE = 10;
+  const triviaState = {
+    filter: "all",
+    questions: [],
+    currentIndex: 0,
+    score: 0,
+    locked: false,
+    history: []
+  };
+
+  function getTriviaFilterLabel(filter) {
+    if (filter === "Anime") return "Anime";
+    if (filter === "Games") return "Games";
+    return "Mixed";
+  }
+
+  function startTriviaGame(filterOverride) {
+    const bank = typeof POKEMON_TRIVIA_BANK !== "undefined" && Array.isArray(POKEMON_TRIVIA_BANK)
+      ? POKEMON_TRIVIA_BANK
+      : [];
+    if (!bank.length) return;
+
+    if (typeof filterOverride === "string") {
+      triviaState.filter = filterOverride;
+    }
+
+    const pool =
+      triviaState.filter === "all"
+        ? bank
+        : bank.filter((q) => q.category === triviaState.filter);
+
+    triviaState.questions = shuffleArray(pool.length ? pool : bank).slice(
+      0,
+      Math.min(TRIVIA_ROUND_SIZE, pool.length || bank.length)
+    );
+    triviaState.currentIndex = 0;
+    triviaState.score = 0;
+    triviaState.locked = false;
+    triviaState.history = [];
+
+    if (els.triviaHudCategory) {
+      els.triviaHudCategory.textContent = getTriviaFilterLabel(triviaState.filter);
+    }
+    if (els.triviaFilterButtons) {
+      els.triviaFilterButtons.forEach((btn) => {
+        const key = btn.getAttribute("data-trivia-filter");
+        btn.classList.toggle("is-active", key === triviaState.filter);
+      });
+    }
+    if (els.triviaHudScore) {
+      els.triviaHudScore.textContent = "0";
+    }
+
+    showScreen("trivia-game");
+    renderTriviaQuestion();
+  }
+
+  function renderTriviaQuestion() {
+    const total = triviaState.questions.length;
+    const item = triviaState.questions[triviaState.currentIndex];
+    if (!item) return;
+
+    triviaState.locked = false;
+    if (els.triviaHudQuestion) {
+      els.triviaHudQuestion.textContent = `${triviaState.currentIndex + 1} / ${total}`;
+    }
+    if (els.triviaProgressFill) {
+      els.triviaProgressFill.style.width = `${((triviaState.currentIndex + 1) / total) * 100}%`;
+    }
+    if (els.triviaQCatPill) {
+      const isAnime = item.category === "Anime";
+      els.triviaQCatPill.textContent = isAnime ? "📺 Anime" : "🎮 Games";
+      els.triviaQCatPill.className = `trivia-cat-pill trivia-cat-pill--${isAnime ? "anime" : "games"}`;
+    }
+    if (els.triviaQDiffPill) {
+      const diffKey = String(item.difficulty || "Easy").toLowerCase();
+      els.triviaQDiffPill.textContent = item.difficulty || "Easy";
+      els.triviaQDiffPill.className = `trivia-diff-pill trivia-diff-pill--${diffKey}`;
+    }
+    if (els.triviaArtworkImg) {
+      els.triviaArtworkImg.src = getPokemonArtworkUrl(item.pokemonId || 25);
+      els.triviaArtworkImg.alt = "";
+    }
+    if (els.triviaQuestionText) {
+      els.triviaQuestionText.textContent = item.question;
+    }
+    if (els.triviaFeedback) {
+      els.triviaFeedback.hidden = true;
+    }
+
+    if (els.triviaOptionsGrid) {
+      els.triviaOptionsGrid.innerHTML = "";
+      const shuffledOptions = shuffleArray(item.options);
+      const letters = ["A", "B", "C", "D"];
+      shuffledOptions.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "trivia-option-btn";
+        btn.setAttribute("data-option", opt);
+        btn.innerHTML = `
+          <span class="trivia-option-letter">${letters[idx] || idx + 1}</span>
+          <span class="trivia-option-text">${escapeHtml(opt)}</span>
+        `;
+        btn.addEventListener("click", () => handleTriviaAnswer(opt, btn));
+        els.triviaOptionsGrid.appendChild(btn);
+      });
+    }
+  }
+
+  function handleTriviaAnswer(selectedOption, clickedBtn) {
+    if (triviaState.locked) return;
+    triviaState.locked = true;
+
+    const item = triviaState.questions[triviaState.currentIndex];
+    const isCorrect = selectedOption === item.answer;
+    if (isCorrect) {
+      triviaState.score += 1;
+      if (els.triviaHudScore) {
+        els.triviaHudScore.textContent = String(triviaState.score);
+      }
+    }
+
+    triviaState.history.push({
+      question: item.question,
+      category: item.category,
+      pokemonId: item.pokemonId || 25,
+      selected: selectedOption,
+      answer: item.answer,
+      correct: isCorrect
+    });
+
+    if (els.triviaOptionsGrid) {
+      const buttons = els.triviaOptionsGrid.querySelectorAll(".trivia-option-btn");
+      buttons.forEach((btn) => {
+        btn.disabled = true;
+        const val = btn.getAttribute("data-option");
+        if (val === item.answer) {
+          btn.classList.add("is-correct");
+        } else if (btn === clickedBtn && !isCorrect) {
+          btn.classList.add("is-wrong");
+        }
+      });
+    }
+
+    if (els.triviaFeedback) {
+      els.triviaFeedback.className = `feedback-box feedback-box--${isCorrect ? "correct" : "incorrect"}`;
+      if (els.triviaFeedbackIcon) els.triviaFeedbackIcon.textContent = isCorrect ? "✅" : "❌";
+      if (els.triviaFeedbackTitle) {
+        els.triviaFeedbackTitle.textContent = isCorrect ? "Correct! +2 XP" : `Not quite — ${item.answer}`;
+      }
+      if (els.triviaFeedbackDetail) {
+        els.triviaFeedbackDetail.textContent = item.fact || "";
+      }
+      if (els.triviaNextBtn) {
+        const isLast = triviaState.currentIndex >= triviaState.questions.length - 1;
+        els.triviaNextBtn.textContent = isLast ? "View Results →" : "Next Question →";
+      }
+      els.triviaFeedback.hidden = false;
+    }
+  }
+
+  function handleTriviaNext() {
+    if (triviaState.currentIndex < triviaState.questions.length - 1) {
+      triviaState.currentIndex += 1;
+      renderTriviaQuestion();
+    } else {
+      showTriviaResults();
+    }
+  }
+
+  function showTriviaResults() {
+    const items = triviaState.history;
+    const total = items.length;
+    const correct = triviaState.score;
+    const missed = total - correct;
+    const accuracy = total ? Math.round((correct / total) * 100) : 0;
+
+    if (els.triviaResultsFilter) {
+      els.triviaResultsFilter.textContent = getTriviaFilterLabel(triviaState.filter);
+    }
+    if (els.triviaResultsRank) els.triviaResultsRank.textContent = getPerformanceMessage(accuracy);
+    if (els.triviaResultsScore) els.triviaResultsScore.textContent = String(correct);
+    if (els.triviaResultsMax) els.triviaResultsMax.textContent = `/ ${total}`;
+    if (els.triviaResultsCorrect) els.triviaResultsCorrect.textContent = String(correct);
+    if (els.triviaResultsMissed) els.triviaResultsMissed.textContent = String(missed);
+    if (els.triviaResultsAccuracy) els.triviaResultsAccuracy.textContent = `${accuracy}%`;
+
+    if (els.triviaResultsAccountNote) {
+      const earnedXp = correct * 2;
+      const accountUpdate = rewardActiveAccount(earnedXp, 0, 0);
+      if (accountUpdate && earnedXp > 0) {
+        let note = `✨ +${earnedXp} XP earned for ${accountUpdate.userId} (Level ${accountUpdate.newLevel})`;
+        if (accountUpdate.leveledUp) {
+          note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
+        }
+        els.triviaResultsAccountNote.textContent = note;
+        els.triviaResultsAccountNote.hidden = false;
+      } else {
+        els.triviaResultsAccountNote.hidden = true;
+      }
+    }
+
+    if (els.triviaResultsRecap) {
+      els.triviaResultsRecap.innerHTML = "";
+      items.forEach((entry, idx) => {
+        const li = document.createElement("li");
+        li.className = `recap-item recap-item--${entry.correct ? "correct" : "incorrect"}`;
+        li.innerHTML = `
+          <span class="recap-item__left">
+            <img class="recap-thumb" src="${getPokemonArtworkUrl(entry.pokemonId)}" alt="" loading="lazy" />
+            <span>${idx + 1}. [${escapeHtml(entry.category)}] ${escapeHtml(entry.answer)}</span>
+          </span>
+          <span class="recap-status">${entry.correct ? "✅ Correct" : "❌ Missed"}</span>
+        `;
+        els.triviaResultsRecap.appendChild(li);
+      });
+    }
+
+    showScreen("trivia-results");
+  }
+
+  // Trivia Mode Listeners
+  if (els.startTriviaGameBtn) {
+    els.startTriviaGameBtn.addEventListener("click", () => startTriviaGame("all"));
+  }
+  if (els.triviaFilterButtons) {
+    els.triviaFilterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const filter = btn.getAttribute("data-trivia-filter") || "all";
+        startTriviaGame(filter);
+      });
+    });
+  }
+  if (els.triviaNextBtn) {
+    els.triviaNextBtn.addEventListener("click", handleTriviaNext);
+  }
+  if (els.triviaQuitBtn) {
+    els.triviaQuitBtn.addEventListener("click", () => showScreen("menu"));
+  }
+  if (els.triviaPlayAgainBtn) {
+    els.triviaPlayAgainBtn.addEventListener("click", () => startTriviaGame(triviaState.filter));
+  }
+  if (els.triviaBackMenuBtn) {
+    els.triviaBackMenuBtn.addEventListener("click", () => showScreen("menu"));
+  }
+
 })();

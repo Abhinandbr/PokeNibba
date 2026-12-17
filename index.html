@@ -708,6 +708,39 @@
                     </button>
                   </div>
                 </article>
+
+                <!-- Pokémon Trivia (Games & Anime Mixed) -->
+                <article class="difficulty-card difficulty-card--trivia" role="listitem">
+                  <div class="card-visual card-visual--trivia" aria-hidden="true">
+                    <img
+                      class="card-visual__img"
+                      src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+                      alt=""
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="difficulty-card__body">
+                    <div class="difficulty-card__top">
+                      <span class="mode-badge mode-badge--trivia">Fun Mode</span>
+                      <span class="points-tag">+2 XP / correct</span>
+                    </div>
+                    <h3 class="difficulty-card__title">Pokémon Trivia</h3>
+                    <p class="difficulty-card__desc">
+                      10-question quiz mixing Pokémon Games &amp; Anime lore with instant fun facts!
+                    </p>
+                    <div class="difficulty-card__meta">
+                      <span class="meta-pill">🎮 Games + 📺 Anime</span>
+                      <span class="meta-pill">60 Questions</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="start-trivia-game-btn"
+                      class="btn btn--trivia btn--block"
+                    >
+                      Start Trivia Quiz
+                    </button>
+                  </div>
+                </article>
               </div>
             </div>
           </section>
@@ -1563,6 +1596,131 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== POKÉMON TRIVIA GAMEPLAY SCREEN (v3.7.0) ==================== -->
+      <section
+        id="trivia-game-screen"
+        class="screen"
+        aria-label="Pokémon Trivia Gameplay"
+        hidden
+      >
+        <div class="game-card trivia-game-card">
+          <div class="hud">
+            <div class="hud-left">
+              <span class="mode-badge mode-badge--trivia">Pokémon Trivia</span>
+              <span id="trivia-hud-category" class="gen-pill">Mixed</span>
+              <span id="trivia-hud-question" class="hud-stat">1 / 10</span>
+            </div>
+            <div class="hud-right">
+              <div class="score-pill">
+                <span class="score-pill__label">Score</span>
+                <span id="trivia-hud-score" class="score-pill__value">0</span>
+              </div>
+              <button
+                type="button"
+                id="trivia-quit-btn"
+                class="btn btn--ghost btn--sm"
+                title="Back to Main Menu"
+              >
+                Menu
+              </button>
+            </div>
+          </div>
+
+          <div class="progress-track" aria-hidden="true">
+            <div id="trivia-progress-fill" class="progress-fill progress-fill--trivia" style="width: 10%"></div>
+          </div>
+
+          <div class="trivia-filter-bar" role="group" aria-label="Trivia category filter">
+            <button type="button" class="trivia-filter-btn is-active" data-trivia-filter="all">Mixed (Games + Anime)</button>
+            <button type="button" class="trivia-filter-btn" data-trivia-filter="Anime">📺 Anime</button>
+            <button type="button" class="trivia-filter-btn" data-trivia-filter="Games">🎮 Games</button>
+          </div>
+
+          <div class="trivia-question-card">
+            <div class="trivia-question-meta">
+              <span id="trivia-q-cat-pill" class="trivia-cat-pill">📺 Anime</span>
+              <span id="trivia-q-diff-pill" class="trivia-diff-pill">Easy</span>
+            </div>
+            <div class="trivia-artwork-wrap" aria-hidden="true">
+              <img id="trivia-artwork-img" class="trivia-artwork-img" src="" alt="" decoding="async" />
+            </div>
+            <h2 id="trivia-question-text" class="trivia-question-text">Loading question...</h2>
+          </div>
+
+          <div id="trivia-options-grid" class="trivia-options-grid"></div>
+
+          <div id="trivia-feedback" class="feedback-box" aria-live="polite" hidden>
+            <div class="feedback-content">
+              <span id="trivia-feedback-icon" class="feedback-icon" aria-hidden="true">✅</span>
+              <div class="feedback-text">
+                <p id="trivia-feedback-title" class="feedback-title">Correct!</p>
+                <p id="trivia-feedback-detail" class="feedback-detail"></p>
+              </div>
+            </div>
+            <button type="button" id="trivia-next-btn" class="btn btn--trivia">
+              Next Question →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== POKÉMON TRIVIA RESULTS SCREEN (v3.7.0) ==================== -->
+      <section
+        id="trivia-results-screen"
+        class="screen"
+        aria-label="Pokémon Trivia Results"
+        hidden
+      >
+        <div class="results-card">
+          <div class="results-header">
+            <div class="results-badges">
+              <span class="mode-badge mode-badge--trivia">Pokémon Trivia</span>
+              <span id="trivia-results-filter" class="gen-pill">Mixed</span>
+            </div>
+            <h2 class="results-title">Trivia Complete!</h2>
+            <p id="trivia-results-rank" class="results-rank">Great job, Trainer!</p>
+          </div>
+
+          <div class="results-score-hero">
+            <span class="results-score-label">Correct Answers</span>
+            <div class="results-score-value">
+              <span id="trivia-results-score">0</span>
+              <span id="trivia-results-max" class="results-score-max">/ 10</span>
+            </div>
+            <p id="trivia-results-account-note" class="results-account-note" hidden></p>
+          </div>
+
+          <div class="results-stats-grid">
+            <div class="stat-tile stat-tile--correct">
+              <span class="stat-tile__label">Correct</span>
+              <span id="trivia-results-correct" class="stat-tile__value">0</span>
+            </div>
+            <div class="stat-tile stat-tile--incorrect">
+              <span class="stat-tile__label">Missed</span>
+              <span id="trivia-results-missed" class="stat-tile__value">0</span>
+            </div>
+            <div class="stat-tile stat-tile--accuracy">
+              <span class="stat-tile__label">Accuracy</span>
+              <span id="trivia-results-accuracy" class="stat-tile__value">0%</span>
+            </div>
+          </div>
+
+          <div class="recap-section">
+            <h3 class="recap-heading">Question Recap</h3>
+            <ul id="trivia-results-recap" class="recap-list"></ul>
+          </div>
+
+          <div class="results-actions">
+            <button type="button" id="trivia-play-again-btn" class="btn btn--trivia">
+              Play Again
+            </button>
+            <button type="button" id="trivia-back-menu-btn" class="btn btn--secondary">
+              Back to Main Menu
+            </button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
@@ -2291,6 +2449,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./pokemon-data.js"></script>
+  <script src="./trivia-data.js"></script>
   <script src="./script.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

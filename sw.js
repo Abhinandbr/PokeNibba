@@ -1,10 +1,11 @@
-const CACHE_NAME = "pokemon-shadow-challenge-v3.6.0";
+const CACHE_NAME = "pokemon-shadow-challenge-v3.7.0";
 const ARTWORK_CACHE_NAME = "pokemon-artwork-cache-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./style.css",
   "./pokemon-data.js",
+  "./trivia-data.js",
   "./script.js",
   "./manifest.json",
   "./pokemon-logo.svg",
