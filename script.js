@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.9.1
+   Pokémon Shadow Challenge — v3.9.2
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -875,7 +875,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.1";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.2";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1181,11 +1181,40 @@
     }
   }
 
-  function getMaxShowcaseSlots(totalXp) {
-    const { level } = getLevelInfo(totalXp);
-    if (level >= 25) return 4; // Level 25 unlocks 4th slot
-    if (level >= 10) return 3; // Level 10 unlocks 3rd slot
-    return 2; // Base players get 2 slots
+  const FEATURED_SLOT_COSTS = {
+    2: 1000, // 3rd slot (0-based index 2)
+    3: 2000  // 4th slot (0-based index 3)
+  };
+
+  function getMaxShowcaseSlots(accountOrXp) {
+    if (accountOrXp && typeof accountOrXp === "object") {
+      const saved = Number(accountOrXp.bestScores && accountOrXp.bestScores._featuredSlots);
+      const fromFeatured = Array.isArray(accountOrXp.featuredIds) ? accountOrXp.featuredIds.length : 0;
+      const base = Number.isInteger(saved) ? saved : 2;
+      return Math.min(4, Math.max(2, base, fromFeatured));
+    }
+    return 2;
+  }
+
+  function handleBuyFeaturedSlot(slotIndex) {
+    const cost = FEATURED_SLOT_COSTS[slotIndex];
+    if (!cost || !state.currentUser) return;
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account) return;
+    const currentSlots = getMaxShowcaseSlots(account);
+    if (slotIndex !== currentSlots) return; // Must unlock sequentially (3rd then 4th)
+    if (account.pokeCoins < cost) return;
+
+    account.pokeCoins -= cost;
+    if (!account.bestScores || typeof account.bestScores !== "object") {
+      account.bestScores = {};
+    }
+    account.bestScores._featuredSlots = currentSlots + 1;
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+    renderProfileAccountView();
   }
 
   function getCatalogEntryForItem(item) {
@@ -1281,7 +1310,7 @@
       account.featuredIds = [];
     }
     const ownedIds = new Set(Object.values(account.collection).map((c) => c.id));
-    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
+    const maxSlots = getMaxShowcaseSlots(account);
     account.featuredIds = account.featuredIds
       .map((id) => Number(id))
       .filter((id, idx, arr) => ownedIds.has(id) && arr.indexOf(id) === idx)
@@ -1694,7 +1723,7 @@
     });
 
     // Tier-Gated 4-Slot Featured Pokémon Showcase (2 base, 3 Diamond, 4 Master)
-    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
+    const maxSlots = getMaxShowcaseSlots(account);
     const byId = new Map(entries.map((e) => [e.id, e]));
     const featured = (account.featuredIds || [])
       .map((id) => byId.get(id))
@@ -1708,25 +1737,29 @@
     els.profileEditShowcaseBtn.disabled = entries.length === 0;
     els.profileShowcaseGrid.innerHTML = "";
 
-    const lockLabels = {
-      2: { tier: "Level 10", req: "Unlock Slot 3" },
-      3: { tier: "Level 25", req: "Unlock Slot 4" }
-    };
-
     for (let i = 0; i < 4; i += 1) {
       const slot = document.createElement("button");
       slot.type = "button";
 
       if (i >= maxSlots) {
-        const lockInfo = lockLabels[i] || { tier: "Higher Tier", req: "" };
-        slot.className = "showcase-slot showcase-slot--locked";
-        slot.disabled = true;
-        slot.title = `Reach ${lockInfo.tier} (${lockInfo.req}) to unlock this slot`;
+        const slotCost = FEATURED_SLOT_COSTS[i] || 1000;
+        const isNextToUnlock = i === maxSlots;
+        const canAffordSlot = isNextToUnlock && account.pokeCoins >= slotCost;
+        slot.className = `showcase-slot showcase-slot--locked${canAffordSlot ? " showcase-slot--purchasable" : ""}`;
+        slot.disabled = !canAffordSlot;
+        slot.title = !isNextToUnlock
+          ? `Unlock Slot 3 first`
+          : canAffordSlot
+            ? `Unlock Slot ${i + 1} for ${slotCost} PC`
+            : `Need ${slotCost} PC to unlock Slot ${i + 1}`;
         slot.innerHTML = `
-          <span class="showcase-slot__lock" aria-hidden="true">🔒</span>
-          <span class="showcase-slot__lock-tier">${lockInfo.tier}</span>
-          <span class="showcase-slot__hint">${lockInfo.req}</span>
+          <span class="showcase-slot__lock" aria-hidden="true">${canAffordSlot ? "🪙" : "🔒"}</span>
+          <span class="showcase-slot__lock-tier">${!isNextToUnlock ? `Slot ${i + 1}` : canAffordSlot ? `Buy ${slotCost} PC` : `${slotCost} PC`}</span>
+          <span class="showcase-slot__hint">${!isNextToUnlock ? "Unlock Slot 3 first" : canAffordSlot ? `Unlock Slot ${i + 1}` : `Need ${slotCost} PC`}</span>
         `;
+        if (canAffordSlot) {
+          slot.addEventListener("click", () => handleBuyFeaturedSlot(i));
+        }
         els.profileShowcaseGrid.appendChild(slot);
         continue;
       }
@@ -2511,12 +2544,13 @@
       });
     }
 
-    const maxSlots = getMaxShowcaseSlots(xp);
     const byId = new Map(entries.map((e) => [e.id, e]));
-    const featured = (tempAccount.featuredIds || [])
+    const allValidFeatured = (tempAccount.featuredIds || [])
       .map((id) => byId.get(id))
       .filter(Boolean)
-      .slice(0, maxSlots);
+      .slice(0, 4);
+    const maxSlots = Math.max(2, allValidFeatured.length);
+    const featured = allValidFeatured.slice(0, maxSlots);
 
     if (els.publicProfileShowcaseHeading) {
       els.publicProfileShowcaseHeading.textContent = `Featured Pokémon (${featured.length}/${maxSlots})`;
@@ -2529,7 +2563,7 @@
           slot.className = "showcase-slot showcase-slot--locked";
           slot.innerHTML = `
             <span class="showcase-slot__lock" aria-hidden="true">🔒</span>
-            <span class="showcase-slot__lock-tier">${i === 2 ? "Level 10" : "Level 25"}</span>
+            <span class="showcase-slot__lock-tier">${i === 2 ? "1000 PC" : "2000 PC"}</span>
           `;
         } else if (featured[i]) {
           const poke = featured[i];
@@ -3055,7 +3089,10 @@
     state.eggCracking = false;
 
     const isBall = kind === "pokeball";
-    if (els.eggCrackCard) els.eggCrackCard.classList.remove("is-rare-pull-red");
+    if (els.eggCrackCard) {
+      els.eggCrackCard.classList.remove("is-rare-pull-red");
+      els.eggCrackCard.classList.toggle("egg-crack-card--multi", qty === 10);
+    }
     els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${config.key}`;
     els.eggCrackRarityBadge.textContent = qty === 10 ? `${config.name} ×10` : config.name;
     els.eggCrackTitle.textContent = isBall
@@ -3214,36 +3251,19 @@
         state.pendingOpening = null;
         state.eggCracking = false;
 
-        // Feature H: Staggered 3D card-back -> flip reveal (with golden spin suspense on Legendary/Mythical!)
-        let cursorMs = 360;
+        // Feature B & B.a: Slower uniform 3D card-back -> flip reveal (keeps golden back for Legendary/Mythical, no extra spin)
+        let cursorMs = 520;
         cards.forEach(({ card, isRare }) => {
-          if (isRare) {
-            const spinAt = cursorMs;
-            const flipAt = cursorMs + 720;
-            state.multiRevealTimers.push(
-              setTimeout(() => {
-                if (!card.classList.contains("is-flipped")) {
-                  card.classList.add("is-spinning-gold");
-                }
-              }, spinAt)
-            );
-            state.multiRevealTimers.push(
-              setTimeout(() => {
-                card.classList.remove("is-spinning-gold");
-                card.classList.add("is-flipped");
-                if (els.eggCrackCard) els.eggCrackCard.classList.add("is-rare-pull-red");
-              }, flipAt)
-            );
-            cursorMs = flipAt + 240;
-          } else {
-            const flipAt = cursorMs;
-            state.multiRevealTimers.push(
-              setTimeout(() => {
-                card.classList.add("is-flipped");
-              }, flipAt)
-            );
-            cursorMs += 230;
-          }
+          const flipAt = cursorMs;
+          state.multiRevealTimers.push(
+            setTimeout(() => {
+              card.classList.add("is-flipped");
+              if (isRare && els.eggCrackCard) {
+                els.eggCrackCard.classList.add("is-rare-pull-red");
+              }
+            }, flipAt)
+          );
+          cursorMs += 380;
         });
 
         state.multiRevealTimers.push(
@@ -3357,7 +3377,7 @@
   function closeEggCrackModal() {
     if (state.pendingOpening) return;
     clearMultiRevealTimers();
-    if (els.eggCrackCard) els.eggCrackCard.classList.remove("is-rare-pull-red");
+    if (els.eggCrackCard) els.eggCrackCard.classList.remove("is-rare-pull-red", "egg-crack-card--multi");
     els.eggCrackModal.hidden = true;
     const returnTab = state.returnToShopTab;
     state.returnToShopTab = null;
@@ -3395,7 +3415,7 @@
     const account = normalizeAccount(accounts[state.currentUser]);
     if (!account) return;
 
-    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
+    const maxSlots = getMaxShowcaseSlots(account);
     const list = [...(account.featuredIds || [])].slice(0, maxSlots);
     const idx = list.indexOf(pokemonId);
     if (idx !== -1) {
@@ -3430,7 +3450,7 @@
     els.collectionGuestNotice.hidden = true;
 
     const allEntries = Object.values(account.collection);
-    const maxSlots = getMaxShowcaseSlots(account.totalPoints);
+    const maxSlots = getMaxShowcaseSlots(account);
     const signature = JSON.stringify({
       user: state.currentUser,
       picker: state.showcasePickerMode,
