@@ -1,4 +1,4 @@
-const APP_VERSION = "v3.9.5";
+const APP_VERSION = "v3.9.6";
 
 /* ==========================================================================
    Pokémon Shadow Challenge — Dataset, Tiers, Evolution Catalog & Shops (v2.0.0)
@@ -287,6 +287,12 @@ const EVOLUTION_CHAIN_SPECS = [
   { chainId: "rockruff", rarity: "common", gen: 7, stages: [
     { id: 744, name: "Rockruff", types: ["Rock"] },
     { id: 745, name: "Lycanroc", types: ["Rock"] }
+  ]},
+  { chainId: "lycanroc_midnight", rarity: "epic", gen: 7, stages: [
+    { id: 10126, name: "Lycanroc (Midnight)", types: ["Rock"] }
+  ]},
+  { chainId: "lycanroc_dusk", rarity: "epic", gen: 7, stages: [
+    { id: 10152, name: "Lycanroc (Dusk)", types: ["Rock"] }
   ]},
   { chainId: "grookey", rarity: "common", gen: 8, stages: [
     { id: 810, name: "Grookey", types: ["Grass"] },
@@ -646,7 +652,7 @@ const DIFFICULTY_CONFIG = {
     rankedXpPerQuestion: 5,
     penaltyPerWrong: 0,
     minCorrectForPC: 8,
-    pcReward: 10,
+    pcReward: 20,
     useSilhouette: false,
     useBodyCrop: false,
     previewId: 25,
@@ -661,7 +667,7 @@ const DIFFICULTY_CONFIG = {
     rankedXpPerQuestion: 5,
     penaltyPerWrong: 0,
     minCorrectForPC: 12,
-    pcReward: 15,
+    pcReward: 30,
     useSilhouette: true,
     useBodyCrop: false,
     previewId: 94,
@@ -676,7 +682,7 @@ const DIFFICULTY_CONFIG = {
     rankedXpPerQuestion: 5,
     penaltyPerWrong: 0,
     minCorrectForPC: 17,
-    pcReward: 20,
+    pcReward: 40,
     useSilhouette: true,
     useBodyCrop: false,
     previewId: 561,
@@ -691,7 +697,7 @@ const DIFFICULTY_CONFIG = {
     rankedXpPerQuestion: 5,
     penaltyPerWrong: 0,
     minCorrectForPC: 25,
-    pcReward: 30,
+    pcReward: 60,
     useSilhouette: false,
     useBodyCrop: true,
     previewId: 384,

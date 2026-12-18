@@ -496,6 +496,7 @@
     pixelResultsSolved: document.getElementById("pixel-results-solved"),
     pixelResultsInstant: document.getElementById("pixel-results-instant"),
     pixelResultsAccuracy: document.getElementById("pixel-results-accuracy"),
+    pixelResultsAccountNote: document.getElementById("pixel-results-account-note"),
     pixelResultsRecap: document.getElementById("pixel-results-recap"),
     pixelPlayAgainBtn: document.getElementById("pixel-play-again-btn"),
     pixelBackMenuBtn: document.getElementById("pixel-back-menu-btn"),
@@ -4844,20 +4845,30 @@
     els.colorResultsBest.textContent = `${best}%`;
     els.colorResultsTier.textContent = overall.label;
 
+    const FUN_MODE_COMPLETION_PC = 50;
     if (els.colorResultsAccountNote) {
       if (colorState.isRanked) {
         const rankedDelta = avg >= 90 ? 20 : avg >= 80 ? 10 : -10;
-        const accountUpdate = rewardActiveAccount(0, 0, rankedDelta);
+        const accountUpdate = rewardActiveAccount(0, FUN_MODE_COMPLETION_PC, rankedDelta);
         if (accountUpdate) {
           const signedPts = rankedDelta >= 0 ? `+${rankedDelta}` : String(rankedDelta);
           els.colorResultsAccountNote.textContent =
-            `🏆 ${signedPts} Ranked Points (${avg}% avg accuracy) for ${accountUpdate.userId} (Total: ${accountUpdate.rankedPoints} pts)`;
+            `🏆 ${signedPts} Ranked Points (${avg}% avg accuracy) · 🪙 +${FUN_MODE_COMPLETION_PC} PC for ${accountUpdate.userId} (Total: ${accountUpdate.rankedPoints} pts · Balance: ${accountUpdate.pokeCoins} PC)`;
           els.colorResultsAccountNote.hidden = false;
         } else {
           els.colorResultsAccountNote.hidden = true;
         }
       } else {
-        els.colorResultsAccountNote.hidden = true;
+        const accountUpdate = rewardActiveAccount(0, FUN_MODE_COMPLETION_PC, 0);
+        if (accountUpdate) {
+          els.colorResultsAccountNote.textContent =
+            `🪙 Mode Completed! +${FUN_MODE_COMPLETION_PC} PC added for ${accountUpdate.userId} (Balance: ${accountUpdate.pokeCoins} PC)`;
+          els.colorResultsAccountNote.hidden = false;
+        } else {
+          els.colorResultsAccountNote.textContent =
+            `🪙 Sign in to claim +${FUN_MODE_COMPLETION_PC} PC for completing Fun modes!`;
+          els.colorResultsAccountNote.hidden = false;
+        }
       }
     }
 
@@ -5214,6 +5225,18 @@
     els.pixelResultsInstant.textContent = String(instant);
     els.pixelResultsAccuracy.textContent = `${accuracy}%`;
 
+    const pixelReward = rewardActiveAccount(0, 50, 0);
+    if (els.pixelResultsAccountNote) {
+      if (pixelReward) {
+        els.pixelResultsAccountNote.textContent =
+          `🪙 Mode Completed! +50 PC added for ${pixelReward.userId} (Balance: ${pixelReward.pokeCoins} PC)`;
+      } else {
+        els.pixelResultsAccountNote.textContent =
+          "🪙 Sign in to claim +50 PC for completing Fun modes!";
+      }
+      els.pixelResultsAccountNote.hidden = false;
+    }
+
     els.pixelResultsRecap.innerHTML = "";
     items.forEach((item, idx) => {
       const li = document.createElement("li");
@@ -5435,13 +5458,16 @@
     else if (sizeState.streak >= 4) msg = "Solid streak! Keep pushing it higher.";
     els.sizeResultsMsg.textContent = msg;
 
-    if (getActiveAccount()) {
-      els.sizeResultsBestNote.textContent = sizeState.newBest
+    const sizeReward = rewardActiveAccount(0, 50, 0);
+    if (sizeReward) {
+      const streakLabel = sizeState.newBest
         ? `🏆 New Personal Best Streak: ${sizeState.bestStreak}!`
         : `🏆 Best Streak: ${sizeState.bestStreak}`;
+      els.sizeResultsBestNote.textContent =
+        `${streakLabel} · 🪙 +50 PC (Balance: ${sizeReward.pokeCoins} PC)`;
     } else {
       els.sizeResultsBestNote.textContent =
-        "Guest mode: streak not saved. Sign in to save your personal best!";
+        "Guest mode: sign in to save your streak & claim +50 PC!";
     }
     els.sizeResultsBestNote.hidden = false;
 
@@ -5853,12 +5879,12 @@
     if (els.oddResultsAccountNote) {
       if (oddState.isRanked) {
         const earnedXp = Math.max(0, correct * 2);
-        const accountUpdate = rewardActiveAccount(earnedXp, 0, oddState.rankedPoints);
+        const accountUpdate = rewardActiveAccount(earnedXp, 50, oddState.rankedPoints);
         if (accountUpdate) {
           const signedPts = accountUpdate.earnedRankedPoints >= 0
             ? `+${accountUpdate.earnedRankedPoints}`
             : String(accountUpdate.earnedRankedPoints);
-          let note = `🏆 ${signedPts} Ranked Points for ${accountUpdate.userId} (Total: ${accountUpdate.rankedPoints} pts · Level ${accountUpdate.newLevel})`;
+          let note = `🏆 ${signedPts} Ranked Points · 🪙 +50 PC for ${accountUpdate.userId} (Total: ${accountUpdate.rankedPoints} pts · Balance: ${accountUpdate.pokeCoins} PC · Level ${accountUpdate.newLevel})`;
           if (accountUpdate.leveledUp) {
             note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
           }
@@ -5868,7 +5894,16 @@
           els.oddResultsAccountNote.hidden = true;
         }
       } else {
-        els.oddResultsAccountNote.hidden = true;
+        const accountUpdate = rewardActiveAccount(0, 50, 0);
+        if (accountUpdate) {
+          els.oddResultsAccountNote.textContent =
+            `🪙 Mode Completed! +50 PC added for ${accountUpdate.userId} (Balance: ${accountUpdate.pokeCoins} PC)`;
+          els.oddResultsAccountNote.hidden = false;
+        } else {
+          els.oddResultsAccountNote.textContent =
+            "🪙 Sign in to claim +50 PC for completing Fun modes!";
+          els.oddResultsAccountNote.hidden = false;
+        }
       }
     }
 
@@ -5989,7 +6024,10 @@
           els.puzzlePeekBtn.disabled = true;
           els.puzzlePokeLabel.textContent = `✨ ${puzzleState.pokemon.name}!`;
           els.puzzleSolvedTitle.textContent = `Solved — It's ${puzzleState.pokemon.name}!`;
-          els.puzzleSolvedDetail.textContent = `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}).`;
+          const puzzleReward = rewardActiveAccount(0, 50, 0);
+          els.puzzleSolvedDetail.textContent = puzzleReward
+            ? `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}) · 🪙 +50 PC (Balance: ${puzzleReward.pokeCoins} PC)!`
+            : `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}). Sign in to claim +50 PC!`;
           els.puzzleSolvedBanner.hidden = false;
         }
         renderPuzzleBoard();
@@ -6099,7 +6137,10 @@
       els.puzzlePeekBtn.disabled = true;
       els.puzzlePokeLabel.textContent = `✨ ${puzzleState.pokemon.name}!`;
       els.puzzleSolvedTitle.textContent = `Solved — It's ${puzzleState.pokemon.name}!`;
-      els.puzzleSolvedDetail.textContent = `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}).`;
+      const puzzleReward = rewardActiveAccount(0, 50, 0);
+      els.puzzleSolvedDetail.textContent = puzzleReward
+        ? `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}) · 🪙 +50 PC (Balance: ${puzzleReward.pokeCoins} PC)!`
+        : `Completed in ${puzzleState.moves} moves (${formatPuzzleTime(puzzleState.elapsedSeconds)}). Sign in to claim +50 PC!`;
       els.puzzleSolvedBanner.hidden = false;
     }
 
@@ -6791,16 +6832,20 @@
 
     if (els.triviaResultsAccountNote) {
       const earnedXp = correct * 2;
-      const accountUpdate = rewardActiveAccount(earnedXp, 0, 0);
-      if (accountUpdate && earnedXp > 0) {
-        let note = `✨ +${earnedXp} XP earned for ${accountUpdate.userId} (Level ${accountUpdate.newLevel})`;
+      const accountUpdate = rewardActiveAccount(earnedXp, 50, 0);
+      if (accountUpdate) {
+        let note = earnedXp > 0
+          ? `✨ +${earnedXp} XP · 🪙 +50 PC earned for ${accountUpdate.userId} (Balance: ${accountUpdate.pokeCoins} PC · Level ${accountUpdate.newLevel})`
+          : `🪙 Mode Completed! +50 PC earned for ${accountUpdate.userId} (Balance: ${accountUpdate.pokeCoins} PC)`;
         if (accountUpdate.leveledUp) {
           note += ` — 🎉 Level Up! Reached Level ${accountUpdate.newLevel}!`;
         }
         els.triviaResultsAccountNote.textContent = note;
         els.triviaResultsAccountNote.hidden = false;
       } else {
-        els.triviaResultsAccountNote.hidden = true;
+        els.triviaResultsAccountNote.textContent =
+          "🪙 Sign in to claim +50 PC for completing Fun modes!";
+        els.triviaResultsAccountNote.hidden = false;
       }
     }
 

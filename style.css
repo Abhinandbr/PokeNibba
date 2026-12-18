@@ -6659,7 +6659,6 @@ body {
 .surface-sheen::after,
 .tier-badge--ranked-master.is-unlocked::before,
 .tier-badge--ranked-master.is-unlocked::after,
-.multi-catch-inner,
 .is-master-name {
   will-change: transform, opacity;
   -webkit-transform: translateZ(0);
@@ -6670,8 +6669,7 @@ body {
 .collection-tile,
 .showcase-slot,
 .banner-shop-preview,
-.profile-summary-card,
-.multi-catch-card {
+.profile-summary-card {
   contain: layout style paint;
 }
 
@@ -6906,4 +6904,85 @@ body {
   display: grid;
   grid-template-columns: 1fr 1.35fr;
   gap: 8px;
+}
+
+
+/* ==========================================================================
+   v3.9.6 Patch — Collection Card Height, iPad/Desktop 2-Col Pokéball Shop,
+   and Mobile Safari/WebKit 10x Pokéball 3D Flip Visibility Fix
+   ========================================================================== */
+
+/* C. Prevent non-duplicate collection cards from stretching to match sibling dismantle cards */
+.collection-grid,
+.collection-grid--full {
+  align-items: start;
+}
+
+.collection-grid .collection-tile {
+  height: auto;
+  align-self: start;
+}
+
+/* D. Bigger devices (iPad / Desktop): Wider Pokéball Shop modal with 2 cards per row */
+@media (min-width: 640px) {
+  #shop-modal .modal-card--wide {
+    max-width: min(820px, 92vw);
+  }
+
+  #shop-modal #pokeball-shop-grid.egg-shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  #shop-modal #pokeball-shop-grid .egg-card {
+    padding: 18px 16px;
+  }
+}
+
+/* E. Phone / Mobile Safari 10x Pokéball 3D flip fix:
+   Preserve 3D context without paint containment flattening + explicit face opacity/z-index crossfade */
+.multi-catch-card {
+  -webkit-perspective: 800px;
+  perspective: 800px;
+  contain: none;
+}
+
+.multi-catch-inner {
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+  -webkit-transform: rotateY(0deg);
+  transform: rotateY(0deg);
+  will-change: transform;
+}
+
+.multi-catch-card.is-flipped .multi-catch-inner {
+  -webkit-transform: rotateY(180deg);
+  transform: rotateY(180deg);
+}
+
+.multi-catch-back {
+  -webkit-transform: rotateY(0deg) translateZ(1px);
+  transform: rotateY(0deg) translateZ(1px);
+  opacity: 1;
+  z-index: 2;
+  transition: opacity 0.2s ease 0.35s;
+}
+
+.multi-catch-front {
+  -webkit-transform: rotateY(180deg) translateZ(1px);
+  transform: rotateY(180deg) translateZ(1px);
+  opacity: 0;
+  z-index: 1;
+  transition: opacity 0.2s ease 0.35s;
+}
+
+.multi-catch-card.is-flipped .multi-catch-back {
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.multi-catch-card.is-flipped .multi-catch-front {
+  opacity: 1;
+  z-index: 2;
 }
