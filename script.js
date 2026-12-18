@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.8.0
+   Pokémon Shadow Challenge — v3.9.0
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -28,17 +28,23 @@
   const LEADERBOARD_REFRESH_MS = 2000; // Auto-refresh leaderboard every 2 seconds
   const SHOP_OPEN_XP_REWARD = 2; // +2 XP for opening an Egg or Pokéball
 
+  const MASTER_RANK_POINTS = 5000;
+  function isMasterRank(pts) {
+    return (Number(pts) || 0) >= MASTER_RANK_POINTS;
+  }
+
   const PROFILE_AVATARS = [
     { id: 25, name: "Pikachu" },
     { id: 4, name: "Charmander" },
     { id: 1, name: "Bulbasaur" },
     { id: 7, name: "Squirtle" },
-    { id: 384, name: "Rayquaza", minRankedPoints: 5000 }
+    { id: 792, name: "Lunala", minRankedPoints: MASTER_RANK_POINTS }
   ];
   const VALID_AVATAR_IDS = new Set(PROFILE_AVATARS.map((a) => a.id));
 
   function getValidAvatarId(rawId) {
-    const num = Number(rawId);
+    let num = Number(rawId);
+    if (num === 384) num = 792; // Auto-upgrade legacy Rayquaza Master avatar to Lunala
     return Number.isInteger(num) && VALID_AVATAR_IDS.has(num) ? num : null;
   }
 
@@ -90,21 +96,22 @@
       cost: 1000,
       description: "High-voltage lightning arcs & golden sparks."
     },
-    rayquaza: {
-      key: "rayquaza",
-      name: "Rayquaza",
-      icon: "🐉",
+    eclipse: {
+      key: "eclipse",
+      name: "Astral Eclipse",
+      icon: "🌑",
       cost: 0,
-      minRankedPoints: 5000,
-      description: "Animated emerald-gold sky aurora & shooting meteors. Unlocks at Master (5000 pts)."
+      minRankedPoints: MASTER_RANK_POINTS,
+      description: "Animated void-violet solar eclipse, golden corona, prism rays & amethyst crystals. Unlocks at Master (5000 pts)."
     }
   };
-  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "rayquaza"];
+  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "eclipse"];
   const VALID_BANNER_KEYS = new Set(Object.keys(BANNER_THEMES));
+  let bannerSvgUid = 0;
 
   function getValidBannerKey(rawKey) {
     let key = typeof rawKey === "string" ? rawKey.trim().toLowerCase() : "default";
-    if (key === "arceus") key = "rayquaza";
+    if (key === "arceus" || key === "rayquaza") key = "eclipse";
     return VALID_BANNER_KEYS.has(key) ? key : "default";
   }
 
@@ -171,43 +178,68 @@
         </svg>
       `;
     }
-    if (key === "rayquaza") {
+    if (key === "eclipse") {
+      const uid = ++bannerSvgUid;
       return `
-        <svg class="banner-gfx banner-gfx--rayquaza" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg class="banner-gfx banner-gfx--eclipse" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <defs>
-            <linearGradient id="rqAuroraA" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="rgba(16,185,129,0)"/>
-              <stop offset="35%" stop-color="rgba(52,211,153,0.48)"/>
-              <stop offset="65%" stop-color="rgba(250,204,21,0.42)"/>
-              <stop offset="100%" stop-color="rgba(56,189,248,0)"/>
+            <radialGradient id="aeNebula_${uid}" cx="78%" cy="50%" r="55%">
+              <stop offset="0%" stop-color="rgba(192,132,252,0.52)"/>
+              <stop offset="45%" stop-color="rgba(109,40,217,0.26)"/>
+              <stop offset="100%" stop-color="rgba(9,5,20,0)"/>
+            </radialGradient>
+            <radialGradient id="aeCorona_${uid}" cx="50%" cy="50%" r="50%">
+              <stop offset="52%" stop-color="rgba(254,240,138,0.95)"/>
+              <stop offset="66%" stop-color="rgba(251,146,60,0.72)"/>
+              <stop offset="82%" stop-color="rgba(192,132,252,0.42)"/>
+              <stop offset="100%" stop-color="rgba(139,92,246,0)"/>
+            </radialGradient>
+            <linearGradient id="aeOrbit_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(192,132,252,0.1)"/>
+              <stop offset="35%" stop-color="rgba(253,224,71,0.85)"/>
+              <stop offset="68%" stop-color="rgba(232,121,249,0.75)"/>
+              <stop offset="100%" stop-color="rgba(56,189,248,0.15)"/>
             </linearGradient>
-            <linearGradient id="rqAuroraB" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id="aeRayA_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stop-color="rgba(56,189,248,0)"/>
-              <stop offset="45%" stop-color="rgba(110,231,183,0.36)"/>
-              <stop offset="80%" stop-color="rgba(253,224,71,0.34)"/>
-              <stop offset="100%" stop-color="rgba(16,185,129,0)"/>
+              <stop offset="48%" stop-color="rgba(253,224,71,0.42)"/>
+              <stop offset="72%" stop-color="rgba(232,121,249,0.34)"/>
+              <stop offset="100%" stop-color="rgba(139,92,246,0)"/>
             </linearGradient>
-            <linearGradient id="rqMeteor" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="rgba(254,240,138,0)"/>
-              <stop offset="100%" stop-color="rgba(254,240,138,0.95)"/>
+            <linearGradient id="aeCrystal_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f5d0fe"/>
+              <stop offset="50%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#4c1d95"/>
             </linearGradient>
           </defs>
-          <path class="rq-ribbon rq-ribbon--a" d="M-40,78 C45,28 135,98 225,44 C300,2 365,64 440,34 L440,120 L-40,120 Z" fill="url(#rqAuroraA)"/>
-          <path class="rq-ribbon rq-ribbon--b" d="M-40,94 C70,48 165,112 260,64 C330,30 385,78 440,56 L440,120 L-40,120 Z" fill="url(#rqAuroraB)"/>
-          <g class="rq-orbit" style="transform-origin: 326px 56px;">
-            <ellipse cx="326" cy="56" rx="42" ry="18" transform="rotate(-18 326 56)" fill="none" stroke="rgba(253,224,71,0.65)" stroke-width="2" stroke-dasharray="10 6"/>
-            <ellipse cx="326" cy="56" rx="28" ry="12" transform="rotate(24 326 56)" fill="none" stroke="rgba(110,231,183,0.7)" stroke-width="1.8"/>
-            <circle cx="364" cy="44" r="3.5" fill="#fef08a"/>
-            <circle cx="290" cy="68" r="3" fill="#34d399"/>
+          <rect x="0" y="0" width="400" height="120" fill="url(#aeNebula_${uid})"/>
+          <g class="ae-rays" style="transform-origin: 312px 60px;">
+            <polygon points="312,60 226,-8 250,-14" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 398,-6 376,-14" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 218,128 242,134" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 404,124 382,134" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 198,52 198,68" fill="url(#aeRayA_${uid})" opacity="0.55"/>
           </g>
-          <line class="rq-meteor rq-meteor--1" x1="60" y1="8" x2="112" y2="34" stroke="url(#rqMeteor)" stroke-width="2.2" stroke-linecap="round"/>
-          <line class="rq-meteor rq-meteor--2" x1="210" y1="2" x2="258" y2="26" stroke="url(#rqMeteor)" stroke-width="1.8" stroke-linecap="round"/>
-          <circle class="rq-star rq-star--1" cx="48" cy="24" r="2.2" fill="#fef08a"/>
-          <circle class="rq-star rq-star--2" cx="128" cy="18" r="1.8" fill="#ffffff"/>
-          <circle class="rq-star rq-star--3" cx="192" cy="42" r="2.5" fill="#6ee7b7"/>
-          <circle class="rq-star rq-star--4" cx="272" cy="26" r="2" fill="#fde047"/>
-          <circle class="rq-star rq-star--5" cx="156" cy="86" r="2.2" fill="#ffffff"/>
-          <circle class="rq-star rq-star--6" cx="84" cy="68" r="1.9" fill="#34d399"/>
+          <g class="ae-orbit" style="transform-origin: 312px 60px;">
+            <ellipse cx="312" cy="60" rx="86" ry="26" transform="rotate(-18 312 60)" fill="none" stroke="url(#aeOrbit_${uid})" stroke-width="2.2" stroke-dasharray="14 6 4 6"/>
+            <ellipse cx="312" cy="60" rx="64" ry="18" transform="rotate(-18 312 60)" fill="none" stroke="rgba(254,240,138,0.55)" stroke-width="1.3"/>
+            <circle cx="390" cy="36" r="2.4" fill="#fef08a"/>
+            <circle cx="236" cy="84" r="2.2" fill="#e879f9"/>
+            <circle cx="352" cy="84" r="1.8" fill="#fde047"/>
+          </g>
+          <circle class="ae-corona" cx="312" cy="60" r="46" fill="url(#aeCorona_${uid})"/>
+          <circle cx="312" cy="60" r="26" fill="#070312" stroke="#fef08a" stroke-width="1.8"/>
+          <circle cx="312" cy="60" r="28" fill="none" stroke="rgba(232,121,249,0.55)" stroke-width="1.4"/>
+          <polygon class="ae-crystal ae-crystal--1" points="234,88 244,82 238,98 228,96" fill="url(#aeCrystal_${uid})" stroke="rgba(255,255,255,0.5)" stroke-width="0.6"/>
+          <polygon class="ae-crystal ae-crystal--2" points="374,20 384,12 380,28 370,26" fill="url(#aeCrystal_${uid})" stroke="rgba(255,255,255,0.55)" stroke-width="0.6"/>
+          <polygon class="ae-crystal ae-crystal--3" points="366,94 378,88 374,104 362,102" fill="url(#aeCrystal_${uid})" stroke="rgba(255,255,255,0.45)" stroke-width="0.6"/>
+          <polygon class="ae-crystal ae-crystal--4" points="262,24 268,18 266,30 258,28" fill="url(#aeCrystal_${uid})" stroke="rgba(255,255,255,0.45)" stroke-width="0.5"/>
+          <circle class="ae-star ae-star--1" cx="72" cy="24" r="1.6" fill="#fef08a"/>
+          <circle class="ae-star ae-star--2" cx="146" cy="18" r="1.9" fill="#e9d5ff"/>
+          <circle class="ae-star ae-star--3" cx="194" cy="46" r="2.2" fill="#ffffff"/>
+          <circle class="ae-star ae-star--4" cx="118" cy="86" r="1.7" fill="#c084fc"/>
+          <circle class="ae-star ae-star--5" cx="212" cy="102" r="2.1" fill="#fde047"/>
+          <circle class="ae-star ae-star--6" cx="386" cy="62" r="1.8" fill="#ffffff"/>
         </svg>
       `;
     }
@@ -651,6 +683,9 @@
     hatchPokemonName: document.getElementById("hatch-pokemon-name"),
     hatchTypeBadges: document.getElementById("hatch-type-badges"),
     hatchPokemonSub: document.getElementById("hatch-pokemon-sub"),
+    eggMultiResult: document.getElementById("egg-multi-result"),
+    eggMultiSummary: document.getElementById("egg-multi-summary"),
+    eggMultiGrid: document.getElementById("egg-multi-grid"),
     crackEggBtn: document.getElementById("crack-egg-btn"),
     hatchCollectBtn: document.getElementById("hatch-collect-btn")
   };
@@ -799,7 +834,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.8.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.0";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1285,6 +1320,7 @@
       const lvlInfo = getLevelInfo(account.totalPoints);
       if (els.profileBtnAvatar) {
         els.profileBtnAvatar.innerHTML = renderAvatarInnerHtml(account.avatarId, "👤", "header-avatar-img");
+        els.profileBtnAvatar.classList.toggle("is-master-avatar", isMasterRank(account.rankedPoints));
       }
       els.profileBtnLabel.textContent = `${account.userId} · Lv.${lvlInfo.level}`;
       els.profileBtn.title = `Signed in as ${account.userId} (Level ${lvlInfo.level} · ${account.totalPoints} XP, ${account.pokeCoins} PC)`;
@@ -1292,6 +1328,7 @@
     } else {
       if (els.profileBtnAvatar) {
         els.profileBtnAvatar.textContent = "👤";
+        els.profileBtnAvatar.classList.remove("is-master-avatar");
       }
       els.profileBtnLabel.textContent = "Sign In";
       els.profileBtn.title = "Sign in to save records & unlock Ranked Modes";
@@ -1524,6 +1561,9 @@
 
     if (els.profileAvatarContent) {
       els.profileAvatarContent.innerHTML = renderAvatarInnerHtml(account.avatarId, "🧢", "profile-avatar-img");
+    }
+    if (els.profileAvatarBtn) {
+      els.profileAvatarBtn.classList.toggle("is-master-avatar", isMasterRank(account.rankedPoints));
     }
     if (els.profileSummaryCard) {
       els.profileSummaryCard.setAttribute("data-banner", account.equippedBanner || "default");
@@ -2103,16 +2143,28 @@
 
       els.leaderboardStatus.hidden = true;
       const myId = state.authUser ? state.authUser.id : null;
-      const prevScrollTop = els.leaderboardList.scrollTop;
-      const frag = document.createDocumentFragment();
+
+      // In-place DOM reconciliation keyed by userId so animated banners never restart on 2s silent refresh
+      const existingById = new Map();
+      Array.from(els.leaderboardList.children).forEach((child) => {
+        if (child.dataset && child.dataset.userId) {
+          existingById.set(child.dataset.userId, child);
+        }
+      });
+
+      const activeIds = new Set();
 
       rows.forEach((row, idx) => {
+        const rowId = String(row.id || `row_${idx}`);
+        activeIds.add(rowId);
+
         const rank = idx + 1;
         const pts = Math.max(0, Number(row.ranked_xp) || 0);
         const xp = Math.max(0, Number(row.xp) || 0);
         const lvl = getLevelInfo(xp).level;
         const badge = getHighestRankedBadge(pts);
         const isMe = Boolean(myId && row.id === myId);
+        const isMaster = isMasterRank(pts);
         const rankLabel = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
         const avatarId = isMe && state.cloudAccount
           ? getValidAvatarId(state.cloudAccount.avatarId ?? row.avatar_id)
@@ -2123,62 +2175,131 @@
         const lastSeenMs = row.last_seen_at ? Date.parse(row.last_seen_at) : NaN;
         const isOnline = isMe || (Number.isFinite(lastSeenMs) && (Date.now() - lastSeenMs) <= ONLINE_THRESHOLD_MS);
         const avatarInner = renderAvatarInnerHtml(avatarId, "🧢", "leaderboard-avatar-img");
+        const username = row.username || "Trainer";
 
-        const li = document.createElement("li");
-        li.className = `leaderboard-row leaderboard-row--clickable${rank <= 3 ? ` leaderboard-row--top${rank}` : ""}${isMe ? " is-me" : ""}`;
-        li.setAttribute("role", "button");
-        li.setAttribute("tabindex", "0");
-        li.setAttribute("aria-label", `View ${row.username || "Trainer"}'s profile`);
-        if (rowBanner !== "default") {
-          li.setAttribute("data-banner", rowBanner);
-        }
-        li.innerHTML = `${
-          rowBanner !== "default"
-            ? `<span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(rowBanner)}</span>`
-            : ""
-        }
-          <span class="leaderboard-rank">${rankLabel}</span>
-          <span class="leaderboard-avatar-wrap">
-            <span class="leaderboard-avatar" aria-hidden="true">${avatarInner}</span>${
-              isOnline ? '<span class="leaderboard-online-dot" title="Active now" aria-label="Online"></span>' : ""
-            }
-          </span>
-          <div class="leaderboard-player">
-            <span class="leaderboard-name">${escapeHtml(row.username || "Trainer")}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}</span>
-            <span class="leaderboard-sub">Lv.${lvl}${badge ? ` · ${badge.icon} ${escapeHtml(badge.name)}` : ""}</span>
-          </div>
-          <div class="leaderboard-score">
-            <span class="leaderboard-pts">${pts}</span>
-            <span class="leaderboard-pts-unit">pts</span>
-          </div>
-        `;
-        const openHandler = () =>
-          openPublicProfileModal(
-            {
-              id: row.id,
-              username: row.username || "Trainer",
-              xp,
-              ranked_xp: pts,
-              avatar_id: avatarId,
-              equipped_banner: rowBanner,
-              isOnline,
-              isMe
-            },
-            rank
-          );
-        li.addEventListener("click", openHandler);
-        li.addEventListener("keydown", (e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            openHandler();
+        const profilePayload = {
+          id: row.id,
+          username,
+          xp,
+          ranked_xp: pts,
+          avatar_id: avatarId,
+          equipped_banner: rowBanner,
+          isOnline,
+          isMe
+        };
+
+        let li = existingById.get(rowId);
+        const rowClass = `leaderboard-row leaderboard-row--clickable${rank <= 3 ? ` leaderboard-row--top${rank}` : ""}${isMe ? " is-me" : ""}`;
+
+        if (!li) {
+          li = document.createElement("li");
+          li.dataset.userId = rowId;
+          li.dataset.bannerKey = rowBanner;
+          li.dataset.avatarKey = String(avatarId || "");
+          li.className = rowClass;
+          li.setAttribute("role", "button");
+          li.setAttribute("tabindex", "0");
+          li.setAttribute("aria-label", `View ${username}'s profile`);
+          if (rowBanner !== "default") {
+            li.setAttribute("data-banner", rowBanner);
           }
-        });
-        frag.appendChild(li);
+          li.innerHTML = `${
+            rowBanner !== "default"
+              ? `<span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(rowBanner)}</span>`
+              : ""
+          }
+            <span class="leaderboard-rank">${rankLabel}</span>
+            <span class="leaderboard-avatar-wrap">
+              <span class="leaderboard-avatar${isMaster ? " is-master-avatar" : ""}" aria-hidden="true">${avatarInner}</span>
+              <span class="leaderboard-online-dot" title="Active now" aria-label="Online"${isOnline ? "" : " hidden"}></span>
+            </span>
+            <div class="leaderboard-player">
+              <span class="leaderboard-name">${escapeHtml(username)}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}</span>
+              <span class="leaderboard-sub">Lv.${lvl}${badge ? ` · ${badge.icon} ${escapeHtml(badge.name)}` : ""}</span>
+            </div>
+            <div class="leaderboard-score">
+              <span class="leaderboard-pts">${pts}</span>
+              <span class="leaderboard-pts-unit">pts</span>
+            </div>
+          `;
+          li._lbPayload = profilePayload;
+          li._lbRank = rank;
+          const openHandler = () => openPublicProfileModal(li._lbPayload, li._lbRank);
+          li.addEventListener("click", openHandler);
+          li.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openHandler();
+            }
+          });
+        } else {
+          // Update existing row in place WITHOUT touching animated banner SVG if banner is unchanged
+          if (li.className !== rowClass) li.className = rowClass;
+          li.setAttribute("aria-label", `View ${username}'s profile`);
+          li._lbPayload = profilePayload;
+          li._lbRank = rank;
+
+          if (li.dataset.bannerKey !== rowBanner) {
+            li.dataset.bannerKey = rowBanner;
+            const oldLayer = li.querySelector(".banner-gfx-layer");
+            if (rowBanner === "default") {
+              li.removeAttribute("data-banner");
+              if (oldLayer) oldLayer.remove();
+            } else {
+              li.setAttribute("data-banner", rowBanner);
+              if (oldLayer) {
+                oldLayer.innerHTML = getBannerGraphicSvg(rowBanner);
+              } else {
+                const layer = document.createElement("span");
+                layer.className = "banner-gfx-layer";
+                layer.setAttribute("aria-hidden", "true");
+                layer.innerHTML = getBannerGraphicSvg(rowBanner);
+                li.prepend(layer);
+              }
+            }
+          }
+
+          const rankEl = li.querySelector(".leaderboard-rank");
+          if (rankEl && rankEl.textContent !== rankLabel) rankEl.textContent = rankLabel;
+
+          const avatarEl = li.querySelector(".leaderboard-avatar");
+          if (avatarEl) {
+            avatarEl.classList.toggle("is-master-avatar", isMaster);
+            const nextAvatarKey = String(avatarId || "");
+            if (li.dataset.avatarKey !== nextAvatarKey) {
+              li.dataset.avatarKey = nextAvatarKey;
+              avatarEl.innerHTML = avatarInner;
+            }
+          }
+
+          const dotEl = li.querySelector(".leaderboard-online-dot");
+          if (dotEl) dotEl.hidden = !isOnline;
+
+          const nameEl = li.querySelector(".leaderboard-name");
+          const expectedNameHtml = `${escapeHtml(username)}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}`;
+          if (nameEl && nameEl.innerHTML !== expectedNameHtml) nameEl.innerHTML = expectedNameHtml;
+
+          const subEl = li.querySelector(".leaderboard-sub");
+          const expectedSub = `Lv.${lvl}${badge ? ` · ${badge.icon} ${badge.name}` : ""}`;
+          if (subEl && subEl.textContent !== expectedSub) subEl.textContent = expectedSub;
+
+          const ptsEl = li.querySelector(".leaderboard-pts");
+          const ptsStr = String(pts);
+          if (ptsEl && ptsEl.textContent !== ptsStr) ptsEl.textContent = ptsStr;
+        }
+
+        const currentAtIdx = els.leaderboardList.children[idx];
+        if (currentAtIdx !== li) {
+          els.leaderboardList.insertBefore(li, currentAtIdx || null);
+        }
       });
 
-      els.leaderboardList.innerHTML = "";
-      els.leaderboardList.appendChild(frag);
-      els.leaderboardList.scrollTop = prevScrollTop;
+      // Remove any rows no longer in Top 20
+      Array.from(els.leaderboardList.children).forEach((child) => {
+        if (!child.dataset || !activeIds.has(child.dataset.userId)) {
+          child.remove();
+        }
+      });
     } catch {
       if (!silent) {
         els.leaderboardStatus.textContent = "Could not load leaderboard. Check your connection and try again.";
@@ -2223,6 +2344,7 @@
     }
     if (els.publicProfileAvatar) {
       els.publicProfileAvatar.innerHTML = renderAvatarInnerHtml(avatarId, "🧢", "profile-avatar-img");
+      els.publicProfileAvatar.classList.toggle("is-master-avatar", isMasterRank(rankedPts));
     }
     if (els.publicProfileOnlineDot) {
       els.publicProfileOnlineDot.hidden = !profile.isOnline;
@@ -2630,7 +2752,7 @@
           : `🪙 ${theme.cost} PC`;
 
       const card = document.createElement("div");
-      card.className = `egg-card banner-shop-card${key === "rayquaza" ? " banner-shop-card--master" : ""}`;
+      card.className = `egg-card banner-shop-card${key === "eclipse" ? " banner-shop-card--master" : ""}`;
       card.innerHTML = `
         <div class="banner-shop-preview" data-banner="${key}">
           <span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(key)}</span>
@@ -2698,6 +2820,11 @@
     syncBodyScrollLock();
   }
 
+  function getPokeballBundleCost(singleCost, quantity = 1) {
+    if (quantity === 10) return Math.round(singleCost * 10 * 0.8); // 20% discount on 10x
+    return singleCost * quantity;
+  }
+
   function renderPokeballShop() {
     const account = getActiveAccount();
     const balance = account ? account.pokeCoins : 0;
@@ -2716,7 +2843,9 @@
     // Mystery Pokéball placed at the end of the list
     ["common", "epic", "legendary", "mystery"].forEach((ballKey) => {
       const ball = POKEBALL_SHOP_CONFIG[ballKey];
-      const canAfford = Boolean(account && balance >= ball.cost);
+      const tenCost = getPokeballBundleCost(ball.cost, 10);
+      const canAfford1 = Boolean(account && balance >= ball.cost);
+      const canAfford10 = Boolean(account && balance >= tenCost);
 
       const card = document.createElement("div");
       card.className = `egg-card egg-card--${ball.key}`;
@@ -2728,60 +2857,80 @@
         <h3 class="egg-card__title">${escapeHtml(ball.name)}</h3>
         <p class="egg-card__desc">${escapeHtml(ball.description)}</p>
         <div class="egg-card__price">🪙 ${ball.cost} PC</div>
-        <button
-          type="button"
-          class="btn btn--sm btn--block btn--egg-${ball.key}"
-          data-buy-ball="${ball.key}"
-          ${canAfford ? "" : "disabled"}
-        >
-          ${!account ? "Sign In to Buy" : canAfford ? `Buy (${ball.cost} PC)` : `Need ${ball.cost} PC`}
-        </button>
+        <div class="ball-buy-actions">
+          <button
+            type="button"
+            class="btn btn--sm btn--block btn--egg-${ball.key}"
+            data-buy-ball="${ball.key}"
+            data-buy-qty="1"
+            ${canAfford1 ? "" : "disabled"}
+          >
+            ${!account ? "Sign In" : canAfford1 ? `Buy 1× (${ball.cost} PC)` : `1× · Need ${ball.cost} PC`}
+          </button>
+          <button
+            type="button"
+            class="btn btn--sm btn--block btn--ball-bundle"
+            data-buy-ball="${ball.key}"
+            data-buy-qty="10"
+            ${canAfford10 ? "" : "disabled"}
+          >
+            ${!account
+              ? `10× (${tenCost} PC)`
+              : canAfford10
+                ? `Buy 10× (${tenCost} PC) <span class="bundle-discount-tag">-20%</span>`
+                : `10× · Need ${tenCost} PC <span class="bundle-discount-tag">-20%</span>`}
+          </button>
+        </div>
       `;
 
-      const buyBtn = card.querySelector(`[data-buy-ball="${ball.key}"]`);
-      buyBtn.addEventListener("click", () => handleBuyShopItem("pokeball", ball.key));
+      const buy1Btn = card.querySelector(`[data-buy-ball="${ball.key}"][data-buy-qty="1"]`);
+      const buy10Btn = card.querySelector(`[data-buy-ball="${ball.key}"][data-buy-qty="10"]`);
+      buy1Btn.addEventListener("click", () => handleBuyShopItem("pokeball", ball.key, 1));
+      buy10Btn.addEventListener("click", () => handleBuyShopItem("pokeball", ball.key, 10));
       els.pokeballShopGrid.appendChild(card);
     });
   }
 
-
-
-  function handleBuyShopItem(kind, itemKey) {
+  function handleBuyShopItem(kind, itemKey, quantity = 1) {
     const config = kind === "pokeball" ? POKEBALL_SHOP_CONFIG[itemKey] : EGG_SHOP_CONFIG[itemKey];
     if (!config || !state.currentUser) return;
 
+    const qty = kind === "pokeball" && quantity === 10 ? 10 : 1;
+    const totalCost = kind === "pokeball" ? getPokeballBundleCost(config.cost, qty) : config.cost;
+
     const accounts = loadAccounts();
     const account = normalizeAccount(accounts[state.currentUser]);
-    if (!account || account.pokeCoins < config.cost) return;
+    if (!account || account.pokeCoins < totalCost) return;
 
-    account.pokeCoins -= config.cost;
+    account.pokeCoins -= totalCost;
     accounts[state.currentUser] = account;
     saveAccounts(accounts);
     updateHeaderAccountUI();
 
     state.returnToShopTab = kind === "pokeball" ? "pokeballs" : "eggs";
     closeShopModal();
-    openCrackModal(kind, itemKey);
+    openCrackModal(kind, itemKey, qty);
   }
 
-  function openCrackModal(kind, itemKey) {
+  function openCrackModal(kind, itemKey, quantity = 1) {
     const config = kind === "pokeball" ? POKEBALL_SHOP_CONFIG[itemKey] : EGG_SHOP_CONFIG[itemKey];
-    state.pendingOpening = { kind, key: itemKey };
+    const qty = kind === "pokeball" && quantity === 10 ? 10 : 1;
+    state.pendingOpening = { kind, key: itemKey, quantity: qty };
     state.eggCracking = false;
 
     const isBall = kind === "pokeball";
     els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${config.key}`;
-    els.eggCrackRarityBadge.textContent = config.name;
+    els.eggCrackRarityBadge.textContent = qty === 10 ? `${config.name} ×10` : config.name;
     els.eggCrackTitle.textContent = isBall
-      ? "Tap to Open Your Pokéball!"
+      ? (qty === 10 ? "Tap to Open 10 Pokéballs!" : "Tap to Open Your Pokéball!")
       : "Tap to Crack Your Egg!";
 
     els.eggVisualBtn.className = `egg-visual egg-visual--${config.key}`;
     if (isBall) {
       els.eggVisualIcon.className = `shop-pokeball shop-pokeball--lg shop-pokeball--${config.key}`;
       els.eggVisualIcon.textContent = "";
-      els.eggTapHint.textContent = "Tap to Open!";
-      els.crackEggBtn.textContent = "Open Pokéball!";
+      els.eggTapHint.textContent = qty === 10 ? "Tap to Open ×10!" : "Tap to Open!";
+      els.crackEggBtn.textContent = qty === 10 ? "Open 10 Pokéballs!" : "Open Pokéball!";
     } else {
       els.eggVisualIcon.className = "egg-emoji";
       els.eggVisualIcon.textContent = "🥚";
@@ -2792,6 +2941,7 @@
     els.eggVisualBtn.hidden = false;
     els.eggVisualBtn.disabled = false;
     els.eggHatchResult.hidden = true;
+    if (els.eggMultiResult) els.eggMultiResult.hidden = true;
     els.crackEggBtn.hidden = false;
     els.crackEggBtn.disabled = false;
     els.hatchCollectBtn.hidden = true;
@@ -2804,16 +2954,107 @@
     if (!state.pendingOpening || state.eggCracking) return;
     state.eggCracking = true;
 
-    const { kind, key } = state.pendingOpening;
+    const { kind, key, quantity = 1 } = state.pendingOpening;
     const isBall = kind === "pokeball";
+    const qty = isBall && quantity === 10 ? 10 : 1;
     const config = isBall ? POKEBALL_SHOP_CONFIG[key] : EGG_SHOP_CONFIG[key];
 
     els.eggVisualBtn.classList.add("is-cracking");
     els.eggVisualBtn.disabled = true;
     els.crackEggBtn.disabled = true;
-    els.eggCrackTitle.textContent = isBall ? "Catching..." : "Cracking...";
+    els.eggCrackTitle.textContent = isBall
+      ? (qty === 10 ? "Opening 10 Pokéballs..." : "Catching...")
+      : "Cracking...";
 
     setTimeout(() => {
+      if (qty === 10) {
+        const results = [];
+        let leveledUpOnOpen = false;
+        let newLevelOnOpen = null;
+        const totalXpGain = SHOP_OPEN_XP_REWARD * 10;
+
+        if (state.currentUser) {
+          const accounts = loadAccounts();
+          const account = normalizeAccount(accounts[state.currentUser]);
+          if (account) {
+            const prevLvl = getLevelInfo(account.totalPoints).level;
+            for (let i = 0; i < 10; i++) {
+              const rolled = rollWeightedPokemon(config.odds);
+              const grantResult = grantPokemonToAccount(account, rolled);
+              results.push({ rolled, grantResult });
+            }
+            account.totalPoints = (Number(account.totalPoints) || 0) + totalXpGain;
+            const nextLvl = getLevelInfo(account.totalPoints).level;
+            leveledUpOnOpen = nextLvl > prevLvl;
+            newLevelOnOpen = nextLvl;
+            accounts[state.currentUser] = account;
+            saveAccounts(accounts);
+            updateHeaderAccountUI();
+          }
+        } else {
+          for (let i = 0; i < 10; i++) {
+            const rolled = rollWeightedPokemon(config.odds);
+            results.push({ rolled, grantResult: { outcome: "new", pokemon: rolled, count: 1 } });
+          }
+        }
+
+        els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${config.key}`;
+        els.eggCrackRarityBadge.textContent = `${config.name} ×10`;
+        els.eggCrackTitle.textContent = "10× Pokéball Catch Results!";
+        els.eggVisualBtn.hidden = true;
+        els.eggHatchResult.hidden = true;
+
+        if (els.eggMultiSummary) {
+          const newCount = results.filter((r) => r.grantResult.outcome === "new").length;
+          const evoCount = results.filter((r) => r.grantResult.outcome === "evolved" || r.grantResult.outcome === "upgraded").length;
+          const xpText = leveledUpOnOpen
+            ? `+${totalXpGain} XP · 🎉 Level ${newLevelOnOpen}!`
+            : `+${totalXpGain} XP`;
+          const highlights = [];
+          if (newCount > 0) highlights.push(`${newCount} New`);
+          if (evoCount > 0) highlights.push(`${evoCount} Evolved`);
+          els.eggMultiSummary.textContent = `${highlights.length ? `${highlights.join(" · ")} · ` : ""}${xpText}`;
+        }
+
+        if (els.eggMultiGrid) {
+          els.eggMultiGrid.innerHTML = "";
+          results.forEach(({ grantResult }) => {
+            const poke = grantResult.pokemon;
+            const rarity = poke.rarity || "common";
+            const tagText =
+              grantResult.outcome === "evolved"
+                ? "✨ EVOLVED"
+                : grantResult.outcome === "upgraded"
+                  ? "⬆️ UPGRADED"
+                  : grantResult.outcome === "new"
+                    ? "NEW!"
+                    : "DUP";
+            const tagClass =
+              grantResult.outcome === "evolved" || grantResult.outcome === "upgraded"
+                ? "multi-catch-tag--evolved"
+                : grantResult.outcome === "new"
+                  ? "multi-catch-tag--new"
+                  : "multi-catch-tag--dup";
+
+            const item = document.createElement("div");
+            item.className = `multi-catch-item multi-catch-item--${rarity}`;
+            item.innerHTML = `
+              <span class="multi-catch-tag ${tagClass}">${tagText}</span>
+              <img class="multi-catch-img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="lazy" />
+              <span class="multi-catch-name">${escapeHtml(poke.name)}</span>
+              <span class="multi-catch-rarity">${escapeHtml(RARITY_META[rarity]?.label || rarity)}</span>
+            `;
+            els.eggMultiGrid.appendChild(item);
+          });
+        }
+
+        if (els.eggMultiResult) els.eggMultiResult.hidden = false;
+        els.crackEggBtn.hidden = true;
+        els.hatchCollectBtn.hidden = false;
+        state.eggCracking = false;
+        return;
+      }
+
       const rolled = rollWeightedPokemon(config.odds);
 
       let grantResult = { outcome: "new", pokemon: rolled, count: 1 };
