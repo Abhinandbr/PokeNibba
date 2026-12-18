@@ -803,7 +803,6 @@
     eggMultiSummary: document.getElementById("egg-multi-summary"),
     eggMultiGrid: document.getElementById("egg-multi-grid"),
     crackEggBtn: document.getElementById("crack-egg-btn"),
-    revealAllMultiBtn: document.getElementById("reveal-all-multi-btn"),
     openAnother10Btn: document.getElementById("open-another-10-btn"),
     collectionDismantleBar: document.getElementById("collection-dismantle-bar"),
     collectionDismantleInfo: document.getElementById("collection-dismantle-info"),
@@ -3159,27 +3158,6 @@
     state.multiRevealTimers = [];
   }
 
-  function revealAllMultiCardsNow() {
-    clearMultiRevealTimers();
-    if (!els.eggMultiGrid) return;
-    let hasRare = false;
-    els.eggMultiGrid.querySelectorAll(".multi-catch-card").forEach((card) => {
-      card.classList.remove("is-spinning-gold");
-      card.classList.add("is-flipped");
-      if (card.dataset.isRare === "true") hasRare = true;
-    });
-    if (hasRare && els.eggCrackCard) {
-      els.eggCrackCard.classList.add("is-rare-pull-red");
-    }
-    if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = true;
-    if (els.openAnother10Btn) els.openAnother10Btn.hidden = true;
-    els.hatchCollectBtn.textContent = "Awesome! Close";
-    els.hatchCollectBtn.className = "btn btn--easy btn--block";
-    els.hatchCollectBtn.hidden = false;
-    state.pendingOpening = null;
-    state.eggCracking = false;
-  }
-
   function handleOpenAnother10() {
     if (!state.lastMultiOpening || !state.currentUser) return;
     const { key } = state.lastMultiOpening;
@@ -3236,7 +3214,6 @@
     els.eggVisualBtn.disabled = false;
     els.eggHatchResult.hidden = true;
     if (els.eggMultiResult) els.eggMultiResult.hidden = true;
-    if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = true;
     els.crackEggBtn.hidden = false;
     els.crackEggBtn.disabled = false;
     els.hatchCollectBtn.hidden = true;
@@ -3365,7 +3342,6 @@
 
         if (els.eggMultiResult) els.eggMultiResult.hidden = false;
         els.crackEggBtn.hidden = true;
-        if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = false;
         state.lastMultiOpening = { kind: "pokeball", key };
         if (els.openAnother10Btn) {
           const nextCost = getPokeballBundleCost(config.cost, 10);
@@ -3398,11 +3374,6 @@
           cursorMs += 380;
         });
 
-        state.multiRevealTimers.push(
-          setTimeout(() => {
-            if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = true;
-          }, cursorMs + 150)
-        );
         return;
       }
 
@@ -6476,9 +6447,6 @@
   // Egg Crack / Pokéball Open Modal
   els.eggVisualBtn.addEventListener("click", handleCrackEgg);
   els.crackEggBtn.addEventListener("click", handleCrackEgg);
-  if (els.revealAllMultiBtn) {
-    els.revealAllMultiBtn.addEventListener("click", revealAllMultiCardsNow);
-  }
   if (els.openAnother10Btn) {
     els.openAnother10Btn.addEventListener("click", handleOpenAnother10);
   }
