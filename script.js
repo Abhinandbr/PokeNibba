@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.9.4
+   Pokémon Shadow Challenge — v3.9.5
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -46,6 +46,35 @@
     return isMasterRank(account.rankedPoints, state.myLeaderboardRank);
   }
 
+  function hasPermanentMasterUnlocks(account) {
+    if (!account) return false;
+    if (isMyAccountMaster(account)) return true;
+    if (account.bestScores && account.bestScores._reachedMaster) return true;
+    if (Array.isArray(account.ownedBanners) && account.ownedBanners.includes("eclipse")) return true;
+    if (Number(account.avatarId) === 493) return true;
+    return false;
+  }
+
+  function markPermanentMasterIfEligible(account) {
+    if (!account || !isMyAccountMaster(account)) return;
+    if (!account.bestScores || typeof account.bestScores !== "object") {
+      account.bestScores = {};
+    }
+    if (!account.bestScores._reachedMaster) {
+      account.bestScores._reachedMaster = true;
+      if (state.currentUser) {
+        const accounts = loadAccounts();
+        if (accounts[state.currentUser]) {
+          accounts[state.currentUser].bestScores = {
+            ...(accounts[state.currentUser].bestScores || {}),
+            _reachedMaster: true
+          };
+          saveAccounts(accounts);
+        }
+      }
+    }
+  }
+
   const PROFILE_AVATARS = [
     { id: 25, name: "Pikachu" },
     { id: 4, name: "Charmander" },
@@ -61,23 +90,14 @@
     return Number.isInteger(num) && VALID_AVATAR_IDS.has(num) ? num : null;
   }
 
-  function getEffectiveAvatarId(rawId, rankedPts, leaderboardRank) {
-    const valid = getValidAvatarId(rawId);
-    if (!valid) return null;
-    const meta = PROFILE_AVATARS.find((a) => a.id === valid);
-    if (meta && meta.requiresMasterTop10 && !isMasterRank(rankedPts, leaderboardRank)) {
-      return null;
-    }
-    return valid;
+  function getEffectiveAvatarId(rawId) {
+    // Once Arceus (#493) is unlocked via Master rank, it stays permanently usable
+    return getValidAvatarId(rawId);
   }
 
-  function getEffectiveBannerKey(rawKey, rankedPts, leaderboardRank) {
-    const clean = getValidBannerKey(rawKey);
-    const theme = BANNER_THEMES[clean];
-    if (theme && theme.minRankedPoints && !isMasterRank(rankedPts, leaderboardRank)) {
-      return "default";
-    }
-    return clean;
+  function getEffectiveBannerKey(rawKey) {
+    // Once Astral Eclipse is unlocked via Master rank, it stays permanently usable
+    return getValidBannerKey(rawKey);
   }
 
   function getAvatarMeta(avatarId) {
@@ -141,7 +161,7 @@
       icon: "🌑",
       cost: 0,
       minRankedPoints: MASTER_RANK_POINTS,
-      description: "Aggressive animated void-violet eclipse, surging corona, spinning prism rays & shockwaves. Requires Master (5000+ pts & Top 10)."
+      description: "Aggressive animated void-violet eclipse, surging corona, spinning prism rays & shockwaves. Unlocks permanently at Master (5000+ pts & Top 10)."
     }
   };
   const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "fairy", "eclipse"];
@@ -788,6 +808,12 @@
     collectionDismantleInfo: document.getElementById("collection-dismantle-info"),
     collectionDupesOnlyBtn: document.getElementById("collection-dupes-only-btn"),
     collectionDismantleAllBtn: document.getElementById("collection-dismantle-all-btn"),
+    dismantleConfirmModal: document.getElementById("dismantle-confirm-modal"),
+    dismantleConfirmImg: document.getElementById("dismantle-confirm-img"),
+    dismantleConfirmTitle: document.getElementById("dismantle-confirm-title"),
+    dismantleConfirmDesc: document.getElementById("dismantle-confirm-desc"),
+    dismantleConfirmCancelBtn: document.getElementById("dismantle-confirm-cancel-btn"),
+    dismantleConfirmOkBtn: document.getElementById("dismantle-confirm-ok-btn"),
     eggCrackCard: document.querySelector("#egg-crack-modal .egg-crack-card"),
     hatchCollectBtn: document.getElementById("hatch-collect-btn")
   };
@@ -828,6 +854,7 @@
     multiRevealTimers: [],
     lastMultiOpening: null,
     collectionDupesOnly: false,
+    pendingDismantleAction: null,
     eggCracking: false,
     returnToShopTab: null,
 
@@ -940,7 +967,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.4";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.5";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -1214,7 +1241,7 @@
           username: candidateName,
           xp: 0,
           ranked_xp: 0,
-          poke_coins: 0,
+          poke_coins: 1000,
           collection: {},
           featured_ids: [],
           best_scores: {},
@@ -1454,8 +1481,9 @@
     const account = getActiveAccount();
     if (account) {
       const lvlInfo = getLevelInfo(account.totalPoints);
+      markPermanentMasterIfEligible(account);
       const isMaster = isMyAccountMaster(account);
-      const effectiveAvatar = getEffectiveAvatarId(account.avatarId, account.rankedPoints, state.myLeaderboardRank);
+      const effectiveAvatar = getEffectiveAvatarId(account.avatarId);
       if (els.profileBtnAvatar) {
         els.profileBtnAvatar.innerHTML = renderAvatarInnerHtml(effectiveAvatar, "👤", "header-avatar-img");
         els.profileBtnAvatar.classList.toggle("is-master-avatar", isMaster);
@@ -1596,7 +1624,7 @@
     const account = getActiveAccount();
     if (!account || !state.currentUser) return;
     const theme = BANNER_THEMES[clean];
-    if (theme && theme.minRankedPoints && !isMyAccountMaster(account)) return;
+    if (theme && theme.minRankedPoints && !hasPermanentMasterUnlocks(account)) return;
     if (clean !== "default" && !account.ownedBanners.includes(clean)) return;
 
     const accounts = loadAccounts();
@@ -1613,8 +1641,9 @@
   function renderProfileBannerOptions(account) {
     if (!els.profileBannerOptions || !account) return;
     els.profileBannerOptions.innerHTML = "";
-    const isMaster = isMyAccountMaster(account);
-    const effectiveEquipped = getEffectiveBannerKey(account.equippedBanner, account.rankedPoints, state.myLeaderboardRank);
+    markPermanentMasterIfEligible(account);
+    const isMaster = hasPermanentMasterUnlocks(account);
+    const effectiveEquipped = getEffectiveBannerKey(account.equippedBanner);
     const available = ["default", ...account.ownedBanners];
     available.forEach((key) => {
       const theme = BANNER_THEMES[key];
@@ -1651,7 +1680,7 @@
     const account = getActiveAccount();
     if (!valid || !meta || !account || !state.currentUser) return;
     const reqPts = Number(meta.minRankedPoints) || 0;
-    if (meta.requiresMasterTop10 ? !isMyAccountMaster(account) : (reqPts && (Number(account.rankedPoints) || 0) < reqPts)) return;
+    if (meta.requiresMasterTop10 ? !hasPermanentMasterUnlocks(account) : (reqPts && (Number(account.rankedPoints) || 0) < reqPts)) return;
 
     const accounts = loadAccounts();
     if (!accounts[state.currentUser]) return;
@@ -1664,9 +1693,10 @@
 
   function renderProfileAvatarOptions(selectedAvatarId, account) {
     if (!els.profileAvatarOptions) return;
-    const isMaster = isMyAccountMaster(account);
+    markPermanentMasterIfEligible(account);
+    const isMaster = hasPermanentMasterUnlocks(account);
     const rankedPts = account ? (Number(account.rankedPoints) || 0) : 0;
-    const effectiveSelected = getEffectiveAvatarId(selectedAvatarId, rankedPts, state.myLeaderboardRank);
+    const effectiveSelected = getEffectiveAvatarId(selectedAvatarId);
     els.profileAvatarOptions.innerHTML = "";
     PROFILE_AVATARS.forEach((avatar) => {
       const reqPts = Number(avatar.minRankedPoints) || 0;
@@ -2913,7 +2943,7 @@
       const theme = BANNER_THEMES[key];
       const isOwned = Boolean(account && account.ownedBanners.includes(key));
       const reqRankPts = Number(theme.minRankedPoints) || 0;
-      const meetsRank = !reqRankPts || isMyAccountMaster(account);
+      const meetsRank = !reqRankPts || hasPermanentMasterUnlocks(account);
       const effectiveEquipped = account
         ? getEffectiveBannerKey(account.equippedBanner, account.rankedPoints, state.myLeaderboardRank)
         : "default";
@@ -2992,7 +3022,7 @@
     if (!account) return;
 
     const reqRankPts = Number(theme.minRankedPoints) || 0;
-    if (reqRankPts && !isMyAccountMaster(account)) return;
+    if (reqRankPts && !hasPermanentMasterUnlocks(account)) return;
 
     if (account.ownedBanners.includes(bannerKey)) {
       account.equippedBanner = bannerKey;
@@ -3522,14 +3552,45 @@
     return DISMANTLE_PC_BY_RARITY[rarity] || 200;
   }
 
-  function handleDismantleDuplicate(pokemonId) {
+  function closeDismantleConfirmModal() {
+    state.pendingDismantleAction = null;
+    if (els.dismantleConfirmModal) els.dismantleConfirmModal.hidden = true;
+    syncBodyScrollLock();
+  }
+
+  function openDismantleConfirmModal(config) {
+    if (!els.dismantleConfirmModal) {
+      if (config && typeof config.onConfirm === "function") config.onConfirm();
+      return;
+    }
+    state.pendingDismantleAction = config.onConfirm;
+    if (els.dismantleConfirmImg) {
+      if (config.imgUrl) {
+        els.dismantleConfirmImg.src = config.imgUrl;
+        els.dismantleConfirmImg.alt = config.imgAlt || "";
+        els.dismantleConfirmImg.hidden = false;
+      } else {
+        els.dismantleConfirmImg.hidden = true;
+      }
+    }
+    if (els.dismantleConfirmTitle) els.dismantleConfirmTitle.textContent = config.title;
+    if (els.dismantleConfirmDesc) els.dismantleConfirmDesc.textContent = config.desc;
+    if (els.dismantleConfirmOkBtn) els.dismantleConfirmOkBtn.textContent = config.okLabel || "Confirm Dismantle";
+    els.dismantleConfirmModal.hidden = false;
+    syncBodyScrollLock();
+  }
+
+  function executeDismantleDuplicate(pokemonId) {
     if (!state.currentUser) return;
     const accounts = loadAccounts();
     const account = normalizeAccount(accounts[state.currentUser]);
     if (!account || !account.collection) return;
 
-    const entry = account.collection[String(pokemonId)];
-    if (!entry || (Number(entry.count) || 1) <= 1) return;
+    // Collection is keyed by chainId, so match by numeric pokemon id
+    const entry = Object.values(account.collection).find(
+      (e) => e && Number(e.id) === Number(pokemonId) && !e.isKeptPreEvo && (Number(e.count) || 1) > 1
+    );
+    if (!entry) return;
 
     const pcGain = getDismantlePcValue(entry.rarity);
     entry.count = Math.max(1, (Number(entry.count) || 1) - 1);
@@ -3543,7 +3604,27 @@
     if (els.collectionGrid) els.collectionGrid.scrollTop = prevScroll;
   }
 
-  function handleDismantleAllDuplicates() {
+  function handleDismantleDuplicate(pokemonId) {
+    const account = getActiveAccount();
+    if (!account || !account.collection) return;
+    const entry = Object.values(account.collection).find(
+      (e) => e && Number(e.id) === Number(pokemonId) && !e.isKeptPreEvo && (Number(e.count) || 1) > 1
+    );
+    if (!entry) return;
+
+    const pcGain = getDismantlePcValue(entry.rarity);
+    const currentCount = Number(entry.count) || 1;
+    openDismantleConfirmModal({
+      imgUrl: getPokemonArtworkUrl(entry.id),
+      imgAlt: entry.name,
+      title: `Dismantle 1× ${entry.name}?`,
+      desc: `Convert 1 duplicate into +${pcGain} PC (owned: x${currentCount} → x${currentCount - 1}).`,
+      okLabel: `♻️ Dismantle (+${pcGain} PC)`,
+      onConfirm: () => executeDismantleDuplicate(entry.id)
+    });
+  }
+
+  function executeDismantleAllDuplicates() {
     if (!state.currentUser) return;
     const accounts = loadAccounts();
     const account = normalizeAccount(accounts[state.currentUser]);
@@ -3552,6 +3633,7 @@
     let totalPc = 0;
     let totalDupes = 0;
     Object.values(account.collection).forEach((entry) => {
+      if (!entry || entry.isKeptPreEvo) return;
       const cnt = Number(entry.count) || 1;
       if (cnt > 1) {
         const dupes = cnt - 1;
@@ -3570,6 +3652,30 @@
     const prevScroll = els.collectionGrid ? els.collectionGrid.scrollTop : 0;
     renderCollectionModal(true);
     if (els.collectionGrid) els.collectionGrid.scrollTop = prevScroll;
+  }
+
+  function handleDismantleAllDuplicates() {
+    const account = getActiveAccount();
+    if (!account || !account.collection) return;
+    let totalPc = 0;
+    let totalDupes = 0;
+    Object.values(account.collection).forEach((entry) => {
+      if (!entry || entry.isKeptPreEvo) return;
+      const cnt = Number(entry.count) || 1;
+      if (cnt > 1) {
+        totalDupes += cnt - 1;
+        totalPc += (cnt - 1) * getDismantlePcValue(entry.rarity);
+      }
+    });
+    if (totalDupes === 0) return;
+
+    openDismantleConfirmModal({
+      imgUrl: null,
+      title: `Dismantle All ${totalDupes} Duplicates?`,
+      desc: `Convert all ${totalDupes} extra duplicate Pokémon into +${totalPc} PC. You will keep 1 copy of every Pokémon.`,
+      okLabel: `♻️ Dismantle All (+${totalPc} PC)`,
+      onConfirm: executeDismantleAllDuplicates
+    });
   }
 
   function toggleFeaturedPokemon(pokemonId) {
@@ -3776,7 +3882,7 @@
 
   function openCollectionModal(options = {}) {
     state.showcasePickerMode = Boolean(options.pickerMode);
-    renderCollectionModal();
+    renderCollectionModal(true);
     els.collectionModal.hidden = false;
     syncBodyScrollLock();
   }
@@ -6340,6 +6446,21 @@
     els.collectionDupesOnlyBtn.addEventListener("click", () => {
       state.collectionDupesOnly = !state.collectionDupesOnly;
       renderCollectionModal(true);
+    });
+  }
+  if (els.dismantleConfirmCancelBtn) {
+    els.dismantleConfirmCancelBtn.addEventListener("click", closeDismantleConfirmModal);
+  }
+  if (els.dismantleConfirmOkBtn) {
+    els.dismantleConfirmOkBtn.addEventListener("click", () => {
+      const fn = state.pendingDismantleAction;
+      closeDismantleConfirmModal();
+      if (typeof fn === "function") fn();
+    });
+  }
+  if (els.dismantleConfirmModal) {
+    els.dismantleConfirmModal.addEventListener("click", (e) => {
+      if (e.target === els.dismantleConfirmModal) closeDismantleConfirmModal();
     });
   }
   els.hatchCollectBtn.addEventListener("click", closeEggCrackModal);

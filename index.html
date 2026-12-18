@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pokémon Shadow Challenge</title>
+  <title>pokeNibba</title>
   <meta
     name="description"
     content="Test your Pokédex skills in Pokémon Shadow Challenge! Guess Pokémon from official artwork, silhouettes, and body-part close-ups across Easy, Medium, Hard, and Elite 4 modes."
@@ -20,7 +20,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Shadow Challenge" />
+  <meta name="apple-mobile-web-app-title" content="pokeNibba" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1892,7 +1892,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v3.9.4</span>
+            <span id="app-version-badge" class="version-badge">v3.9.5</span>
           </p>
         </div>
         <button
@@ -2503,6 +2503,33 @@
         </button>
         <button type="button" id="hatch-collect-btn" class="btn btn--easy btn--block" hidden>
           Awesome! Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Dismantle Confirmation Modal (v3.9.5) -->
+  <div
+    id="dismantle-confirm-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dismantle-confirm-title"
+    hidden
+  >
+    <div class="modal-card dismantle-confirm-card">
+      <div class="dismantle-confirm-header">
+        <img id="dismantle-confirm-img" class="dismantle-confirm-img" src="" alt="" hidden />
+        <h3 id="dismantle-confirm-title" class="modal-title">Dismantle Duplicate?</h3>
+        <p id="dismantle-confirm-desc" class="dismantle-confirm-desc"></p>
+      </div>
+      <div class="dismantle-confirm-actions">
+        <button type="button" id="dismantle-confirm-cancel-btn" class="btn btn--secondary btn--block">
+          Cancel
+        </button>
+        <button type="button" id="dismantle-confirm-ok-btn" class="btn btn--dismantle-all btn--block">
+          Confirm Dismantle
         </button>
       </div>
     </div>
