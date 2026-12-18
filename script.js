@@ -3343,7 +3343,7 @@
                 </div>
                 <div class="multi-catch-face multi-catch-front multi-catch-item--${rarity}${isRare ? " surface-sheen" : ""}">
                   <span class="multi-catch-tag ${tagClass}">${tagText}</span>
-                  <img class="multi-catch-img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="lazy" />
+                  <img class="multi-catch-img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="eager" decoding="async" />
                   <span class="multi-catch-name">${escapeHtml(poke.name)}</span>
                   <span class="multi-catch-rarity">${escapeHtml(RARITY_META[rarity]?.label || rarity)}</span>
                 </div>
@@ -3841,26 +3841,28 @@
         item.rarity === "legendary" || item.rarity === "mythical"
           ? " surface-sheen"
           : "";
+      const dupeCount = Math.max(0, (Number(item.count) || 1) - 1);
+      const dismantlePc = getDismantlePcValue(item.rarity);
+      const showDismantle = !state.showcasePickerMode && dupeCount > 0;
+
       tile.className = `collection-tile ${bgClass} collection-tile--${item.rarity}${sheenClass}${
         state.showcasePickerMode ? " is-selectable" : ""
-      }${isSelected && state.showcasePickerMode ? " is-selected" : ""}`;
+      }${isSelected && state.showcasePickerMode ? " is-selected" : ""}${
+        showDismantle ? " has-dismantle" : ""
+      }`;
 
       const typePillsHtml = (item.types || [])
         .map((t) => `<span class="type-pill type-pill--xs type-pill--${t.toLowerCase()}">${escapeHtml(t)}</span>`)
         .join("");
 
-      const dupeCount = Math.max(0, (Number(item.count) || 1) - 1);
-      const dismantlePc = getDismantlePcValue(item.rarity);
-      const showDismantle = !state.showcasePickerMode && dupeCount > 0;
-
       tile.innerHTML = `
+        ${showDismantle ? `<button type="button" class="collection-dismantle-btn" data-dismantle-id="${item.id}" title="Dismantle 1 duplicate for ${dismantlePc} PC" aria-label="Dismantle 1 duplicate for ${dismantlePc} PC">♻️ +${dismantlePc}</button>` : ""}
         <span class="collection-tile__count" title="${item.evolvesTo ? "Duplicates toward evolution" : "Owned count"}">${countText}</span>
         ${isSelected ? `<span class="collection-tile__star" title="Featured on Profile">★</span>` : ""}
         <img class="collection-tile__img" src="${getPokemonArtworkUrl(item.id)}" alt="${escapeHtml(item.name)}" decoding="async" />
         <span class="collection-tile__name">${escapeHtml(item.name)}</span>
         <div class="collection-tile__types">${typePillsHtml}</div>
         <span class="collection-tile__meta">Gen ${item.gen} • ${escapeHtml(RARITY_META[item.rarity]?.label || item.rarity)}</span>
-        ${showDismantle ? `<button type="button" class="collection-dismantle-btn" data-dismantle-id="${item.id}" title="Dismantle 1 duplicate for ${dismantlePc} PC">♻️ Dismantle (+${dismantlePc} PC)</button>` : ""}
       `;
 
       if (state.showcasePickerMode) {
