@@ -744,6 +744,35 @@
               </div>
             </div>
           </section>
+
+          <!-- Packet 4: Arena Modes (Locked) -->
+          <section class="mode-packet mode-packet--arena is-locked-pack" data-packet="arena" aria-labelledby="pack-arena-title">
+            <button
+              type="button"
+              class="mode-packet__trigger mode-packet__trigger--locked"
+              aria-expanded="false"
+              disabled
+              title="Arena Modes are locked for now — coming soon!"
+            >
+              <div class="mode-packet__art mode-packet__art--arena" aria-hidden="true">
+                <img
+                  src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png"
+                  alt=""
+                  loading="lazy"
+                />
+              </div>
+              <div class="mode-packet__info">
+                <div class="mode-packet__title-row">
+                  <h2 id="pack-arena-title" class="mode-packet__title">Arena Modes</h2>
+                  <span class="mode-pack__pill mode-pack__pill--locked">🔒 Locked</span>
+                </div>
+                <p class="mode-packet__desc">
+                  Live 1v1 Trainer battles &amp; matchmaking arena — coming soon.
+                </p>
+              </div>
+              <span class="mode-packet__lock-badge" aria-hidden="true">🔒</span>
+            </button>
+          </section>
         </div>
       </section>
 
@@ -1863,7 +1892,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v3.9.2</span>
+            <span id="app-version-badge" class="version-badge">v3.9.3</span>
           </p>
         </div>
         <button
@@ -2337,6 +2366,14 @@
         <div class="collection-header-actions">
           <button
             type="button"
+            id="collection-dismantle-all-btn"
+            class="btn btn--sm btn--dismantle-all"
+            hidden
+          >
+            ♻️ Dismantle Dupes
+          </button>
+          <button
+            type="button"
             id="collection-filter-toggle-btn"
             class="btn btn--sm btn--secondary"
             aria-expanded="false"
@@ -2447,6 +2484,9 @@
         </button>
         <button type="button" id="reveal-all-multi-btn" class="btn btn--primary btn--block" hidden>
           Reveal All Cards
+        </button>
+        <button type="button" id="open-another-10-btn" class="btn btn--ball-bundle btn--block" hidden>
+          Open Another 10
         </button>
         <button type="button" id="hatch-collect-btn" class="btn btn--easy btn--block" hidden>
           Awesome! Close

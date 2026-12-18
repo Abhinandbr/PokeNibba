@@ -6530,3 +6530,267 @@ body {
     0 0 14px rgba(236, 72, 153, 0.42),
     inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
 }
+
+/* ==========================================================================
+   v3.9.3 — Global Legendary/Mythical/Master FX, Dismantle Dupes,
+            GPU Animation Smoothness, Fairy Animated Banner & Locked Arena Modes
+   ========================================================================== */
+
+/* A. Apply rich Legendary, Mythical & Master Badge color density & animation EVERYWHERE */
+.tier-badge--ranked-master.is-unlocked,
+.public-single-badge-row.tier-badge--ranked-master.is-unlocked {
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 52%, #ef4444 100%) !important;
+  border-color: #fca5a5 !important;
+  box-shadow:
+    0 4px 18px rgba(220, 38, 38, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  --chase-tail-1: rgba(254, 202, 202, 0.58);
+  --chase-core-1: #ffffff;
+  --chase-tail-2: rgba(253, 224, 71, 0.58);
+  --chase-core-2: #fde047;
+}
+
+.tier-badge--ranked-master.is-unlocked .tier-badge__name {
+  color: #ffffff;
+  font-weight: 800;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.tier-badge--ranked-master.is-unlocked .tier-badge__req {
+  color: #fee2e2;
+  font-weight: 700;
+}
+
+.tier-badge--ranked-master.is-unlocked::before,
+.public-single-badge-row.tier-badge--ranked-master.is-unlocked::before,
+.showcase-slot--legendary.surface-sheen::before,
+.showcase-slot--mythical.surface-sheen::before,
+.collection-tile--legendary.surface-sheen::before,
+.collection-tile--mythical.surface-sheen::before,
+.multi-catch-item--legendary.surface-sheen::before,
+.multi-catch-item--mythical.surface-sheen::before {
+  padding: 2.5px;
+  animation-duration: 2.8s;
+}
+
+.tier-badge--ranked-master.is-unlocked::after,
+.public-single-badge-row.tier-badge--ranked-master.is-unlocked::after,
+.showcase-slot--legendary.surface-sheen::after,
+.showcase-slot--mythical.surface-sheen::after,
+.collection-tile--legendary.surface-sheen::after,
+.collection-tile--mythical.surface-sheen::after,
+.multi-catch-item--legendary.surface-sheen::after,
+.multi-catch-item--mythical.surface-sheen::after {
+  width: 68%;
+  background: linear-gradient(
+    112deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.16) 30%,
+    rgba(255, 255, 255, 0.45) 47%,
+    rgba(255, 255, 255, 0.68) 50%,
+    rgba(255, 255, 255, 0.4) 54%,
+    rgba(255, 255, 255, 0) 76%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation-duration: 2.6s;
+}
+
+.showcase-slot--legendary.surface-sheen,
+.collection-tile--legendary.surface-sheen,
+.multi-catch-item--legendary.surface-sheen {
+  filter: saturate(1.38) contrast(1.06);
+  box-shadow:
+    0 5px 18px var(--chase-shadow, rgba(245, 158, 11, 0.48)),
+    0 0 12px rgba(250, 204, 21, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+.showcase-slot--mythical.surface-sheen,
+.collection-tile--mythical.surface-sheen,
+.multi-catch-item--mythical.surface-sheen {
+  filter: saturate(1.45) contrast(1.08);
+  box-shadow:
+    0 5px 20px rgba(244, 63, 94, 0.55),
+    0 0 14px rgba(236, 72, 153, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+}
+
+/* C. Dismantle Duplicate Pokémon buttons */
+.btn--dismantle-all {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  border: 1px solid rgba(254, 240, 138, 0.55);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.btn--dismantle-all:hover {
+  filter: brightness(1.08);
+}
+
+.collection-dismantle-btn {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.92), rgba(217, 119, 6, 0.96));
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  position: relative;
+  z-index: 4;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.collection-dismantle-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.collection-dismantle-btn:active {
+  transform: scale(0.96);
+}
+
+/* D. GPU Compositing & Scroll Smoothness across iPad, Mobile & Desktop */
+.banner-gfx-layer,
+.banner-gfx,
+.surface-sheen::before,
+.surface-sheen::after,
+.tier-badge--ranked-master.is-unlocked::before,
+.tier-badge--ranked-master.is-unlocked::after,
+.multi-catch-inner,
+.is-master-name {
+  will-change: transform, opacity;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+
+.leaderboard-row,
+.collection-tile,
+.showcase-slot,
+.banner-shop-preview,
+.profile-summary-card,
+.multi-catch-card {
+  contain: layout style paint;
+}
+
+.leaderboard-list,
+.collection-grid,
+.egg-multi-grid,
+.modal-card {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* E. Fairy Type Animated Banner Theme (5000 PC) */
+@keyframes fairyBgFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes fairyRibbonA {
+  0%, 100% { transform: translateX(-10px) translateY(0px); opacity: 0.84; }
+  50% { transform: translateX(14px) translateY(-6px); opacity: 1; }
+}
+
+@keyframes fairyRibbonB {
+  0%, 100% { transform: translateX(12px) translateY(0px); opacity: 0.72; }
+  50% { transform: translateX(-14px) translateY(-5px); opacity: 0.98; }
+}
+
+@keyframes fairyHaloSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fairyCrestPulse {
+  0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.88; }
+  50% { transform: scale(1.12) rotate(12deg); opacity: 1; }
+}
+
+@keyframes fairyPetalFloat {
+  0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.75; }
+  50% { transform: translateY(-9px) translateX(5px); opacity: 1; }
+}
+
+@keyframes fairySparkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.7); }
+  50% { opacity: 1; transform: scale(1.45); }
+}
+
+[data-banner="fairy"] {
+  background: linear-gradient(125deg, #4a044e 0%, #9d174d 30%, #ec4899 56%, #a855f7 80%, #581c87 100%) !important;
+  background-size: 250% 250% !important;
+  animation: fairyBgFlow 6.5s ease-in-out infinite;
+  border-color: #fbcfe8 !important;
+  box-shadow: 0 0 0 1px rgba(251, 207, 232, 0.55), 0 6px 24px rgba(236, 72, 153, 0.45);
+}
+
+[data-banner="fairy"]::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 36%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), rgba(251, 207, 232, 0.3), transparent);
+  pointer-events: none;
+  z-index: 0;
+  animation: eclipseSheenSweep 4.0s ease-in-out infinite;
+}
+
+.profile-summary-card--banner[data-banner="fairy"],
+.banner-picker-option[data-banner="fairy"] {
+  color: #ffffff;
+}
+
+.banner-gfx--fairy .fy-ribbon--a { animation: fairyRibbonA 5.8s ease-in-out infinite; }
+.banner-gfx--fairy .fy-ribbon--b { animation: fairyRibbonB 7.2s ease-in-out infinite; }
+.banner-gfx--fairy .fy-halo { animation: fairyHaloSpin 12s linear infinite; }
+.banner-gfx--fairy .fy-crest { animation: fairyCrestPulse 3.2s ease-in-out infinite; }
+.banner-gfx--fairy .fy-petal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fairyPetalFloat 3.6s ease-in-out infinite;
+}
+.banner-gfx--fairy .fy-petal--2 { animation-delay: 0.7s; animation-duration: 4.1s; }
+.banner-gfx--fairy .fy-petal--3 { animation-delay: 1.4s; animation-duration: 3.8s; }
+.banner-gfx--fairy .fy-petal--4 { animation-delay: 0.4s; animation-duration: 4.4s; }
+.banner-gfx--fairy .fy-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fairySparkle 2.0s ease-in-out infinite;
+}
+.banner-gfx--fairy .fy-sparkle--2 { animation-delay: 0.4s; animation-duration: 2.3s; }
+.banner-gfx--fairy .fy-sparkle--3 { animation-delay: 0.9s; animation-duration: 1.9s; }
+.banner-gfx--fairy .fy-sparkle--4 { animation-delay: 1.3s; animation-duration: 2.5s; }
+.banner-gfx--fairy .fy-sparkle--5 { animation-delay: 0.6s; animation-duration: 2.2s; }
+.banner-gfx--fairy .fy-sparkle--6 { animation-delay: 1.6s; animation-duration: 2.1s; }
+
+/* F. Locked Arena Modes Pack below Fun times */
+.mode-packet--arena.is-locked-pack {
+  opacity: 0.82;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.mode-packet__trigger--locked {
+  cursor: not-allowed;
+}
+
+.mode-packet__art--arena {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.22), rgba(245, 158, 11, 0.2));
+  filter: grayscale(0.35);
+}
+
+.mode-pack__pill--locked {
+  background: rgba(100, 116, 139, 0.2);
+  color: var(--text-secondary);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.mode-packet__lock-badge {
+  font-size: 1.15rem;
+  opacity: 0.78;
+  flex-shrink: 0;
+}

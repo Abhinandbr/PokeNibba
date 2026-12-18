@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.9.2
+   Pokémon Shadow Challenge — v3.9.3
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -128,6 +128,13 @@
       cost: 1000,
       description: "High-voltage lightning arcs & golden sparks."
     },
+    fairy: {
+      key: "fairy",
+      name: "Fairy",
+      icon: "🧚",
+      cost: 5000,
+      description: "Animated pastel sakura-rose dreamscape, glowing moonbeam ribbons & twinkling fairy dust."
+    },
     eclipse: {
       key: "eclipse",
       name: "Astral Eclipse",
@@ -137,7 +144,7 @@
       description: "Aggressive animated void-violet eclipse, surging corona, spinning prism rays & shockwaves. Requires Master (5000+ pts & Top 10)."
     }
   };
-  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "eclipse"];
+  const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "fairy", "eclipse"];
   const VALID_BANNER_KEYS = new Set(Object.keys(BANNER_THEMES));
   let bannerSvgUid = 0;
 
@@ -207,6 +214,57 @@
           <polygon points="344,14 316,58 334,58 322,94 360,46 340,46" fill="rgba(255,255,255,0.18)"/>
           <circle cx="246" cy="30" r="3" fill="rgba(254,240,138,0.75)"/>
           <circle cx="268" cy="52" r="2" fill="rgba(255,255,255,0.65)"/>
+        </svg>
+      `;
+    }
+    if (key === "fairy") {
+      const uid = ++bannerSvgUid;
+      return `
+        <svg class="banner-gfx banner-gfx--fairy" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="fyGlow_${uid}" cx="78%" cy="50%" r="55%">
+              <stop offset="0%" stop-color="rgba(251,207,232,0.62)"/>
+              <stop offset="50%" stop-color="rgba(244,114,182,0.32)"/>
+              <stop offset="100%" stop-color="rgba(88,28,135,0)"/>
+            </radialGradient>
+            <linearGradient id="fyRibbonA_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(244,114,182,0)"/>
+              <stop offset="35%" stop-color="rgba(251,207,232,0.55)"/>
+              <stop offset="70%" stop-color="rgba(253,224,71,0.45)"/>
+              <stop offset="100%" stop-color="rgba(216,180,254,0)"/>
+            </linearGradient>
+            <linearGradient id="fyRibbonB_${uid}" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="rgba(216,180,254,0)"/>
+              <stop offset="45%" stop-color="rgba(249,168,212,0.46)"/>
+              <stop offset="80%" stop-color="rgba(255,255,255,0.48)"/>
+              <stop offset="100%" stop-color="rgba(244,114,182,0)"/>
+            </linearGradient>
+            <linearGradient id="fyCrest_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="50%" stop-color="#fbcfe8"/>
+              <stop offset="100%" stop-color="#fde047"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="400" height="120" fill="url(#fyGlow_${uid})"/>
+          <path class="fy-ribbon fy-ribbon--a" d="M-40,76 C55,26 145,98 238,44 C310,6 370,66 440,32 L440,120 L-40,120 Z" fill="url(#fyRibbonA_${uid})"/>
+          <path class="fy-ribbon fy-ribbon--b" d="M-40,94 C78,48 175,112 272,62 C338,28 386,78 440,56 L440,120 L-40,120 Z" fill="url(#fyRibbonB_${uid})"/>
+          <g class="fy-halo" style="transform-origin: 318px 58px;">
+            <circle cx="318" cy="58" r="34" fill="none" stroke="rgba(251,207,232,0.68)" stroke-width="1.6" stroke-dasharray="8 6"/>
+            <circle cx="318" cy="58" r="22" fill="none" stroke="rgba(254,240,138,0.72)" stroke-width="1.4"/>
+          </g>
+          <g class="fy-crest" style="transform-origin: 318px 58px;">
+            <path d="M318,28 L324,52 L348,58 L324,64 L318,88 L312,64 L288,58 L312,52 Z" fill="url(#fyCrest_${uid})" opacity="0.92"/>
+          </g>
+          <ellipse class="fy-petal fy-petal--1" cx="242" cy="86" rx="7" ry="3.5" transform="rotate(-24 242 86)" fill="#fbcfe8"/>
+          <ellipse class="fy-petal fy-petal--2" cx="274" cy="28" rx="6" ry="3" transform="rotate(28 274 28)" fill="#fde047"/>
+          <ellipse class="fy-petal fy-petal--3" cx="368" cy="88" rx="7" ry="3.4" transform="rotate(-18 368 88)" fill="#f9a8d4"/>
+          <ellipse class="fy-petal fy-petal--4" cx="176" cy="78" rx="5.5" ry="2.8" transform="rotate(20 176 78)" fill="#f5d0fe"/>
+          <circle class="fy-sparkle fy-sparkle--1" cx="88" cy="26" r="2.2" fill="#ffffff"/>
+          <circle class="fy-sparkle fy-sparkle--2" cx="152" cy="40" r="2.5" fill="#fde047"/>
+          <circle class="fy-sparkle fy-sparkle--3" cx="218" cy="24" r="2" fill="#fbcfe8"/>
+          <circle class="fy-sparkle fy-sparkle--4" cx="122" cy="88" r="2.3" fill="#f9a8d4"/>
+          <circle class="fy-sparkle fy-sparkle--5" cx="268" cy="92" r="2.1" fill="#ffffff"/>
+          <circle class="fy-sparkle fy-sparkle--6" cx="378" cy="30" r="2.4" fill="#fef08a"/>
         </svg>
       `;
     }
@@ -725,6 +783,8 @@
     eggMultiGrid: document.getElementById("egg-multi-grid"),
     crackEggBtn: document.getElementById("crack-egg-btn"),
     revealAllMultiBtn: document.getElementById("reveal-all-multi-btn"),
+    openAnother10Btn: document.getElementById("open-another-10-btn"),
+    collectionDismantleAllBtn: document.getElementById("collection-dismantle-all-btn"),
     eggCrackCard: document.querySelector("#egg-crack-modal .egg-crack-card"),
     hatchCollectBtn: document.getElementById("hatch-collect-btn")
   };
@@ -763,6 +823,7 @@
     pendingOpening: null, // { kind: "egg" | "pokeball", key: string, quantity?: number }
     myLeaderboardRank: null,
     multiRevealTimers: [],
+    lastMultiOpening: null,
     eggCracking: false,
     returnToShopTab: null,
 
@@ -875,7 +936,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.2";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.3";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -3076,9 +3137,33 @@
       els.eggCrackCard.classList.add("is-rare-pull-red");
     }
     if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = true;
+    if (els.openAnother10Btn) els.openAnother10Btn.hidden = true;
+    els.hatchCollectBtn.textContent = "Awesome! Close";
+    els.hatchCollectBtn.className = "btn btn--easy btn--block";
     els.hatchCollectBtn.hidden = false;
     state.pendingOpening = null;
     state.eggCracking = false;
+  }
+
+  function handleOpenAnother10() {
+    if (!state.lastMultiOpening || !state.currentUser) return;
+    const { key } = state.lastMultiOpening;
+    const config = POKEBALL_SHOP_CONFIG[key];
+    if (!config) return;
+    const totalCost = getPokeballBundleCost(config.cost, 10);
+
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account || account.pokeCoins < totalCost) return;
+
+    account.pokeCoins -= totalCost;
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+
+    clearMultiRevealTimers();
+    openCrackModal("pokeball", key, 10);
+    handleCrackEgg();
   }
 
   function openCrackModal(kind, itemKey, quantity = 1) {
@@ -3221,7 +3306,7 @@
                 <div class="multi-catch-face multi-catch-back${isRare ? " multi-catch-back--gold" : ""}" aria-hidden="true">
                   <span class="card-back-pokeball${isRare ? " card-back-pokeball--gold" : ""}"></span>
                 </div>
-                <div class="multi-catch-face multi-catch-front multi-catch-item--${rarity}">
+                <div class="multi-catch-face multi-catch-front multi-catch-item--${rarity}${isRare ? " surface-sheen" : ""}">
                   <span class="multi-catch-tag ${tagClass}">${tagText}</span>
                   <img class="multi-catch-img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="lazy" />
                   <span class="multi-catch-name">${escapeHtml(poke.name)}</span>
@@ -3246,8 +3331,20 @@
         if (els.eggMultiResult) els.eggMultiResult.hidden = false;
         els.crackEggBtn.hidden = true;
         if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = false;
+        state.lastMultiOpening = { kind: "pokeball", key };
+        if (els.openAnother10Btn) {
+          const nextCost = getPokeballBundleCost(config.cost, 10);
+          const freshAcc = getActiveAccount();
+          const canAgain = Boolean(freshAcc && freshAcc.pokeCoins >= nextCost);
+          els.openAnother10Btn.disabled = !canAgain;
+          els.openAnother10Btn.innerHTML = canAgain
+            ? `Open Another 10 (${nextCost} PC) <span class="bundle-discount-tag">-20%</span>`
+            : `Open Another 10 · Need ${nextCost} PC`;
+          els.openAnother10Btn.hidden = false;
+        }
+        els.hatchCollectBtn.textContent = "Close";
+        els.hatchCollectBtn.className = "btn btn--secondary btn--block";
         els.hatchCollectBtn.hidden = false;
-        // Fix A: ALWAYS clear pendingOpening so "Awesome! Close" works immediately or after reveal!
         state.pendingOpening = null;
         state.eggCracking = false;
 
@@ -3409,6 +3506,68 @@
     }
   }
 
+  const DISMANTLE_PC_BY_RARITY = {
+    common: 200,
+    epic: 500,
+    rare: 1000,
+    legendary: 3000,
+    mythical: 5000
+  };
+
+  function getDismantlePcValue(rarity) {
+    return DISMANTLE_PC_BY_RARITY[rarity] || 200;
+  }
+
+  function handleDismantleDuplicate(pokemonId) {
+    if (!state.currentUser) return;
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account || !account.collection) return;
+
+    const entry = account.collection[String(pokemonId)];
+    if (!entry || (Number(entry.count) || 1) <= 1) return;
+
+    const pcGain = getDismantlePcValue(entry.rarity);
+    entry.count = Math.max(1, (Number(entry.count) || 1) - 1);
+    account.pokeCoins = (Number(account.pokeCoins) || 0) + pcGain;
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+
+    const prevScroll = els.collectionGrid ? els.collectionGrid.scrollTop : 0;
+    renderCollectionModal(true);
+    if (els.collectionGrid) els.collectionGrid.scrollTop = prevScroll;
+  }
+
+  function handleDismantleAllDuplicates() {
+    if (!state.currentUser) return;
+    const accounts = loadAccounts();
+    const account = normalizeAccount(accounts[state.currentUser]);
+    if (!account || !account.collection) return;
+
+    let totalPc = 0;
+    let totalDupes = 0;
+    Object.values(account.collection).forEach((entry) => {
+      const cnt = Number(entry.count) || 1;
+      if (cnt > 1) {
+        const dupes = cnt - 1;
+        totalDupes += dupes;
+        totalPc += dupes * getDismantlePcValue(entry.rarity);
+        entry.count = 1;
+      }
+    });
+    if (totalDupes === 0) return;
+
+    account.pokeCoins = (Number(account.pokeCoins) || 0) + totalPc;
+    accounts[state.currentUser] = account;
+    saveAccounts(accounts);
+    updateHeaderAccountUI();
+
+    const prevScroll = els.collectionGrid ? els.collectionGrid.scrollTop : 0;
+    renderCollectionModal(true);
+    if (els.collectionGrid) els.collectionGrid.scrollTop = prevScroll;
+  }
+
   function toggleFeaturedPokemon(pokemonId) {
     if (!state.currentUser) return;
     const accounts = loadAccounts();
@@ -3443,6 +3602,7 @@
         "Sign in or create an account in Profile to save and view your Pokémon Collection.";
       els.collectionGuestNotice.hidden = false;
       els.collectionPickerBanner.hidden = true;
+      if (els.collectionDismantleAllBtn) els.collectionDismantleAllBtn.hidden = true;
       els.collectionGrid.innerHTML = "";
       return;
     }
@@ -3502,6 +3662,25 @@
       els.collectionPickerBanner.hidden = true;
     }
 
+    if (els.collectionDismantleAllBtn) {
+      let totalDupes = 0;
+      let totalPc = 0;
+      allEntries.forEach((item) => {
+        const cnt = Number(item.count) || 1;
+        if (cnt > 1) {
+          const dupes = cnt - 1;
+          totalDupes += dupes;
+          totalPc += dupes * getDismantlePcValue(item.rarity);
+        }
+      });
+      if (!state.showcasePickerMode && totalDupes > 0) {
+        els.collectionDismantleAllBtn.textContent = `♻️ Dismantle ${totalDupes} (+${totalPc} PC)`;
+        els.collectionDismantleAllBtn.hidden = false;
+      } else {
+        els.collectionDismantleAllBtn.hidden = true;
+      }
+    }
+
     els.collectionGrid.innerHTML = "";
 
     if (allEntries.length === 0) {
@@ -3541,6 +3720,10 @@
         .map((t) => `<span class="type-pill type-pill--xs type-pill--${t.toLowerCase()}">${escapeHtml(t)}</span>`)
         .join("");
 
+      const dupeCount = Math.max(0, (Number(item.count) || 1) - 1);
+      const dismantlePc = getDismantlePcValue(item.rarity);
+      const showDismantle = !state.showcasePickerMode && dupeCount > 0;
+
       tile.innerHTML = `
         <span class="collection-tile__count" title="${item.evolvesTo ? "Duplicates toward evolution" : "Owned count"}">${countText}</span>
         ${isSelected ? `<span class="collection-tile__star" title="Featured on Profile">★</span>` : ""}
@@ -3548,12 +3731,21 @@
         <span class="collection-tile__name">${escapeHtml(item.name)}</span>
         <div class="collection-tile__types">${typePillsHtml}</div>
         <span class="collection-tile__meta">Gen ${item.gen} • ${escapeHtml(RARITY_META[item.rarity]?.label || item.rarity)}</span>
+        ${showDismantle ? `<button type="button" class="collection-dismantle-btn" data-dismantle-id="${item.id}" title="Dismantle 1 duplicate for ${dismantlePc} PC">♻️ +${dismantlePc} PC</button>` : ""}
       `;
 
       if (state.showcasePickerMode) {
         tile.setAttribute("role", "button");
         tile.tabIndex = 0;
         tile.addEventListener("click", () => toggleFeaturedPokemon(item.id));
+      } else if (showDismantle) {
+        const dBtn = tile.querySelector(`[data-dismantle-id="${item.id}"]`);
+        if (dBtn) {
+          dBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            handleDismantleDuplicate(item.id);
+          });
+        }
       }
 
       els.collectionGrid.appendChild(tile);
@@ -6115,6 +6307,12 @@
   els.crackEggBtn.addEventListener("click", handleCrackEgg);
   if (els.revealAllMultiBtn) {
     els.revealAllMultiBtn.addEventListener("click", revealAllMultiCardsNow);
+  }
+  if (els.openAnother10Btn) {
+    els.openAnother10Btn.addEventListener("click", handleOpenAnother10);
+  }
+  if (els.collectionDismantleAllBtn) {
+    els.collectionDismantleAllBtn.addEventListener("click", handleDismantleAllDuplicates);
   }
   els.hatchCollectBtn.addEventListener("click", closeEggCrackModal);
 
