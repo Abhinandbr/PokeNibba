@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.9.3
+   Pokémon Shadow Challenge — v3.9.4
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -784,6 +784,9 @@
     crackEggBtn: document.getElementById("crack-egg-btn"),
     revealAllMultiBtn: document.getElementById("reveal-all-multi-btn"),
     openAnother10Btn: document.getElementById("open-another-10-btn"),
+    collectionDismantleBar: document.getElementById("collection-dismantle-bar"),
+    collectionDismantleInfo: document.getElementById("collection-dismantle-info"),
+    collectionDupesOnlyBtn: document.getElementById("collection-dupes-only-btn"),
     collectionDismantleAllBtn: document.getElementById("collection-dismantle-all-btn"),
     eggCrackCard: document.querySelector("#egg-crack-modal .egg-crack-card"),
     hatchCollectBtn: document.getElementById("hatch-collect-btn")
@@ -824,6 +827,7 @@
     myLeaderboardRank: null,
     multiRevealTimers: [],
     lastMultiOpening: null,
+    collectionDupesOnly: false,
     eggCracking: false,
     returnToShopTab: null,
 
@@ -936,7 +940,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.3";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.4";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -3602,7 +3606,7 @@
         "Sign in or create an account in Profile to save and view your Pokémon Collection.";
       els.collectionGuestNotice.hidden = false;
       els.collectionPickerBanner.hidden = true;
-      if (els.collectionDismantleAllBtn) els.collectionDismantleAllBtn.hidden = true;
+      if (els.collectionDismantleBar) els.collectionDismantleBar.hidden = true;
       els.collectionGrid.innerHTML = "";
       return;
     }
@@ -3616,6 +3620,7 @@
       picker: state.showcasePickerMode,
       maxSlots,
       filters: state.collectionFilters,
+      dupesOnly: state.collectionDupesOnly,
       featured: account.featuredIds || [],
       items: allEntries.map((e) => `${e.id}:${e.count}:${e.obtainedAt}`).sort()
     });
@@ -3642,13 +3647,17 @@
       if (state.collectionFilters.rarity !== "all") {
         if (item.rarity !== state.collectionFilters.rarity) return false;
       }
+      if (state.collectionDupesOnly && !state.showcasePickerMode) {
+        if ((Number(item.count) || 1) <= 1) return false;
+      }
       return true;
     });
 
     const hasActiveFilter =
       state.collectionFilters.type !== "all" ||
       state.collectionFilters.gen !== "all" ||
-      state.collectionFilters.rarity !== "all";
+      state.collectionFilters.rarity !== "all" ||
+      (state.collectionDupesOnly && !state.showcasePickerMode);
 
     els.collectionCountLabel.textContent = hasActiveFilter
       ? `Showing ${filtered.length} of ${allEntries.length} Pokémon`
@@ -3662,7 +3671,7 @@
       els.collectionPickerBanner.hidden = true;
     }
 
-    if (els.collectionDismantleAllBtn) {
+    if (els.collectionDismantleBar) {
       let totalDupes = 0;
       let totalPc = 0;
       allEntries.forEach((item) => {
@@ -3674,10 +3683,23 @@
         }
       });
       if (!state.showcasePickerMode && totalDupes > 0) {
-        els.collectionDismantleAllBtn.textContent = `♻️ Dismantle ${totalDupes} (+${totalPc} PC)`;
-        els.collectionDismantleAllBtn.hidden = false;
+        if (els.collectionDismantleInfo) {
+          els.collectionDismantleInfo.textContent = `${totalDupes} duplicate${totalDupes === 1 ? "" : "s"} · Tap a card's button or dismantle all`;
+        }
+        if (els.collectionDupesOnlyBtn) {
+          els.collectionDupesOnlyBtn.classList.toggle("is-active-filter", state.collectionDupesOnly);
+          els.collectionDupesOnlyBtn.setAttribute("aria-pressed", String(state.collectionDupesOnly));
+          els.collectionDupesOnlyBtn.textContent = state.collectionDupesOnly ? "Showing Dupes" : "Dupes Only";
+        }
+        if (els.collectionDismantleAllBtn) {
+          els.collectionDismantleAllBtn.textContent = `♻️ Dismantle All (+${totalPc} PC)`;
+        }
+        els.collectionDismantleBar.hidden = false;
       } else {
-        els.collectionDismantleAllBtn.hidden = true;
+        if (state.collectionDupesOnly && totalDupes === 0) {
+          state.collectionDupesOnly = false;
+        }
+        els.collectionDismantleBar.hidden = true;
       }
     }
 
@@ -3731,7 +3753,7 @@
         <span class="collection-tile__name">${escapeHtml(item.name)}</span>
         <div class="collection-tile__types">${typePillsHtml}</div>
         <span class="collection-tile__meta">Gen ${item.gen} • ${escapeHtml(RARITY_META[item.rarity]?.label || item.rarity)}</span>
-        ${showDismantle ? `<button type="button" class="collection-dismantle-btn" data-dismantle-id="${item.id}" title="Dismantle 1 duplicate for ${dismantlePc} PC">♻️ +${dismantlePc} PC</button>` : ""}
+        ${showDismantle ? `<button type="button" class="collection-dismantle-btn" data-dismantle-id="${item.id}" title="Dismantle 1 duplicate for ${dismantlePc} PC">♻️ Dismantle (+${dismantlePc} PC)</button>` : ""}
       `;
 
       if (state.showcasePickerMode) {
@@ -6313,6 +6335,12 @@
   }
   if (els.collectionDismantleAllBtn) {
     els.collectionDismantleAllBtn.addEventListener("click", handleDismantleAllDuplicates);
+  }
+  if (els.collectionDupesOnlyBtn) {
+    els.collectionDupesOnlyBtn.addEventListener("click", () => {
+      state.collectionDupesOnly = !state.collectionDupesOnly;
+      renderCollectionModal(true);
+    });
   }
   els.hatchCollectBtn.addEventListener("click", closeEggCrackModal);
 

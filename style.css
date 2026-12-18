@@ -6794,3 +6794,74 @@ body {
   opacity: 0.78;
   flex-shrink: 0;
 }
+
+/* ==========================================================================
+   v3.9.4 — Responsive Collection Dismantle Bar (Phone-Safe Header) & Clear Individual Dismantle
+   ========================================================================== */
+
+.collection-dismantle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(217, 119, 6, 0.08));
+  border: 1.5px solid rgba(245, 158, 11, 0.38);
+}
+
+.collection-dismantle-info {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.collection-dismantle-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.collection-dismantle-bar__actions .btn.is-active-filter {
+  background: var(--primary, #3b4cca);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.collection-dismantle-btn {
+  width: 100%;
+  margin-top: 7px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+@media (max-width: 639px) {
+  .collection-dismantle-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 10px;
+  }
+
+  .collection-dismantle-bar__actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .collection-dismantle-bar__actions .btn {
+    width: 100%;
+    font-size: 0.74rem;
+    padding: 6px 8px;
+  }
+}

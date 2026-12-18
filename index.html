@@ -1892,7 +1892,7 @@
           <h2 id="settings-modal-title" class="modal-title">Settings</h2>
           <p class="modal-subtitle">
             App Version
-            <span id="app-version-badge" class="version-badge">v3.9.3</span>
+            <span id="app-version-badge" class="version-badge">v3.9.4</span>
           </p>
         </div>
         <button
@@ -2366,14 +2366,6 @@
         <div class="collection-header-actions">
           <button
             type="button"
-            id="collection-dismantle-all-btn"
-            class="btn btn--sm btn--dismantle-all"
-            hidden
-          >
-            ♻️ Dismantle Dupes
-          </button>
-          <button
-            type="button"
             id="collection-filter-toggle-btn"
             class="btn btn--sm btn--secondary"
             aria-expanded="false"
@@ -2387,6 +2379,27 @@
             aria-label="Close Collection"
           >
             ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="collection-dismantle-bar" class="collection-dismantle-bar" hidden>
+        <span id="collection-dismantle-info" class="collection-dismantle-info">0 duplicates</span>
+        <div class="collection-dismantle-bar__actions">
+          <button
+            type="button"
+            id="collection-dupes-only-btn"
+            class="btn btn--sm btn--secondary"
+            aria-pressed="false"
+          >
+            Dupes Only
+          </button>
+          <button
+            type="button"
+            id="collection-dismantle-all-btn"
+            class="btn btn--sm btn--dismantle-all"
+          >
+            ♻️ Dismantle All
           </button>
         </div>
       </div>
