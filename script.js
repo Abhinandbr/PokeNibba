@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pokémon Shadow Challenge — v3.9.0
+   Pokémon Shadow Challenge — v3.9.1
    Game Logic, Supabase Online Accounts, Ranked Modes, Poké Coins & Collection
    ========================================================================== */
 
@@ -29,8 +29,21 @@
   const SHOP_OPEN_XP_REWARD = 2; // +2 XP for opening an Egg or Pokéball
 
   const MASTER_RANK_POINTS = 5000;
-  function isMasterRank(pts) {
-    return (Number(pts) || 0) >= MASTER_RANK_POINTS;
+  const MASTER_MAX_LEADERBOARD_RANK = 10;
+
+  function isMasterRank(pts, leaderboardRank) {
+    const rankNum = Number(leaderboardRank);
+    return (
+      (Number(pts) || 0) >= MASTER_RANK_POINTS &&
+      Number.isInteger(rankNum) &&
+      rankNum >= 1 &&
+      rankNum <= MASTER_MAX_LEADERBOARD_RANK
+    );
+  }
+
+  function isMyAccountMaster(account) {
+    if (!account) return false;
+    return isMasterRank(account.rankedPoints, state.myLeaderboardRank);
   }
 
   const PROFILE_AVATARS = [
@@ -38,14 +51,33 @@
     { id: 4, name: "Charmander" },
     { id: 1, name: "Bulbasaur" },
     { id: 7, name: "Squirtle" },
-    { id: 792, name: "Lunala", minRankedPoints: MASTER_RANK_POINTS }
+    { id: 493, name: "Arceus", minRankedPoints: MASTER_RANK_POINTS, requiresMasterTop10: true }
   ];
   const VALID_AVATAR_IDS = new Set(PROFILE_AVATARS.map((a) => a.id));
 
   function getValidAvatarId(rawId) {
     let num = Number(rawId);
-    if (num === 384) num = 792; // Auto-upgrade legacy Rayquaza Master avatar to Lunala
+    if (num === 384 || num === 792) num = 493; // Auto-upgrade legacy Rayquaza/Lunala Master avatar to Arceus
     return Number.isInteger(num) && VALID_AVATAR_IDS.has(num) ? num : null;
+  }
+
+  function getEffectiveAvatarId(rawId, rankedPts, leaderboardRank) {
+    const valid = getValidAvatarId(rawId);
+    if (!valid) return null;
+    const meta = PROFILE_AVATARS.find((a) => a.id === valid);
+    if (meta && meta.requiresMasterTop10 && !isMasterRank(rankedPts, leaderboardRank)) {
+      return null;
+    }
+    return valid;
+  }
+
+  function getEffectiveBannerKey(rawKey, rankedPts, leaderboardRank) {
+    const clean = getValidBannerKey(rawKey);
+    const theme = BANNER_THEMES[clean];
+    if (theme && theme.minRankedPoints && !isMasterRank(rankedPts, leaderboardRank)) {
+      return "default";
+    }
+    return clean;
   }
 
   function getAvatarMeta(avatarId) {
@@ -102,7 +134,7 @@
       icon: "🌑",
       cost: 0,
       minRankedPoints: MASTER_RANK_POINTS,
-      description: "Animated void-violet solar eclipse, golden corona, prism rays & amethyst crystals. Unlocks at Master (5000 pts)."
+      description: "Aggressive animated void-violet eclipse, surging corona, spinning prism rays & shockwaves. Requires Master (5000+ pts & Top 10)."
     }
   };
   const SHOP_BANNER_KEYS = ["fire", "grass", "water", "electric", "eclipse"];
@@ -214,12 +246,17 @@
           </defs>
           <rect x="0" y="0" width="400" height="120" fill="url(#aeNebula_${uid})"/>
           <g class="ae-rays" style="transform-origin: 312px 60px;">
-            <polygon points="312,60 226,-8 250,-14" fill="url(#aeRayA_${uid})"/>
-            <polygon points="312,60 398,-6 376,-14" fill="url(#aeRayA_${uid})"/>
-            <polygon points="312,60 218,128 242,134" fill="url(#aeRayA_${uid})"/>
-            <polygon points="312,60 404,124 382,134" fill="url(#aeRayA_${uid})"/>
-            <polygon points="312,60 198,52 198,68" fill="url(#aeRayA_${uid})" opacity="0.55"/>
+            <polygon points="312,60 214,-16 248,-20" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 408,-14 374,-20" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 206,136 242,140" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 414,132 378,140" fill="url(#aeRayA_${uid})"/>
+            <polygon points="312,60 184,48 184,72" fill="url(#aeRayA_${uid})" opacity="0.72"/>
+            <polygon points="312,60 440,48 440,72" fill="url(#aeRayA_${uid})" opacity="0.72"/>
+            <polygon points="312,60 300,-34 324,-34" fill="url(#aeRayA_${uid})" opacity="0.65"/>
+            <polygon points="312,60 300,154 324,154" fill="url(#aeRayA_${uid})" opacity="0.65"/>
           </g>
+          <circle class="ae-shockwave" cx="312" cy="60" r="28" fill="none" stroke="rgba(253,224,71,0.75)" stroke-width="2.2"/>
+          <circle class="ae-shockwave ae-shockwave--2" cx="312" cy="60" r="28" fill="none" stroke="rgba(216,180,254,0.7)" stroke-width="1.8"/>
           <g class="ae-orbit" style="transform-origin: 312px 60px;">
             <ellipse cx="312" cy="60" rx="86" ry="26" transform="rotate(-18 312 60)" fill="none" stroke="url(#aeOrbit_${uid})" stroke-width="2.2" stroke-dasharray="14 6 4 6"/>
             <ellipse cx="312" cy="60" rx="64" ry="18" transform="rotate(-18 312 60)" fill="none" stroke="rgba(254,240,138,0.55)" stroke-width="1.3"/>
@@ -687,6 +724,8 @@
     eggMultiSummary: document.getElementById("egg-multi-summary"),
     eggMultiGrid: document.getElementById("egg-multi-grid"),
     crackEggBtn: document.getElementById("crack-egg-btn"),
+    revealAllMultiBtn: document.getElementById("reveal-all-multi-btn"),
+    eggCrackCard: document.querySelector("#egg-crack-modal .egg-crack-card"),
     hatchCollectBtn: document.getElementById("hatch-collect-btn")
   };
 
@@ -721,7 +760,9 @@
     activeSuggestionIndex: -1,
     selectedPokemonName: null,
 
-    pendingOpening: null, // { kind: "egg" | "pokeball", key: string }
+    pendingOpening: null, // { kind: "egg" | "pokeball", key: string, quantity?: number }
+    myLeaderboardRank: null,
+    multiRevealTimers: [],
     eggCracking: false,
     returnToShopTab: null,
 
@@ -834,7 +875,7 @@
   }
 
   function openSettingsModal() {
-    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.0";
+    els.appVersionBadge.textContent = typeof APP_VERSION === "string" ? APP_VERSION : "v3.9.1";
     els.settingsStatus.hidden = true;
     els.settingsStatus.textContent = "";
     if (els.resetProfilePointsBtn) {
@@ -956,6 +997,7 @@
       state.authUser = null;
       state.currentUser = null;
       state.cloudAccount = null;
+      state.myLeaderboardRank = null;
       state.isRecoveryMode = false;
       updateHeaderAccountUI();
       updateDifficultyCards();
@@ -1318,11 +1360,14 @@
     const account = getActiveAccount();
     if (account) {
       const lvlInfo = getLevelInfo(account.totalPoints);
+      const isMaster = isMyAccountMaster(account);
+      const effectiveAvatar = getEffectiveAvatarId(account.avatarId, account.rankedPoints, state.myLeaderboardRank);
       if (els.profileBtnAvatar) {
-        els.profileBtnAvatar.innerHTML = renderAvatarInnerHtml(account.avatarId, "👤", "header-avatar-img");
-        els.profileBtnAvatar.classList.toggle("is-master-avatar", isMasterRank(account.rankedPoints));
+        els.profileBtnAvatar.innerHTML = renderAvatarInnerHtml(effectiveAvatar, "👤", "header-avatar-img");
+        els.profileBtnAvatar.classList.toggle("is-master-avatar", isMaster);
       }
       els.profileBtnLabel.textContent = `${account.userId} · Lv.${lvlInfo.level}`;
+      els.profileBtnLabel.classList.toggle("is-master-name", isMaster);
       els.profileBtn.title = `Signed in as ${account.userId} (Level ${lvlInfo.level} · ${account.totalPoints} XP, ${account.pokeCoins} PC)`;
       els.headerPcValue.textContent = String(account.pokeCoins);
     } else {
@@ -1331,6 +1376,7 @@
         els.profileBtnAvatar.classList.remove("is-master-avatar");
       }
       els.profileBtnLabel.textContent = "Sign In";
+      els.profileBtnLabel.classList.remove("is-master-name");
       els.profileBtn.title = "Sign in to save records & unlock Ranked Modes";
       els.headerPcValue.textContent = "0";
     }
@@ -1455,6 +1501,8 @@
     const clean = getValidBannerKey(bannerKey);
     const account = getActiveAccount();
     if (!account || !state.currentUser) return;
+    const theme = BANNER_THEMES[clean];
+    if (theme && theme.minRankedPoints && !isMyAccountMaster(account)) return;
     if (clean !== "default" && !account.ownedBanners.includes(clean)) return;
 
     const accounts = loadAccounts();
@@ -1471,22 +1519,29 @@
   function renderProfileBannerOptions(account) {
     if (!els.profileBannerOptions || !account) return;
     els.profileBannerOptions.innerHTML = "";
+    const isMaster = isMyAccountMaster(account);
+    const effectiveEquipped = getEffectiveBannerKey(account.equippedBanner, account.rankedPoints, state.myLeaderboardRank);
     const available = ["default", ...account.ownedBanners];
     available.forEach((key) => {
       const theme = BANNER_THEMES[key];
       if (!theme) return;
-      const isSelected = account.equippedBanner === key;
+      const isLockedMaster = Boolean(theme.minRankedPoints && !isMaster);
+      const isSelected = !isLockedMaster && effectiveEquipped === key;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `banner-picker-option${isSelected ? " is-selected" : ""}`;
+      btn.className = `banner-picker-option${isSelected ? " is-selected" : ""}${isLockedMaster ? " is-locked" : ""}`;
       btn.setAttribute("data-banner", key);
       btn.setAttribute("role", "radio");
       btn.setAttribute("aria-checked", String(isSelected));
+      btn.disabled = isLockedMaster;
+      btn.title = isLockedMaster ? "Requires Master rank (5000+ pts & Top 10)" : `Equip ${theme.name}`;
       btn.innerHTML = `
         <span class="banner-gfx-layer" aria-hidden="true">${getBannerGraphicSvg(key)}</span>
-        <span class="banner-picker-option__label">${theme.icon} ${escapeHtml(theme.name)}</span>
+        <span class="banner-picker-option__label">${isLockedMaster ? "🔒 " : ""}${theme.icon} ${escapeHtml(theme.name)}</span>
       `;
-      btn.addEventListener("click", () => selectProfileBanner(key));
+      if (!isLockedMaster) {
+        btn.addEventListener("click", () => selectProfileBanner(key));
+      }
       els.profileBannerOptions.appendChild(btn);
     });
 
@@ -1502,7 +1557,7 @@
     const account = getActiveAccount();
     if (!valid || !meta || !account || !state.currentUser) return;
     const reqPts = Number(meta.minRankedPoints) || 0;
-    if (reqPts && (Number(account.rankedPoints) || 0) < reqPts) return;
+    if (meta.requiresMasterTop10 ? !isMyAccountMaster(account) : (reqPts && (Number(account.rankedPoints) || 0) < reqPts)) return;
 
     const accounts = loadAccounts();
     if (!accounts[state.currentUser]) return;
@@ -1515,12 +1570,14 @@
 
   function renderProfileAvatarOptions(selectedAvatarId, account) {
     if (!els.profileAvatarOptions) return;
+    const isMaster = isMyAccountMaster(account);
     const rankedPts = account ? (Number(account.rankedPoints) || 0) : 0;
+    const effectiveSelected = getEffectiveAvatarId(selectedAvatarId, rankedPts, state.myLeaderboardRank);
     els.profileAvatarOptions.innerHTML = "";
     PROFILE_AVATARS.forEach((avatar) => {
       const reqPts = Number(avatar.minRankedPoints) || 0;
-      const isLocked = Boolean(reqPts && rankedPts < reqPts);
-      const isSelected = !isLocked && Number(selectedAvatarId) === avatar.id;
+      const isLocked = Boolean(avatar.requiresMasterTop10 ? !isMaster : (reqPts && rankedPts < reqPts));
+      const isSelected = !isLocked && Number(effectiveSelected) === avatar.id;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `avatar-picker-option${isSelected ? " is-selected" : ""}${reqPts ? " avatar-picker-option--master" : ""}${isLocked ? " is-locked" : ""}`;
@@ -1529,12 +1586,12 @@
       btn.setAttribute("data-avatar-id", String(avatar.id));
       btn.disabled = isLocked;
       btn.title = isLocked
-        ? `Reach Master rank (${reqPts} pts) to unlock ${avatar.name}`
+        ? `Requires Master rank (5000+ pts & Top 10) to unlock ${avatar.name}`
         : `Use ${avatar.name} as your profile icon`;
       btn.innerHTML = `
         <img class="avatar-picker-option__img" src="${getPokemonArtworkUrl(avatar.id)}" alt="${escapeHtml(avatar.name)}" />
         <span class="avatar-picker-option__name">${isLocked ? "🔒 " : reqPts ? "👑 " : ""}${escapeHtml(avatar.name)}</span>
-        ${reqPts ? `<span class="avatar-picker-option__tag">${isLocked ? "Master · 5000" : "Master"}</span>` : ""}
+        ${reqPts ? `<span class="avatar-picker-option__tag">${isLocked ? "5000+ & Top 10" : "Master"}</span>` : ""}
       `;
       if (!isLocked) {
         btn.addEventListener("click", () => selectProfileAvatar(avatar.id));
@@ -1559,22 +1616,27 @@
     const totalXp = account.totalPoints;
     const lvlInfo = getLevelInfo(totalXp);
 
+    const isMaster = isMyAccountMaster(account);
+    const effectiveAvatarId = getEffectiveAvatarId(account.avatarId, account.rankedPoints, state.myLeaderboardRank);
+    const effectiveBanner = getEffectiveBannerKey(account.equippedBanner, account.rankedPoints, state.myLeaderboardRank);
+
     if (els.profileAvatarContent) {
-      els.profileAvatarContent.innerHTML = renderAvatarInnerHtml(account.avatarId, "🧢", "profile-avatar-img");
+      els.profileAvatarContent.innerHTML = renderAvatarInnerHtml(effectiveAvatarId, "🧢", "profile-avatar-img");
     }
     if (els.profileAvatarBtn) {
-      els.profileAvatarBtn.classList.toggle("is-master-avatar", isMasterRank(account.rankedPoints));
+      els.profileAvatarBtn.classList.toggle("is-master-avatar", isMaster);
     }
     if (els.profileSummaryCard) {
-      els.profileSummaryCard.setAttribute("data-banner", account.equippedBanner || "default");
+      els.profileSummaryCard.setAttribute("data-banner", effectiveBanner);
     }
     if (els.profileSummaryGfx) {
-      els.profileSummaryGfx.innerHTML = getBannerGraphicSvg(account.equippedBanner || "default");
+      els.profileSummaryGfx.innerHTML = getBannerGraphicSvg(effectiveBanner);
     }
     renderProfileAvatarOptions(account.avatarId, account);
     renderProfileBannerOptions(account);
 
     els.profileUserIdDisplay.textContent = account.userId;
+    els.profileUserIdDisplay.classList.toggle("is-master-name", isMaster);
     els.profileTierLabel.textContent = `Level ${lvlInfo.level}`;
     els.profileTotalPoints.textContent = String(totalXp);
     els.profilePcBalance.textContent = String(account.pokeCoins);
@@ -1600,13 +1662,15 @@
       els.rankedBadgesGrid.innerHTML = "";
       RANKED_BADGES.forEach((badge) => {
         const reqPts = badge.minXp ?? badge.minPoints;
-        const unlocked = rankedPts >= reqPts;
+        const isMasterBadge = badge.key === "ranked-master";
+        const unlocked = isMasterBadge ? isMaster : rankedPts >= reqPts;
+        const reqText = unlocked ? "Unlocked" : isMasterBadge ? `${reqPts}+ & Top 10` : `${reqPts} pts`;
         const card = document.createElement("div");
         card.className = `tier-badge tier-badge--${badge.key} ${unlocked ? "is-unlocked" : "is-locked"}`;
         card.innerHTML = `
           <span class="tier-badge__icon" aria-hidden="true">${badge.icon}</span>
           <span class="tier-badge__name">${escapeHtml(badge.name)}</span>
-          <span class="tier-badge__req">${unlocked ? "Unlocked" : `${reqPts} pts`}</span>
+          <span class="tier-badge__req">${reqText}</span>
         `;
         els.rankedBadgesGrid.appendChild(card);
       });
@@ -1740,6 +1804,7 @@
   }
 
   function openProfileModal(promptMessage) {
+    refreshMyLeaderboardRank();
     clearAuthMessage();
     clearOtpMessage();
     if (els.profileRecoveryView) els.profileRecoveryView.hidden = true;
@@ -2084,12 +2149,39 @@
     };
   }
 
-  function getHighestRankedBadge(rankedPts) {
+  let myRankFetchInFlight = false;
+  async function refreshMyLeaderboardRank() {
+    if (!supabaseClient || !state.authUser || myRankFetchInFlight) return;
+    myRankFetchInFlight = true;
+    try {
+      const { data, error } = await supabaseClient.rpc("get_ranked_leaderboard");
+      if (error || !Array.isArray(data)) return;
+      const idx = data.findIndex((r) => r && r.id === state.authUser.id);
+      const nextRank = idx >= 0 ? idx + 1 : null;
+      const changed = state.myLeaderboardRank !== nextRank;
+      state.myLeaderboardRank = nextRank;
+      if (changed) {
+        updateHeaderAccountUI();
+        if (els.profileModal && !els.profileModal.hidden) renderProfileAccountView();
+        if (els.shopModal && !els.shopModal.hidden) renderBannerShop();
+      }
+    } catch {
+      // Ignore silent rank check errors
+    } finally {
+      myRankFetchInFlight = false;
+    }
+  }
+
+  function getHighestRankedBadge(rankedPts, leaderboardRank) {
     if (typeof RANKED_BADGES === "undefined" || !Array.isArray(RANKED_BADGES)) return null;
     let best = null;
     RANKED_BADGES.forEach((b) => {
       const req = b.minXp ?? b.minPoints;
-      if (rankedPts >= req) best = b;
+      if (b.key === "ranked-master") {
+        if (isMasterRank(rankedPts, leaderboardRank)) best = b;
+      } else if (rankedPts >= req) {
+        best = b;
+      }
     });
     return best;
   }
@@ -2162,16 +2254,19 @@
         const pts = Math.max(0, Number(row.ranked_xp) || 0);
         const xp = Math.max(0, Number(row.xp) || 0);
         const lvl = getLevelInfo(xp).level;
-        const badge = getHighestRankedBadge(pts);
         const isMe = Boolean(myId && row.id === myId);
-        const isMaster = isMasterRank(pts);
+        if (isMe) state.myLeaderboardRank = rank;
+        const isMaster = isMasterRank(pts, rank);
+        const badge = getHighestRankedBadge(pts, rank);
         const rankLabel = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
-        const avatarId = isMe && state.cloudAccount
-          ? getValidAvatarId(state.cloudAccount.avatarId ?? row.avatar_id)
-          : getValidAvatarId(row.avatar_id);
-        const rowBanner = isMe && state.cloudAccount
-          ? getValidBannerKey(state.cloudAccount.equippedBanner ?? row.equipped_banner)
-          : getValidBannerKey(row.equipped_banner);
+        const rawAvatarId = isMe && state.cloudAccount
+          ? (state.cloudAccount.avatarId ?? row.avatar_id)
+          : row.avatar_id;
+        const avatarId = getEffectiveAvatarId(rawAvatarId, pts, rank);
+        const rawBanner = isMe && state.cloudAccount
+          ? (state.cloudAccount.equippedBanner ?? row.equipped_banner)
+          : row.equipped_banner;
+        const rowBanner = getEffectiveBannerKey(rawBanner, pts, rank);
         const lastSeenMs = row.last_seen_at ? Date.parse(row.last_seen_at) : NaN;
         const isOnline = isMe || (Number.isFinite(lastSeenMs) && (Date.now() - lastSeenMs) <= ONLINE_THRESHOLD_MS);
         const avatarInner = renderAvatarInnerHtml(avatarId, "🧢", "leaderboard-avatar-img");
@@ -2214,7 +2309,7 @@
               <span class="leaderboard-online-dot" title="Active now" aria-label="Online"${isOnline ? "" : " hidden"}></span>
             </span>
             <div class="leaderboard-player">
-              <span class="leaderboard-name">${escapeHtml(username)}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}</span>
+              <span class="leaderboard-name${isMaster ? " is-master-name" : ""}">${escapeHtml(username)}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}</span>
               <span class="leaderboard-sub">Lv.${lvl}${badge ? ` · ${badge.icon} ${escapeHtml(badge.name)}` : ""}</span>
             </div>
             <div class="leaderboard-score">
@@ -2277,7 +2372,10 @@
 
           const nameEl = li.querySelector(".leaderboard-name");
           const expectedNameHtml = `${escapeHtml(username)}${isMe ? ' <span class="leaderboard-you-tag">You</span>' : ""}`;
-          if (nameEl && nameEl.innerHTML !== expectedNameHtml) nameEl.innerHTML = expectedNameHtml;
+          if (nameEl) {
+            nameEl.classList.toggle("is-master-name", isMaster);
+            if (nameEl.innerHTML !== expectedNameHtml) nameEl.innerHTML = expectedNameHtml;
+          }
 
           const subEl = li.querySelector(".leaderboard-sub");
           const expectedSub = `Lv.${lvl}${badge ? ` · ${badge.icon} ${badge.name}` : ""}`;
@@ -2300,6 +2398,10 @@
           child.remove();
         }
       });
+      if (myId && !rows.some((r) => r.id === myId)) {
+        state.myLeaderboardRank = null;
+      }
+      updateHeaderAccountUI();
     } catch {
       if (!silent) {
         els.leaderboardStatus.textContent = "Could not load leaderboard. Check your connection and try again.";
@@ -2331,9 +2433,10 @@
     const xp = Math.max(0, Number(profile.xp) || 0);
     const rankedPts = Math.max(0, Number(profile.ranked_xp) || 0);
     const lvlInfo = getLevelInfo(xp);
-    const bannerKey = getValidBannerKey(profile.equipped_banner);
-    const avatarId = getValidAvatarId(profile.avatar_id);
-    const badge = getHighestRankedBadge(rankedPts);
+    const isMaster = isMasterRank(rankedPts, rank);
+    const bannerKey = getEffectiveBannerKey(profile.equipped_banner, rankedPts, rank);
+    const avatarId = getEffectiveAvatarId(profile.avatar_id, rankedPts, rank);
+    const badge = getHighestRankedBadge(rankedPts, rank);
     const rankEmoji = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "🏆";
 
     if (els.publicProfileSummaryCard) {
@@ -2344,13 +2447,14 @@
     }
     if (els.publicProfileAvatar) {
       els.publicProfileAvatar.innerHTML = renderAvatarInnerHtml(avatarId, "🧢", "profile-avatar-img");
-      els.publicProfileAvatar.classList.toggle("is-master-avatar", isMasterRank(rankedPts));
+      els.publicProfileAvatar.classList.toggle("is-master-avatar", isMaster);
     }
     if (els.publicProfileOnlineDot) {
       els.publicProfileOnlineDot.hidden = !profile.isOnline;
     }
     if (els.publicProfileName) {
       els.publicProfileName.textContent = profile.username || "Trainer";
+      els.publicProfileName.classList.toggle("is-master-name", isMaster);
     }
     if (els.publicProfileLevel) {
       els.publicProfileLevel.textContent = `Level ${lvlInfo.level}`;
@@ -2709,17 +2813,23 @@
     SHOP_BANNER_KEYS.forEach((key) => {
       const theme = BANNER_THEMES[key];
       const isOwned = Boolean(account && account.ownedBanners.includes(key));
-      const isEquipped = Boolean(account && account.equippedBanner === key);
-      const rankedPts = account ? (Number(account.rankedPoints) || 0) : 0;
       const reqRankPts = Number(theme.minRankedPoints) || 0;
-      const meetsRank = !reqRankPts || rankedPts >= reqRankPts;
+      const meetsRank = !reqRankPts || isMyAccountMaster(account);
+      const effectiveEquipped = account
+        ? getEffectiveBannerKey(account.equippedBanner, account.rankedPoints, state.myLeaderboardRank)
+        : "default";
+      const isEquipped = Boolean(account && meetsRank && effectiveEquipped === key);
       const canAfford = Boolean(account && balance >= theme.cost);
 
-      let btnText = reqRankPts ? `🔒 Master (${reqRankPts} pts)` : "Sign In to Buy";
+      let btnText = reqRankPts ? `🔒 Master (5000+ & Top 10)` : "Sign In to Buy";
       let btnDisabled = true;
       let btnClass = "btn btn--sm btn--block btn--primary";
       if (account) {
-        if (isEquipped) {
+        if (!meetsRank) {
+          btnText = `🔒 Master (5000+ & Top 10)`;
+          btnDisabled = true;
+          btnClass = "btn btn--sm btn--block btn--locked";
+        } else if (isEquipped) {
           btnText = "✓ Equipped";
           btnDisabled = true;
           btnClass = "btn btn--sm btn--block btn--secondary";
@@ -2727,10 +2837,6 @@
           btnText = "Equip Banner";
           btnDisabled = false;
           btnClass = "btn btn--sm btn--block btn--primary";
-        } else if (!meetsRank) {
-          btnText = `🔒 Master (${reqRankPts} pts)`;
-          btnDisabled = true;
-          btnClass = "btn btn--sm btn--block btn--locked";
         } else if (theme.cost === 0) {
           btnText = "Claim & Equip";
           btnDisabled = false;
@@ -2745,11 +2851,13 @@
         }
       }
 
-      const priceLabel = isOwned
-        ? "Owned"
-        : reqRankPts
-          ? (meetsRank ? "Master Unlocked!" : `🔒 Master Rank (${reqRankPts} pts)`)
-          : `🪙 ${theme.cost} PC`;
+      const priceLabel = !meetsRank
+        ? "🔒 Master (5000+ pts & Top 10)"
+        : isOwned
+          ? "Owned"
+          : reqRankPts
+            ? "Master Unlocked!"
+            : `🪙 ${theme.cost} PC`;
 
       const card = document.createElement("div");
       card.className = `egg-card banner-shop-card${key === "eclipse" ? " banner-shop-card--master" : ""}`;
@@ -2784,11 +2892,12 @@
     const account = normalizeAccount(accounts[state.currentUser]);
     if (!account) return;
 
+    const reqRankPts = Number(theme.minRankedPoints) || 0;
+    if (reqRankPts && !isMyAccountMaster(account)) return;
+
     if (account.ownedBanners.includes(bannerKey)) {
       account.equippedBanner = bannerKey;
     } else {
-      const reqRankPts = Number(theme.minRankedPoints) || 0;
-      if (reqRankPts && (Number(account.rankedPoints) || 0) < reqRankPts) return;
       if (account.pokeCoins < theme.cost) return;
       account.pokeCoins -= theme.cost;
       account.ownedBanners.push(bannerKey);
@@ -2807,6 +2916,7 @@
   }
 
   function openShopModal(initialTab) {
+    refreshMyLeaderboardRank();
     renderEggShop();
     renderPokeballShop();
     renderBannerShop();
@@ -2912,13 +3022,40 @@
     openCrackModal(kind, itemKey, qty);
   }
 
+  function clearMultiRevealTimers() {
+    if (Array.isArray(state.multiRevealTimers)) {
+      state.multiRevealTimers.forEach((id) => clearTimeout(id));
+    }
+    state.multiRevealTimers = [];
+  }
+
+  function revealAllMultiCardsNow() {
+    clearMultiRevealTimers();
+    if (!els.eggMultiGrid) return;
+    let hasRare = false;
+    els.eggMultiGrid.querySelectorAll(".multi-catch-card").forEach((card) => {
+      card.classList.remove("is-spinning-gold");
+      card.classList.add("is-flipped");
+      if (card.dataset.isRare === "true") hasRare = true;
+    });
+    if (hasRare && els.eggCrackCard) {
+      els.eggCrackCard.classList.add("is-rare-pull-red");
+    }
+    if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = true;
+    els.hatchCollectBtn.hidden = false;
+    state.pendingOpening = null;
+    state.eggCracking = false;
+  }
+
   function openCrackModal(kind, itemKey, quantity = 1) {
+    clearMultiRevealTimers();
     const config = kind === "pokeball" ? POKEBALL_SHOP_CONFIG[itemKey] : EGG_SHOP_CONFIG[itemKey];
     const qty = kind === "pokeball" && quantity === 10 ? 10 : 1;
     state.pendingOpening = { kind, key: itemKey, quantity: qty };
     state.eggCracking = false;
 
     const isBall = kind === "pokeball";
+    if (els.eggCrackCard) els.eggCrackCard.classList.remove("is-rare-pull-red");
     els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${config.key}`;
     els.eggCrackRarityBadge.textContent = qty === 10 ? `${config.name} ×10` : config.name;
     els.eggCrackTitle.textContent = isBall
@@ -2942,6 +3079,7 @@
     els.eggVisualBtn.disabled = false;
     els.eggHatchResult.hidden = true;
     if (els.eggMultiResult) els.eggMultiResult.hidden = true;
+    if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = true;
     els.crackEggBtn.hidden = false;
     els.crackEggBtn.disabled = false;
     els.hatchCollectBtn.hidden = true;
@@ -3016,11 +3154,13 @@
           els.eggMultiSummary.textContent = `${highlights.length ? `${highlights.join(" · ")} · ` : ""}${xpText}`;
         }
 
+        const cards = [];
         if (els.eggMultiGrid) {
           els.eggMultiGrid.innerHTML = "";
           results.forEach(({ grantResult }) => {
             const poke = grantResult.pokemon;
             const rarity = poke.rarity || "common";
+            const isRare = rarity === "legendary" || rarity === "mythical";
             const tagText =
               grantResult.outcome === "evolved"
                 ? "✨ EVOLVED"
@@ -3036,22 +3176,81 @@
                   ? "multi-catch-tag--new"
                   : "multi-catch-tag--dup";
 
-            const item = document.createElement("div");
-            item.className = `multi-catch-item multi-catch-item--${rarity}`;
-            item.innerHTML = `
-              <span class="multi-catch-tag ${tagClass}">${tagText}</span>
-              <img class="multi-catch-img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="lazy" />
-              <span class="multi-catch-name">${escapeHtml(poke.name)}</span>
-              <span class="multi-catch-rarity">${escapeHtml(RARITY_META[rarity]?.label || rarity)}</span>
+            const card = document.createElement("div");
+            card.className = `multi-catch-card${isRare ? " multi-catch-card--gold-back" : ""}`;
+            card.dataset.isRare = String(isRare);
+            card.innerHTML = `
+              <div class="multi-catch-inner">
+                <div class="multi-catch-face multi-catch-back${isRare ? " multi-catch-back--gold" : ""}" aria-hidden="true">
+                  <span class="card-back-pokeball${isRare ? " card-back-pokeball--gold" : ""}"></span>
+                </div>
+                <div class="multi-catch-face multi-catch-front multi-catch-item--${rarity}">
+                  <span class="multi-catch-tag ${tagClass}">${tagText}</span>
+                  <img class="multi-catch-img" src="${getPokemonArtworkUrl(poke.id)}" alt="${escapeHtml(poke.name)}" loading="lazy" />
+                  <span class="multi-catch-name">${escapeHtml(poke.name)}</span>
+                  <span class="multi-catch-rarity">${escapeHtml(RARITY_META[rarity]?.label || rarity)}</span>
+                </div>
+              </div>
             `;
-            els.eggMultiGrid.appendChild(item);
+            card.addEventListener("click", () => {
+              if (!card.classList.contains("is-flipped")) {
+                card.classList.remove("is-spinning-gold");
+                card.classList.add("is-flipped");
+                if (isRare && els.eggCrackCard) {
+                  els.eggCrackCard.classList.add("is-rare-pull-red");
+                }
+              }
+            });
+            els.eggMultiGrid.appendChild(card);
+            cards.push({ card, isRare });
           });
         }
 
         if (els.eggMultiResult) els.eggMultiResult.hidden = false;
         els.crackEggBtn.hidden = true;
+        if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = false;
         els.hatchCollectBtn.hidden = false;
+        // Fix A: ALWAYS clear pendingOpening so "Awesome! Close" works immediately or after reveal!
+        state.pendingOpening = null;
         state.eggCracking = false;
+
+        // Feature H: Staggered 3D card-back -> flip reveal (with golden spin suspense on Legendary/Mythical!)
+        let cursorMs = 360;
+        cards.forEach(({ card, isRare }) => {
+          if (isRare) {
+            const spinAt = cursorMs;
+            const flipAt = cursorMs + 720;
+            state.multiRevealTimers.push(
+              setTimeout(() => {
+                if (!card.classList.contains("is-flipped")) {
+                  card.classList.add("is-spinning-gold");
+                }
+              }, spinAt)
+            );
+            state.multiRevealTimers.push(
+              setTimeout(() => {
+                card.classList.remove("is-spinning-gold");
+                card.classList.add("is-flipped");
+                if (els.eggCrackCard) els.eggCrackCard.classList.add("is-rare-pull-red");
+              }, flipAt)
+            );
+            cursorMs = flipAt + 240;
+          } else {
+            const flipAt = cursorMs;
+            state.multiRevealTimers.push(
+              setTimeout(() => {
+                card.classList.add("is-flipped");
+              }, flipAt)
+            );
+            cursorMs += 230;
+          }
+        });
+
+        state.multiRevealTimers.push(
+          setTimeout(() => {
+            if (els.revealAllMultiBtn) els.revealAllMultiBtn.hidden = true;
+          }, cursorMs + 150)
+        );
         return;
       }
 
@@ -3078,6 +3277,11 @@
 
       const displayPokemon = grantResult.pokemon;
       const rarityLabel = RARITY_META[displayPokemon.rarity]?.label || displayPokemon.rarity;
+      const isRarePull = displayPokemon.rarity === "legendary" || displayPokemon.rarity === "mythical";
+
+      if (els.eggCrackCard) {
+        els.eggCrackCard.classList.toggle("is-rare-pull-red", isRarePull);
+      }
 
       els.eggCrackRarityBadge.className = `rarity-pill rarity-pill--${displayPokemon.rarity}`;
       els.eggCrackRarityBadge.textContent = rarityLabel;
@@ -3152,6 +3356,8 @@
 
   function closeEggCrackModal() {
     if (state.pendingOpening) return;
+    clearMultiRevealTimers();
+    if (els.eggCrackCard) els.eggCrackCard.classList.remove("is-rare-pull-red");
     els.eggCrackModal.hidden = true;
     const returnTab = state.returnToShopTab;
     state.returnToShopTab = null;
@@ -5887,6 +6093,9 @@
   // Egg Crack / Pokéball Open Modal
   els.eggVisualBtn.addEventListener("click", handleCrackEgg);
   els.crackEggBtn.addEventListener("click", handleCrackEgg);
+  if (els.revealAllMultiBtn) {
+    els.revealAllMultiBtn.addEventListener("click", revealAllMultiCardsNow);
+  }
   els.hatchCollectBtn.addEventListener("click", closeEggCrackModal);
 
   document.addEventListener("keydown", (event) => {
